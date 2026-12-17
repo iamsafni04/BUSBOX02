@@ -1,0 +1,4 @@
+/* Entry stylesheet for the Admin Portal importing Tailwind v4 and shared BusBox theme tokens. */
+@import "tailwindcss";
+@source "../../../packages/ui/src";
+@import "@busbox/ui/theme.css";

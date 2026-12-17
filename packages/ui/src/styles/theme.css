@@ -1,0 +1,20 @@
+/* Shared BusBox Light Red & White theme tokens matching 00 — Design System (Shared). */
+
+:root {
+  --busbox-red: #dc2626;
+  --busbox-red-dark: #b91c1c;
+  --busbox-red-soft: #fef2f2;
+  --busbox-canvas: #f8fafc;
+  --busbox-surface: #ffffff;
+  --busbox-border: #e5e7eb;
+  --busbox-ink: #111827;
+  --busbox-muted: #6b7280;
+}
+
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--busbox-canvas);
+  color: var(--busbox-ink);
+  -webkit-font-smoothing: antialiased;
+}

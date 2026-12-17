@@ -1,0 +1,37 @@
+{
+  "name": "busbox-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BusBox - Sri Lankan Inter-Route B2B Bus Parcel Delivery Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:admin": "npm run dev -w apps/admin",
+    "dev:customer": "npm run dev -w apps/customer",
+    "dev:hub": "npm run dev -w apps/hub",
+    "dev:conductor": "npm run dev -w apps/conductor",
+    "dev:bus": "npm run dev -w apps/bus",
+    "build:all": "npm run build --workspaces --if-present",
+    "build:admin": "npm run build -w apps/admin",
+    "build:customer": "npm run build -w apps/customer",
+    "build:hub": "npm run build -w apps/hub",
+    "build:conductor": "npm run build -w apps/conductor",
+    "build:bus": "npm run build -w apps/bus",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.5.3",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
