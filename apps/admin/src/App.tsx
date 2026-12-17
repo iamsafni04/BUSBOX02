@@ -1,4 +1,5 @@
-// Starter shell for the BusBox Admin Portal (owned by Ahamed) connected to shared UI & demo data.
+// Root BusBox Admin Portal application wiring all 14 finalized Figma screens, shared layout, and live state.
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Building2,
@@ -6,6 +7,7 @@ import {
   CreditCard,
   FileBarChart2,
   LayoutDashboard,
+  LogOut,
   MapPin,
   Package,
   Plus,
@@ -15,95 +17,420 @@ import {
   Users,
 } from "lucide-react";
 import {
-  KpiCard,
-  LiveBusMarker,
   PortalLayout,
-  StatusBadge,
   type SidebarNavItem,
   type TopbarQuickAction,
 } from "@busbox/ui";
-import { DEMO_LIVE_BUSES, DEMO_PARCELS } from "@busbox/database";
+import {
+  INITIAL_BUSES,
+  INITIAL_CONDUCTOR_REVENUE,
+  INITIAL_CUSTOMERS,
+  INITIAL_HUBS,
+  INITIAL_INCIDENTS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_PARCELS,
+  INITIAL_PAYOUTS,
+  INITIAL_PRICING,
+  INITIAL_ROUTES,
+  INITIAL_USERS,
+  type AdminBus,
+  type AdminCustomer,
+  type AdminHub,
+  type AdminIncident,
+  type AdminNotification,
+  type AdminPayout,
+  type AdminPricingConfig,
+  type AdminRoute,
+  type AdminUserRole,
+} from "./services/adminData";
+import {
+  AddBusModal,
+  AddHubModal,
+  AddRouteModal,
+  CreateRoleUserModal,
+  CustomerCareModal,
+  NotificationsModal,
+} from "./components/AdminModals";
+import { LoginPage } from "./pages/LoginPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { HubsPage } from "./pages/HubsPage";
+import { CustomersPage } from "./pages/CustomersPage";
+import { UsersRolesPage } from "./pages/UsersRolesPage";
+import { BusesRoutesPage } from "./pages/BusesRoutesPage";
+import { ParcelsPage } from "./pages/ParcelsPage";
+import { AccountsPaymentsPage } from "./pages/AccountsPaymentsPage";
+import { ComplaintsAccidentsPage } from "./pages/ComplaintsAccidentsPage";
+import { PricingPage } from "./pages/PricingPage";
+import { LiveMapPage } from "./pages/LiveMapPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+type AdminPageId =
+  | "login"
+  | "forgot-password"
+  | "dashboard"
+  | "hubs"
+  | "customers"
+  | "roles"
+  | "buses-routes"
+  | "parcels"
+  | "payments"
+  | "complaints"
+  | "pricing"
+  | "live-map"
+  | "reports"
+  | "settings";
+
+// Page headings displayed inside the unified Top Bar.
+const PAGE_HEADERS: Record<Exclude<AdminPageId, "login" | "forgot-password">, { title: string; subtitle: string }> = {
+  dashboard: { title: "Admin Home Dashboard", subtitle: "Live Sri Lanka bus corridors, parcel pipeline & urgent alerts" },
+  hubs: { title: "Hubs Management", subtitle: "Regional BusBox transfer stations & daily parcel capacity" },
+  customers: { title: "Customers & Ban Control", subtitle: "Manage B2B & individual accounts, COD balances, and bans" },
+  roles: { title: "Users & Roles", subtitle: "Create and govern Bus Management, Hub Operator & Support roles" },
+  "buses-routes": { title: "Buses & Routes", subtitle: "Partner inter-city buses and scheduled Sri Lankan routes" },
+  parcels: { title: "Parcels Ledger", subtitle: "Track every parcel from Booking Number to verified OTP delivery" },
+  payments: { title: "Accounts & Payments", subtitle: "Conductor revenue, conductor payouts, and COD customer settlements" },
+  complaints: { title: "Complaints, Accidents & Care", subtitle: "Roadside accident response, customer disputes & care desk" },
+  pricing: { title: "Pricing & Tariffs", subtitle: "Configure base fares, weight rates, transfer fees & commission shares" },
+  "live-map": { title: "Live Sri Lanka Map", subtitle: "Real-time directional bus tracking across all active corridors" },
+  reports: { title: "Reports & Analytics", subtitle: "Corridor earnings, delivery KPIs, and downloadable CSV exports" },
+  settings: { title: "System Settings", subtitle: "QR HMAC security, receiver OTP policies, and alert rules" },
+};
 
 /**
- * Root Admin Portal view showcasing the Light Red & White layout shell and live network snapshot.
+ * Main BusBox Admin Portal component managing navigation across all 14 screens and shared interactive state.
  */
 export function App() {
-  // Navigation items aligned with the 14 finalized Admin Portal Figma screens.
+  const [activePage, setActivePage] = useState<AdminPageId>("dashboard");
+
+  // Interactive frontend state backed by realistic Sri Lankan demo data.
+  const [hubs, setHubs] = useState<AdminHub[]>(INITIAL_HUBS);
+  const [customers, setCustomers] = useState<AdminCustomer[]>(INITIAL_CUSTOMERS);
+  const [users, setUsers] = useState<AdminUserRole[]>(INITIAL_USERS);
+  const [buses, setBuses] = useState<AdminBus[]>(INITIAL_BUSES);
+  const [routes, setRoutes] = useState<AdminRoute[]>(INITIAL_ROUTES);
+  const [parcels] = useState(INITIAL_PARCELS);
+  const [payouts, setPayouts] = useState<AdminPayout[]>(INITIAL_PAYOUTS);
+  const [incidents, setIncidents] = useState<AdminIncident[]>(INITIAL_INCIDENTS);
+  const [pricing, setPricing] = useState<AdminPricingConfig>(INITIAL_PRICING);
+  const [notifications, setNotifications] = useState<AdminNotification[]>(INITIAL_NOTIFICATIONS);
+
+  // Live map selection and GPS motion simulator state.
+  const [selectedBusPlate, setSelectedBusPlate] = useState<string | null>(INITIAL_BUSES[0].plateNumber);
+  const [isSimulating, setIsSimulating] = useState(false);
+
+  // Active modal state for quick actions, notifications, and Customer Care.
+  const [modal, setModal] = useState<
+    null | "add-hub" | "add-route" | "add-bus" | "create-role" | "notifications" | "customer-care"
+  >(null);
+
+  // Smoothly nudges buses along their compass headings when Live GPS Simulation is enabled.
+  useEffect(() => {
+    if (!isSimulating) return;
+    const timer = window.setInterval(() => {
+      setBuses((prev) =>
+        prev.map((bus) => {
+          if (bus.status !== "On Route") return bus;
+          const rad = ((bus.headingDeg - 90) * Math.PI) / 180;
+          const nextX = Math.max(25, Math.min(72, bus.mapX + Math.cos(rad) * 1.1));
+          const nextY = Math.max(14, Math.min(86, bus.mapY + Math.sin(rad) * 1.1));
+          // Gently turn the bus around when reaching corridor endpoints for continuous demo motion.
+          const reachedEdge = nextX <= 26 || nextX >= 71 || nextY <= 15 || nextY >= 85;
+          return {
+            ...bus,
+            mapX: Number(nextX.toFixed(1)),
+            mapY: Number(nextY.toFixed(1)),
+            headingDeg: reachedEdge ? (bus.headingDeg + 180) % 360 : bus.headingDeg,
+          };
+        })
+      );
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, [isSimulating]);
+
+  // --- Interactive Admin Actions ---
+
+  function handleAddHub(data: {
+    code: string;
+    name: string;
+    city: string;
+    province: string;
+    managerName: string;
+    phone: string;
+    dailyCapacity: number;
+  }) {
+    setHubs((prev) => [
+      {
+        id: `hub-${Date.now()}`,
+        activeParcels: 0,
+        status: "Active",
+        ...data,
+      },
+      ...prev,
+    ]);
+    setActivePage("hubs");
+  }
+
+  function handleAddRoute(data: {
+    routeCode: string;
+    origin: string;
+    destination: string;
+    stops: string[];
+    distanceKm: number;
+  }) {
+    setRoutes((prev) => [
+      {
+        id: `rt-${Date.now()}`,
+        activeBuses: 1,
+        status: "Active",
+        ...data,
+      },
+      ...prev,
+    ]);
+    setActivePage("buses-routes");
+  }
+
+  function handleAddBus(data: {
+    plateNumber: string;
+    operatorName: string;
+    routeName: string;
+    conductorName: string;
+    capacityKg: number;
+  }) {
+    setBuses((prev) => [
+      {
+        id: `bus-${Date.now()}`,
+        activeParcels: 0,
+        status: "On Route",
+        mapX: 48,
+        mapY: 50,
+        headingDeg: 45,
+        speedKmh: 45,
+        currentLocation: "Departed Colombo Hub",
+        ...data,
+      },
+      ...prev,
+    ]);
+    setActivePage("buses-routes");
+  }
+
+  function handleCreateRoleUser(data: {
+    name: string;
+    email: string;
+    role: AdminUserRole["role"];
+    assignedScope: string;
+  }) {
+    setUsers((prev) => [
+      {
+        id: `usr-${Date.now()}`,
+        status: "Active",
+        lastActive: "Just created",
+        ...data,
+      },
+      ...prev,
+    ]);
+    setActivePage("roles");
+  }
+
+  function handleToggleCustomerBan(customerId: string) {
+    setCustomers((prev) =>
+      prev.map((c) =>
+        c.id === customerId
+          ? {
+              ...c,
+              status: c.status === "Active" ? "Banned" : "Active",
+              banReason: c.status === "Active" ? "Suspended by Admin moderation" : undefined,
+            }
+          : c
+      )
+    );
+  }
+
+  function handleToggleUserStatus(userId: string) {
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === userId ? { ...u, status: u.status === "Active" ? "Suspended" : "Active" } : u
+      )
+    );
+  }
+
+  function handleProcessPayout(payoutId: string) {
+    setPayouts((prev) => prev.map((p) => (p.id === payoutId ? { ...p, status: "Paid" } : p)));
+  }
+
+  function handleResolveIncident(incidentId: string) {
+    setIncidents((prev) => prev.map((i) => (i.id === incidentId ? { ...i, status: "Resolved" } : i)));
+  }
+
+  function handleMarkAllNotificationsRead() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  }
+
+  // --- Full-screen Authentication Screens (01 & 02) ---
+  if (activePage === "login") {
+    return (
+      <>
+        <LoginPage
+          onLoginSuccess={() => setActivePage("dashboard")}
+          onForgotPassword={() => setActivePage("forgot-password")}
+          onCustomerCare={() => setModal("customer-care")}
+        />
+        {modal === "customer-care" ? <CustomerCareModal onClose={() => setModal(null)} /> : null}
+      </>
+    );
+  }
+
+  if (activePage === "forgot-password") {
+    return (
+      <>
+        <ForgotPasswordPage
+          onBackToLogin={() => setActivePage("login")}
+          onCustomerCare={() => setModal("customer-care")}
+        />
+        {modal === "customer-care" ? <CustomerCareModal onClose={() => setModal(null)} /> : null}
+      </>
+    );
+  }
+
+  // --- Unified Light Sidebar & Top Bar for Screens 03–14 ---
   const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
-    { id: "hubs", label: "Hubs", icon: <Building2 className="h-5 w-5" /> },
-    { id: "customers", label: "Customers & Ban", icon: <Users className="h-5 w-5" /> },
-    { id: "roles", label: "Users & Roles", icon: <ShieldCheck className="h-5 w-5" /> },
-    { id: "buses", label: "Buses & Routes", icon: <Bus className="h-5 w-5" /> },
-    { id: "parcels", label: "Parcels", icon: <Package className="h-5 w-5" /> },
-    { id: "payments", label: "Accounts & Payments", icon: <CreditCard className="h-5 w-5" /> },
-    { id: "complaints", label: "Complaints & Accidents", icon: <AlertTriangle className="h-5 w-5" /> },
-    { id: "pricing", label: "Pricing", icon: <Tag className="h-5 w-5" /> },
-    { id: "live-map", label: "Live Map", icon: <MapPin className="h-5 w-5" /> },
-    { id: "reports", label: "Reports", icon: <FileBarChart2 className="h-5 w-5" /> },
-    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" /> },
+    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: activePage === "dashboard", onClick: () => setActivePage("dashboard") },
+    { id: "hubs", label: "Hubs", icon: <Building2 className="h-5 w-5" />, active: activePage === "hubs", onClick: () => setActivePage("hubs") },
+    { id: "customers", label: "Customers & Ban", icon: <Users className="h-5 w-5" />, active: activePage === "customers", onClick: () => setActivePage("customers") },
+    { id: "roles", label: "Users & Roles", icon: <ShieldCheck className="h-5 w-5" />, active: activePage === "roles", onClick: () => setActivePage("roles") },
+    { id: "buses-routes", label: "Buses & Routes", icon: <Bus className="h-5 w-5" />, active: activePage === "buses-routes", onClick: () => setActivePage("buses-routes") },
+    { id: "parcels", label: "Parcels", icon: <Package className="h-5 w-5" />, active: activePage === "parcels", onClick: () => setActivePage("parcels") },
+    { id: "payments", label: "Accounts & Payments", icon: <CreditCard className="h-5 w-5" />, active: activePage === "payments", onClick: () => setActivePage("payments") },
+    { id: "complaints", label: "Complaints & Accidents", icon: <AlertTriangle className="h-5 w-5" />, active: activePage === "complaints", onClick: () => setActivePage("complaints") },
+    { id: "pricing", label: "Pricing & Tariffs", icon: <Tag className="h-5 w-5" />, active: activePage === "pricing", onClick: () => setActivePage("pricing") },
+    { id: "live-map", label: "Live Map", icon: <MapPin className="h-5 w-5" />, active: activePage === "live-map", onClick: () => setActivePage("live-map") },
+    { id: "reports", label: "Reports", icon: <FileBarChart2 className="h-5 w-5" />, active: activePage === "reports", onClick: () => setActivePage("reports") },
+    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
+    { id: "sign-out", label: "Sign Out (Login UI)", icon: <LogOut className="h-5 w-5" />, active: false, onClick: () => setActivePage("login") },
   ];
 
-  // Three role-specific Admin quick actions beside Notification and Complaint icons.
+  // Three Admin quick action keys paired beside mandatory Notification & Complaint icons.
   const quickActions: TopbarQuickAction[] = [
-    { id: "add-hub", label: "Add Hub", icon: <Plus className="h-3.5 w-3.5" />, primary: true },
-    { id: "add-route", label: "Add Route", icon: <Bus className="h-3.5 w-3.5" /> },
-    { id: "create-role", label: "Create Role", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+    { id: "add-hub", label: "Add Hub", icon: <Plus className="h-3.5 w-3.5" />, primary: true, onClick: () => setModal("add-hub") },
+    { id: "add-route", label: "Add Route", icon: <Bus className="h-3.5 w-3.5" />, onClick: () => setModal("add-route") },
+    { id: "create-role", label: "Create Role", icon: <ShieldCheck className="h-3.5 w-3.5" />, onClick: () => setModal("create-role") },
   ];
+
+  const header = PAGE_HEADERS[activePage];
 
   return (
-    <PortalLayout
-      portalName="Admin Portal"
-      pageTitle="Admin Home Dashboard"
-      pageSubtitle="Live Sri Lanka inter-route network and parcel pipeline overview"
-      navItems={navItems}
-      quickActions={quickActions}
-      userName="Ahamed"
-      userRole="System Administrator"
-    >
-      {/* Five parcel pipeline KPI cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard label="Total Parcels" value={1482} helper="Across 5 regional hubs" icon={<Package className="h-5 w-5" />} />
-        <KpiCard label="Created Today" value={164} helper="New B2B bookings" icon={<Plus className="h-5 w-5" />} />
-        <KpiCard label="Picked Up" value={118} helper="Roadside & hub drop-off" icon={<Bus className="h-5 w-5" />} />
-        <KpiCard label="In Transit" value={54} helper="3 active corridors" icon={<MapPin className="h-5 w-5" />} />
-        <KpiCard label="Delivered" value={1146} helper="98.4% OTP verified" icon={<ShieldCheck className="h-5 w-5" />} />
-      </div>
+    <>
+      <PortalLayout
+        portalName="Admin Portal"
+        pageTitle={header.title}
+        pageSubtitle={header.subtitle}
+        navItems={navItems}
+        quickActions={quickActions}
+        userName="Ahamed"
+        userRole="System Administrator"
+        onNotificationsClick={() => setModal("notifications")}
+        onComplaintsClick={() => setActivePage("complaints")}
+        onCustomerCareClick={() => setModal("customer-care")}
+      >
+        {activePage === "dashboard" ? (
+          <DashboardPage
+            buses={buses}
+            parcels={parcels}
+            incidents={incidents}
+            selectedBusPlate={selectedBusPlate}
+            onSelectBus={(b) => setSelectedBusPlate(b.plateNumber)}
+            isSimulating={isSimulating}
+            onToggleSimulation={() => setIsSimulating((s) => !s)}
+            onOpenIncidents={() => setActivePage("complaints")}
+            onOpenFullMap={() => setActivePage("live-map")}
+          />
+        ) : null}
 
-      {/* Live Directional Bus Preview Card */}
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-bold text-[#111827]">Active Sri Lanka Corridor Buses</h2>
-            <p className="text-xs text-[#6B7280]">
-              Shared directional 3D bus markers ready for the full interactive Sri Lanka map.
-            </p>
-          </div>
-          <StatusBadge label={`${DEMO_LIVE_BUSES.length} Live Buses`} tone="red" />
-        </div>
+        {activePage === "hubs" ? (
+          <HubsPage hubs={hubs} onOpenAddHub={() => setModal("add-hub")} />
+        ) : null}
 
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {DEMO_LIVE_BUSES.map((bus) => (
-            <div
-              key={bus.plateNumber}
-              className="flex flex-col gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4"
-            >
-              <LiveBusMarker
-                headingDeg={bus.headingDeg}
-                label={`${bus.plateNumber} • ${bus.parcelCount}`}
-              />
-              <div className="text-sm font-bold text-[#111827]">{bus.routeName}</div>
-              <div className="text-xs text-[#6B7280]">
-                {bus.currentLocation} · Conductor: {bus.conductorName}
-              </div>
-            </div>
-          ))}
-        </div>
+        {activePage === "customers" ? (
+          <CustomersPage customers={customers} onToggleBan={handleToggleCustomerBan} />
+        ) : null}
 
-        <div className="mt-5 border-t border-[#E5E7EB] pt-4 text-xs text-[#6B7280]">
-          Active demo parcels loaded from <code>@busbox/database</code>: {DEMO_PARCELS.length} records.
-        </div>
-      </div>
-    </PortalLayout>
+        {activePage === "roles" ? (
+          <UsersRolesPage
+            users={users}
+            onOpenCreateUser={() => setModal("create-role")}
+            onToggleUserStatus={handleToggleUserStatus}
+          />
+        ) : null}
+
+        {activePage === "buses-routes" ? (
+          <BusesRoutesPage
+            buses={buses}
+            routes={routes}
+            onOpenAddBus={() => setModal("add-bus")}
+            onOpenAddRoute={() => setModal("add-route")}
+          />
+        ) : null}
+
+        {activePage === "parcels" ? <ParcelsPage parcels={parcels} /> : null}
+
+        {activePage === "payments" ? (
+          <AccountsPaymentsPage
+            conductorRevenue={INITIAL_CONDUCTOR_REVENUE}
+            payouts={payouts}
+            onProcessPayout={handleProcessPayout}
+          />
+        ) : null}
+
+        {activePage === "complaints" ? (
+          <ComplaintsAccidentsPage
+            incidents={incidents}
+            onResolveIncident={handleResolveIncident}
+          />
+        ) : null}
+
+        {activePage === "pricing" ? (
+          <PricingPage pricing={pricing} onSavePricing={setPricing} />
+        ) : null}
+
+        {activePage === "live-map" ? (
+          <LiveMapPage
+            buses={buses}
+            selectedBusPlate={selectedBusPlate}
+            onSelectBus={(b) => setSelectedBusPlate(b.plateNumber)}
+            isSimulating={isSimulating}
+            onToggleSimulation={() => setIsSimulating((s) => !s)}
+          />
+        ) : null}
+
+        {activePage === "reports" ? <ReportsPage hubs={hubs} parcels={parcels} /> : null}
+
+        {activePage === "settings" ? <SettingsPage /> : null}
+      </PortalLayout>
+
+      {/* Interactive Admin Modals */}
+      {modal === "add-hub" ? (
+        <AddHubModal onClose={() => setModal(null)} onSubmit={handleAddHub} />
+      ) : null}
+      {modal === "add-route" ? (
+        <AddRouteModal onClose={() => setModal(null)} onSubmit={handleAddRoute} />
+      ) : null}
+      {modal === "add-bus" ? (
+        <AddBusModal onClose={() => setModal(null)} onSubmit={handleAddBus} />
+      ) : null}
+      {modal === "create-role" ? (
+        <CreateRoleUserModal onClose={() => setModal(null)} onSubmit={handleCreateRoleUser} />
+      ) : null}
+      {modal === "notifications" ? (
+        <NotificationsModal
+          notifications={notifications}
+          onMarkAllRead={handleMarkAllNotificationsRead}
+          onClose={() => setModal(null)}
+        />
+      ) : null}
+      {modal === "customer-care" ? (
+        <CustomerCareModal onClose={() => setModal(null)} />
+      ) : null}
+    </>
   );
 }

@@ -6,24 +6,23 @@
 - **Git Branch:** `feat/ahamed-admin`
 
 ## Current Implemented Features
-- Monorepo workspace setup (`apps/admin..bus`, `packages/ui`, `packages/database`).
+- Monorepo workspace setup (`apps/admin..bus`, `packages/ui`, `packages/database`) on `iamsafni04/BUSBOX02`.
 - Shared Light Red & White Design System (`@busbox/ui`) matching finalized Figma `00 — Design System (Shared)`.
-- Admin Portal starter shell wired to `@busbox/ui` (`PortalLayout`, official logo, top bar, floating Customer Care button, Back icon, directional 3D bus marker).
-
-## Target Figma Screens (`01 — Admin Portal`)
-1. `01 — Admin Login` & `02 — Admin Forgot Password`
-2. `03 — Admin Home Dashboard` (Live Sri Lanka Map + 5 parcel pipeline KPIs)
-3. `04 — Admin Hubs Management` (+ Add Hub)
-4. `05 — Admin Customers & Ban`
-5. `06 — Admin Users & Roles`
-6. `07 — Admin Buses & Routes` (+ Add Bus / Add Route)
-7. `08 — Admin Parcels Management`
-8. `09 — Admin Accounts & Payments` (Conductor revenue/payouts & COD customer payouts)
-9. `10 — Admin Complaints, Accidents & Care`
-10. `11 — Admin Pricing & Tariffs`
-11. `12 — Admin Live Map (Full)`
-12. `13 — Admin Reports & Analytics`
-13. `14 — Admin System Settings`
+- Complete interactive **Admin Portal (`apps/admin`)** implementing all 14 Figma screens:
+  1. `01 — Admin Login` & `02 — Admin Forgot Password` (with unified `BackIconButton` + `CustomerCareButton`)
+  2. `03 — Admin Home Dashboard` (5 parcel pipeline KPIs + interactive Sri Lanka Live Map with directional 3D Red Buses + live GPS movement simulator + urgent accident alerts)
+  3. `04 — Admin Hubs Management` (+ Add Hub modal & load tracking)
+  4. `05 — Admin Customers & Ban` (one-click Ban / Unban moderation)
+  5. `06 — Admin Users & Roles` (+ Create Bus Management / Hub Operator / Support staff roles)
+  6. `07 — Admin Buses & Routes` (+ Add Bus & + Add Route modals)
+  7. `08 — Admin Parcels Management` (search & 6-stage lifecycle filter)
+  8. `09 — Admin Accounts & Payments` (Conductor Revenue, Pay Conductors & Release COD Customer Payouts)
+  9. `10 — Admin Complaints, Accidents & Care` (urgent road accident response, complaints & care desk)
+  10. `11 — Admin Pricing & Tariffs` (editable tariff rules + live multi-leg booking fare calculator)
+  11. `12 — Admin Live Map (Full)` (full Sri Lanka corridor map + bus telemetry inspector)
+  12. `13 — Admin Reports & Analytics` (corridor revenue bars + real CSV export)
+  13. `14 — Admin System Settings` (QR HMAC enforcement, OTP expiry, accident alert toggles)
 
 ## Ordered Feature & Integration Log
-- `#001` — Reset repository cleanly and set up React + Vite + TypeScript + Tailwind monorepo with `@busbox/ui`, `@busbox/database`, team guides, and 5 portal starters matching the finalized BusBox Figma design.
+- `#001` — Initialized clean React + Vite + TypeScript + Tailwind monorepo (`iamsafni04/BUSBOX02`) with `main`, `dev`, 5 member branches, `@busbox/ui`, `@busbox/database`, and 5 portal starters.
+- `#002` — Built full interactive Admin Portal frontend (`apps/admin`) covering all 14 Figma screens, directional Sri Lanka Live Map, action modals, and frontend-first service layer (`apps/admin/src/services/adminData.ts`).
