@@ -1,50 +1,206 @@
-// Starter shell for the BusBox Bus Management Portal (owned by Atheef).
-import { Bus, CalendarClock, LayoutDashboard, MapPin, Plus, Route, Settings, Users, Wrench } from "lucide-react";
-import { KpiCard, LiveBusMarker, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+﻿// Routes the operator between public forms and the signed-in workspace.
+import { useState, type ReactNode } from "react";
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import {
+  Bell,
+  Bus,
+  CalendarDays,
+  CircleAlert,
+  CircleCheck,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Menu,
+  Plus,
+  Settings,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { CustomerCareButton, PortalLogo } from "@busbox/ui";
+import { Auth } from "./Auth";
+import { screens } from "./screens";
+import { logout } from "./services/account";
+import { Network } from "./Network";
+import { Conductors } from "./Conductors";
+import { Dispatch } from "./Dispatch";
+import { Operations } from "./Operations";
+import { profile } from "./services/fleet";
+import { Fleet } from "./Fleet";
 
-/**
- * Root Bus Management starter shell wired to the shared Light Red & White design system.
- */
-export function App() {
-  const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
-    { id: "buses", label: "Bus Management", icon: <Bus className="h-5 w-5" /> },
-    { id: "schedules", label: "Schedules", icon: <CalendarClock className="h-5 w-5" /> },
-    { id: "conductors", label: "Conductors", icon: <Users className="h-5 w-5" /> },
-    { id: "routes", label: "Routes & Stops", icon: <Route className="h-5 w-5" /> },
-    { id: "live-monitoring", label: "Live Monitoring", icon: <MapPin className="h-5 w-5" /> },
-    { id: "maintenance", label: "Maintenance", icon: <Wrench className="h-5 w-5" /> },
-    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" /> },
-  ];
+// Reset form drafts when a different vehicle or route opens.
+function Page() {
+  const { pathname, search } = useLocation();
+  if (/^\/(buses|availability|schedules|routes)/.test(pathname))
+    return <Fleet key={pathname + search} />;
+  if (pathname.startsWith("/conductors")) return <Conductors key={pathname} />;
+  if (pathname.startsWith("/assignments"))
+    return <Dispatch key={pathname + search} />;
+  if (/^\/(breakdown|maintenance|settings)/.test(pathname))
+    return <Operations />;
+  return <Network key={pathname} />;
+}
 
-  const quickActions: TopbarQuickAction[] = [
-    { id: "register-bus", label: "Register Bus", icon: <Plus className="h-3.5 w-3.5" />, primary: true },
-    { id: "assign-trip", label: "Assign Trip", icon: <CalendarClock className="h-3.5 w-3.5" /> },
-    { id: "live-map", label: "Live Fleet", icon: <MapPin className="h-3.5 w-3.5" /> },
-  ];
+const menu: [string, LucideIcon][] = [
+  ["/dashboard", LayoutDashboard],
+  ["/buses", Bus],
+  ["/schedules", CalendarDays],
+  ["/availability", CircleCheck],
+  ["/conductors", Users],
+  ["/routes", MapPin],
+  ["/assignments", Bus],
+  ["/duty", Bus],
+  ["/monitoring", MapPin],
+  ["/breakdown", TriangleAlert],
+  ["/maintenance", Bus],
+  ["/settings", Settings],
+];
 
+// Compose the shared logo and support control with the expandable fleet menu.
+function Workspace({ children }: { children: ReactNode }) {
+  const { pathname, state } = useLocation();
+  const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState("");
+  const [title, subtitle] = screens[pathname];
+  const fleet = /^\/(buses|availability|schedules)/.test(pathname);
+  if (!localStorage.getItem("bus-demo") && !sessionStorage.getItem("bus-demo"))
+    return <Navigate to="/login" replace />;
   return (
-    <PortalLayout
-      portalName="Bus Management"
-      pageTitle="Fleet Operator Dashboard"
-      pageSubtitle="Starter shell ready for Atheef's Bus Management screens"
-      navItems={navItems}
-      quickActions={quickActions}
-      userName="Atheef"
-      userRole="Fleet Operations Manager"
-    >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label="Registered Buses" value={18} helper="14 available · 4 on duty" icon={<Bus className="h-5 w-5" />} />
-        <KpiCard label="Active Routes" value={8} helper="Colombo, Kandy, Batticaloa, Jaffna, Galle" icon={<Route className="h-5 w-5" />} />
-        <KpiCard label="Assigned Conductors" value={22} helper="0 schedule conflicts" icon={<Users className="h-5 w-5" />} />
+    <div className="workspace">
+      <aside className={open ? "opened" : ""}>
+        <PortalLogo />
+        <small>MAIN MENU</small>
+        {menu.map(([path, Icon]) => {
+          const nested = path === "/availability" || path === "/schedules";
+          if (nested && !fleet) return null;
+          const active =
+            pathname.split("/")[1] === path.slice(1) ||
+            (path === "/buses" && fleet);
+          return (
+            <Link
+              key={path}
+              to={path}
+              aria-current={active ? "page" : undefined}
+              className={nested ? "nested" : ""}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={18} />
+              {path === "/settings" ? "Settings" : screens[path][0]}
+            </Link>
+          );
+        })}
+        <footer>
+          <b>MA</b>
+          <div>
+            {profile.name}
+            <p>Bus Operator</p>
+          </div>
+          <Link aria-label="Sign out" to="/login" onClick={logout}>
+            <LogOut size={18} />
+          </Link>
+        </footer>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="row">
+          <button
+            className="lg:hidden"
+            aria-label="Menu"
+            onClick={() => setOpen(!open)}
+          >
+            <Menu />
+          </button>
+          <div className="mr-auto">
+            <h2>{title}</h2>
+            <p>{subtitle}</p>
+          </div>
+          <button
+            aria-label="Notifications"
+            onClick={() => setDialog("Breakdown BR-014 reported in Dambulla.")}
+          >
+            <Bell />
+          </button>
+          <button
+            aria-label="Complaints"
+            onClick={() => setDialog("No open complaints.")}
+          >
+            <CircleAlert />
+          </button>
+          {!pathname.startsWith("/breakdown") && (
+            <>
+              <Link className="soft" to="/breakdown">
+                <TriangleAlert />
+                Breakdown
+              </Link>
+              <Link className="soft" to="/buses/register">
+                <Bus />
+                Add Bus
+              </Link>
+              <Link className="primary" to="/assignments/new">
+                <Plus />
+                Assign Trip
+              </Link>
+            </>
+          )}
+        </header>
+        <main>
+          {typeof state === "string" && <p role="status">{state}</p>}
+          {children}
+        </main>
       </div>
+      <CustomerCareButton
+        onClick={() =>
+          setDialog(
+            "Customer Care • Demo mode. For a vehicle incident, open Breakdown.",
+          )
+        }
+      />
+      {dialog && (
+        <dialog
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          onClose={() => setDialog("")}
+        >
+          <h2>BusBox</h2>
+          <p>{dialog}</p>
+          <button className="primary" onClick={() => setDialog("")}>
+            Close
+          </button>
+        </dialog>
+      )}
+    </div>
+  );
+}
 
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6">
-        <LiveBusMarker direction="NE" label="WP-ND-4521 · Colombo → Batticaloa" />
-        <p className="mt-3 text-sm text-[#6B7280]">
-          Build Fleet Dashboard, Bus Registration, Schedules, Conductors, Trip Assignments, and Live Monitoring inside <code>apps/bus/src/</code>.
-        </p>
-      </div>
-    </PortalLayout>
+// Generate routes from one list so the header and URL always agree.
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {Object.keys(screens).map((path, index) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              index < 4 ? (
+                <Auth key={path} />
+              ) : (
+                <Workspace>
+                  <Page />
+                </Workspace>
+              )
+            }
+          />
+        ))}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

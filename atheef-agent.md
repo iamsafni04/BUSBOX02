@@ -23,3 +23,7 @@
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Bus Management frontend implementation.
+- `#002` - Added routing, responsive shell and simulated authentication. Typecheck and Vite build passed with portable Rollup.
+- `#003` - Added demo dashboard, fleet registration, capacity, schedules, route stops, duty and simulated monitoring. Typecheck and build passed with portable Rollup.
+- `#004` - Added roster registration, hub dispatch, trip editing and conflict detection. Vite build passed with portable Rollup.
+- `#005` - Implemented incident BR-014, replacement dispatch, workshop and settings. All 30 screen routes checked in Chrome, including mobile overflow checks at 390px. Tested recovery, bus and conductor registration, filtering, edits, conflict, hub dispatch and replacement. Typecheck and build passed with portable Rollup. Demo data resets on refresh. No API or shared package changes.
