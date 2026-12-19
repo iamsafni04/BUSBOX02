@@ -25,6 +25,7 @@ export function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authView, setAuthView] = useState<"login" | "forgot">("login");
   const [activePage, setActivePage] = useState<string>("dashboard");
+  const [detailSource, setDetailSource] = useState<"customer" | "conductor">("customer");
   const [openReceived, setOpenReceived] = useState(true);
   const [openSent, setOpenSent] = useState(true);
 
@@ -176,13 +177,38 @@ export function App() {
       {activePage === "receive" ? (
         <ReceiveNewParcelPage />
       ) : activePage === "received-customer" ? (
-        <ReceivedParcelsPage mode="customer" />
+        <ReceivedParcelsPage
+          mode="customer"
+          onViewDetails={() => {
+            setDetailSource("customer");
+            setActivePage("parcel-details");
+          }}
+        />
       ) : activePage === "received-conductor" ? (
-        <ReceivedParcelsPage mode="conductor" />
+        <ReceivedParcelsPage
+          mode="conductor"
+          onViewDetails={() => {
+            setDetailSource("conductor");
+            setActivePage("parcel-details");
+          }}
+        />
       ) : activePage === "sent-receiver" ? (
-        <SentParcelsPage mode="receiver" />
+        <SentParcelsPage
+          mode="receiver"
+          onVerifyOtp={() => setActivePage("receiver-collection")}
+          onViewDetails={() => {
+            setDetailSource("customer");
+            setActivePage("parcel-details");
+          }}
+        />
       ) : activePage === "sent-conductor" ? (
-        <SentParcelsPage mode="conductor" />
+        <SentParcelsPage
+          mode="conductor"
+          onViewDetails={() => {
+            setDetailSource("conductor");
+            setActivePage("parcel-details");
+          }}
+        />
       ) : activePage === "incoming" ? (
         <BusesPage mode="incoming" />
       ) : activePage === "outgoing" ? (
@@ -200,7 +226,11 @@ export function App() {
       ) : activePage === "settings" ? (
         <SettingsPage />
       ) : activePage === "parcel-details" ? (
-        <ParcelDetailsPage onBack={() => setActivePage("received-customer")} />
+        <ParcelDetailsPage
+          source={detailSource}
+          onBack={() => setActivePage(detailSource === "conductor" ? "received-conductor" : "received-customer")}
+          onViewRoute={() => setActivePage("assigned-route")}
+        />
       ) : activePage === "receiver-collection" ? (
         <ReceiverCollectionPage onBack={() => setActivePage("sent-receiver")} />
       ) : activePage === "conductor-handover" ? (
@@ -210,7 +240,7 @@ export function App() {
       ) : activePage === "outgoing-details" ? (
         <OutgoingBusDetailsPage onBack={() => setActivePage("outgoing")} />
       ) : activePage === "assigned-route" ? (
-        <AssignedParcelRoutePage onBack={() => setActivePage("outgoing")} />
+        <AssignedParcelRoutePage onBack={() => setActivePage("parcel-details")} />
       ) : (
         <DashboardPage />
       )}

@@ -35,7 +35,13 @@ function badgeStyle(status: string) {
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 
-export function ReceivedParcelsPage({ mode = "conductor" }: { mode?: "customer" | "conductor" }) {
+export function ReceivedParcelsPage({
+  mode = "conductor",
+  onViewDetails,
+}: {
+  mode?: "customer" | "conductor";
+  onViewDetails?: (parcelId: string) => void;
+}) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ReceivedParcel | null>(null);
@@ -165,7 +171,7 @@ export function ReceivedParcelsPage({ mode = "conductor" }: { mode?: "customer" 
                   <td className="px-6 py-3.5 text-right">
                     <button
                       type="button"
-                      onClick={() => setSelected(row)}
+                      onClick={() => (onViewDetails ? onViewDetails(row.id) : setSelected(row))}
                       className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
                     >
                       View Details
