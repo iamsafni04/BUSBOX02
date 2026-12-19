@@ -1,47 +1,219 @@
-// Starter shell for the BusBox Hub Management Portal (owned by Amna).
-import { Bus, LayoutDashboard, MapPin, Package, QrCode, Send, Settings } from "lucide-react";
+import { useState } from "react";
+import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, QrCode, Send, Settings, User } from "lucide-react";
 import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { HubLoginPage } from "./pages/HubLoginPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { ReceiveNewParcelPage } from "./pages/ReceiveNewParcelPage";
+import { ReceivedParcelsPage } from "./pages/ReceivedParcelsPage";
+import { SentParcelsPage } from "./pages/SentParcelsPage";
+import { BusesPage } from "./pages/BusesPage";
+import { ComplaintsPage } from "./pages/ComplaintsPage";
+import { ReportComplaintPage } from "./pages/ReportComplaintPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ParcelTrackingPage } from "./pages/ParcelTrackingPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { ParcelDetailsPage } from "./pages/ParcelDetailsPage";
+import { ReceiverCollectionPage } from "./pages/ReceiverCollectionPage";
+import { ConductorHandoverPage } from "./pages/ConductorHandoverPage";
+import { IncomingBusDetailsPage } from "./pages/IncomingBusDetailsPage";
+import { OutgoingBusDetailsPage } from "./pages/OutgoingBusDetailsPage";
+import { AssignedParcelRoutePage } from "./pages/AssignedParcelRoutePage";
 
-/**
- * Root Hub Management starter shell wired to the shared Light Red & White design system.
- */
 export function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authView, setAuthView] = useState<"login" | "forgot">("login");
+  const [activePage, setActivePage] = useState<string>("dashboard");
+  const [openReceived, setOpenReceived] = useState(true);
+  const [openSent, setOpenSent] = useState(true);
+
+  if (!isLoggedIn) {
+    if (authView === "forgot") {
+      return <ForgotPasswordPage onBackToLogin={() => setAuthView("login")} />;
+    }
+    return (
+      <HubLoginPage
+        onLoginSuccess={() => setIsLoggedIn(true)}
+        onForgotPassword={() => setAuthView("forgot")}
+      />
+    );
+  }
+
   const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
-    { id: "receive", label: "Receive Parcel", icon: <QrCode className="h-5 w-5" /> },
-    { id: "received", label: "Received Parcels", icon: <Package className="h-5 w-5" /> },
-    { id: "sent", label: "Sent Parcels", icon: <Send className="h-5 w-5" /> },
-    { id: "incoming", label: "Incoming Buses", icon: <Bus className="h-5 w-5" /> },
-    { id: "outgoing", label: "Outgoing Buses", icon: <Bus className="h-5 w-5" /> },
-    { id: "tracking", label: "Parcel Tracking", icon: <MapPin className="h-5 w-5" /> },
-    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" /> },
+    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: activePage === "dashboard", onClick: () => setActivePage("dashboard") },
+    {
+      id: "received",
+      label: openReceived ? "Received Parcels ▾" : "Received Parcels ▸",
+      icon: <Package className="h-5 w-5" />,
+      active: activePage === "received-customer" || activePage === "received-conductor",
+      onClick: () => setOpenReceived(!openReceived),
+    },
+    ...(openReceived
+      ? [
+          { id: "received-customer", label: "   From Customer", icon: <span className="w-5" />, active: activePage === "received-customer", onClick: () => setActivePage("received-customer") },
+          { id: "received-conductor", label: "   From Conductor", icon: <span className="w-5" />, active: activePage === "received-conductor", onClick: () => setActivePage("received-conductor") },
+        ]
+      : []),
+    { id: "receive", label: "Receive New Parcel", icon: <QrCode className="h-5 w-5" />, active: activePage === "receive", onClick: () => setActivePage("receive") },
+    {
+      id: "sent",
+      label: openSent ? "Sent Parcels ▾" : "Sent Parcels ▸",
+      icon: <Send className="h-5 w-5" />,
+      active: activePage === "sent-receiver" || activePage === "sent-conductor",
+      onClick: () => setOpenSent(!openSent),
+    },
+    ...(openSent
+      ? [
+          { id: "sent-receiver", label: "   Dispatched to Receiver", icon: <span className="w-5" />, active: activePage === "sent-receiver", onClick: () => setActivePage("sent-receiver") },
+          { id: "sent-conductor", label: "   Handed Over to Conductor", icon: <span className="w-5" />, active: activePage === "sent-conductor", onClick: () => setActivePage("sent-conductor") },
+        ]
+      : []),
+    { id: "incoming", label: "Incoming Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "incoming", onClick: () => setActivePage("incoming") },
+    { id: "outgoing", label: "Outgoing Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "outgoing", onClick: () => setActivePage("outgoing") },
+    { id: "tracking", label: "Parcel Tracking", icon: <MapPin className="h-5 w-5" />, active: activePage === "tracking", onClick: () => setActivePage("tracking") },
+    { id: "complaints", label: "Complaints", icon: <MessageSquareWarning className="h-5 w-5" />, active: activePage === "complaints", onClick: () => setActivePage("complaints") },
+    { id: "notifications", label: "Notifications", icon: <Bell className="h-5 w-5" />, active: activePage === "notifications", onClick: () => setActivePage("notifications") },
+    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
   ];
 
   const quickActions: TopbarQuickAction[] = [
-    { id: "qr", label: "Receive & QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true },
-    { id: "dispatch", label: "Dispatch Bus", icon: <Bus className="h-3.5 w-3.5" /> },
-    { id: "track", label: "Track Parcel", icon: <MapPin className="h-3.5 w-3.5" /> },
+    { id: "dispatch", label: "Dispatch", icon: <Bus className="h-3.5 w-3.5" />, onClick: () => setActivePage("outgoing") },
+    { id: "receive", label: "+ Receive", icon: <Package className="h-3.5 w-3.5" />, primary: true, onClick: () => setActivePage("receive") },
   ];
+
+  const pageTitle =
+    activePage === "receive"
+      ? "Receive New Parcel"
+      : activePage === "received-customer"
+      ? "Received from Customer"
+      : activePage === "received-conductor"
+      ? "Received from Conductor"
+      : activePage === "sent-receiver"
+      ? "Dispatched to Receiver"
+      : activePage === "sent-conductor"
+      ? "Handed Over to Conductor"
+      : activePage === "incoming"
+      ? "Incoming Buses"
+      : activePage === "outgoing"
+      ? "Outgoing Buses"
+      : activePage === "tracking"
+      ? "Parcel Tracking"
+      : activePage === "complaints"
+      ? "Complaints"
+      : activePage === "report-complaint"
+      ? "Report a Complaint"
+      : activePage === "notifications"
+      ? "Notifications"
+      : activePage === "profile"
+      ? "Profile"
+      : activePage === "settings"
+      ? "Settings"
+      : activePage === "parcel-details"
+      ? "Parcel Details"
+      : activePage === "receiver-collection"
+      ? "Receiver Collection — Ready"
+      : activePage === "conductor-handover"
+      ? "Conductor Handover — Received"
+      : activePage === "incoming-details"
+      ? "Incoming Bus Details"
+      : activePage === "outgoing-details"
+      ? "Outgoing Bus Details"
+      : activePage === "assigned-route"
+      ? "Assigned Parcel Route"
+      : "Hub Operations Dashboard";
+  const pageSubtitle =
+    activePage === "receive"
+      ? "Hub Portal / Parcels / Receive New Parcel"
+      : activePage === "received-customer"
+      ? "Hub Portal / Parcels / Received from Customer"
+      : activePage === "received-conductor"
+      ? "Hub Portal / Parcels / Received from Conductor"
+      : activePage === "sent-receiver"
+      ? "Hub Portal / Parcels / Dispatched to Receiver"
+      : activePage === "sent-conductor"
+      ? "Hub Portal / Parcels / Handed Over to Conductor"
+      : activePage === "incoming"
+      ? "Hub Portal / Bus Management / Incoming Buses"
+      : activePage === "outgoing"
+      ? "Hub Portal / Bus Management / Outgoing Buses"
+      : activePage === "tracking"
+      ? "Hub Portal / Parcels / Parcel Tracking"
+      : activePage === "complaints"
+      ? "Hub Portal / Support / Complaints"
+      : activePage === "report-complaint"
+      ? "Hub Portal / Support / Report a Complaint"
+      : activePage === "notifications"
+      ? "Hub Portal / Notifications"
+      : activePage === "profile"
+      ? "Hub Portal / Profile"
+      : activePage === "settings"
+      ? "Hub Portal / Settings"
+      : activePage === "parcel-details"
+      ? "Hub Portal / Parcels / Parcel Details"
+      : activePage === "receiver-collection"
+      ? "Hub Portal / Parcels / Receiver Collection"
+      : activePage === "conductor-handover"
+      ? "Hub Portal / Parcels / Conductor Handover"
+      : activePage === "incoming-details"
+      ? "Hub Portal / Bus Management / Incoming Details"
+      : activePage === "outgoing-details"
+      ? "Hub Portal / Bus Management / Outgoing Details"
+      : activePage === "assigned-route"
+      ? "Hub Portal / Parcels / Assigned Parcel Route"
+      : "Hub Portal / Dashboard";
 
   return (
     <PortalLayout
       portalName="Hub Portal"
-      pageTitle="Hub Operator Dashboard"
-      pageSubtitle="Starter shell ready for Amna's Hub Management screens"
+      pageTitle={pageTitle}
+      pageSubtitle={pageSubtitle}
       navItems={navItems}
       quickActions={quickActions}
       userName="Amna"
       userRole="Colombo Central Hub (CMB-01)"
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label="Parcels at Hub" value={48} helper="Ready for QR & dispatch" icon={<Package className="h-5 w-5" />} />
-        <KpiCard label="Incoming Buses" value={6} helper="Next arrival: SP-8820" icon={<Bus className="h-5 w-5" />} />
-        <KpiCard label="Outgoing Buses" value={5} helper="Next departure: CP-3310" icon={<Send className="h-5 w-5" />} />
-      </div>
-
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
-        Build Hub Login, Receive Parcel + QR Print, Received/Sent Parcels, and Incoming/Outgoing Buses inside <code>apps/hub/src/</code>.
-      </div>
+      {activePage === "receive" ? (
+        <ReceiveNewParcelPage />
+      ) : activePage === "received-customer" ? (
+        <ReceivedParcelsPage mode="customer" />
+      ) : activePage === "received-conductor" ? (
+        <ReceivedParcelsPage mode="conductor" />
+      ) : activePage === "sent-receiver" ? (
+        <SentParcelsPage mode="receiver" />
+      ) : activePage === "sent-conductor" ? (
+        <SentParcelsPage mode="conductor" />
+      ) : activePage === "incoming" ? (
+        <BusesPage mode="incoming" />
+      ) : activePage === "outgoing" ? (
+        <BusesPage mode="outgoing" />
+      ) : activePage === "tracking" ? (
+        <ParcelTrackingPage />
+      ) : activePage === "complaints" ? (
+        <ComplaintsPage onReportComplaint={() => setActivePage("report-complaint")} />
+      ) : activePage === "report-complaint" ? (
+        <ReportComplaintPage onBack={() => setActivePage("complaints")} />
+      ) : activePage === "notifications" ? (
+        <NotificationsPage />
+      ) : activePage === "profile" ? (
+        <ProfilePage />
+      ) : activePage === "settings" ? (
+        <SettingsPage />
+      ) : activePage === "parcel-details" ? (
+        <ParcelDetailsPage onBack={() => setActivePage("received-customer")} />
+      ) : activePage === "receiver-collection" ? (
+        <ReceiverCollectionPage onBack={() => setActivePage("sent-receiver")} />
+      ) : activePage === "conductor-handover" ? (
+        <ConductorHandoverPage onBack={() => setActivePage("sent-conductor")} />
+      ) : activePage === "incoming-details" ? (
+        <IncomingBusDetailsPage onBack={() => setActivePage("incoming")} />
+      ) : activePage === "outgoing-details" ? (
+        <OutgoingBusDetailsPage onBack={() => setActivePage("outgoing")} />
+      ) : activePage === "assigned-route" ? (
+        <AssignedParcelRoutePage onBack={() => setActivePage("outgoing")} />
+      ) : (
+        <DashboardPage />
+      )}
     </PortalLayout>
   );
 }

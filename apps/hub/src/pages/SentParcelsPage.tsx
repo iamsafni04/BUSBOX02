@@ -1,0 +1,236 @@
+import { useState } from "react";
+import { Building2, Bus, KeyRound, Search } from "lucide-react";
+
+interface SentParcel {
+  id: string;
+  destinationHub: string;
+  bus: string;
+  route: string;
+  assignedDate: string;
+  handoverStatus: string;
+  confirmedAt: string;
+}
+
+const DISPATCHED_TO_RECEIVER: SentParcel[] = [
+  { id: "BBX-90408", destinationHub: "CMB-01 (Collection)", bus: "CP-3310", route: "Kandy → Colombo", assignedDate: "16 Dec 2026, 08:15", handoverStatus: "Awaiting Collection", confirmedAt: "—" },
+  { id: "BBX-90405", destinationHub: "CMB-01 (Collection)", bus: "SP-7186", route: "Matara → Colombo", assignedDate: "15 Dec 2026, 17:40", handoverStatus: "Collected", confirmedAt: "15 Dec 2026, 18:10" },
+];
+
+const HANDED_OVER_HUB_LIST: SentParcel[] = [
+  { id: "BBX-90428", destinationHub: "Matara Hub", bus: "SP-7186", route: "Colombo → Matara", assignedDate: "16 Dec 2026, 08:28", handoverStatus: "Assigned to Bus", confirmedAt: "—" },
+  { id: "BBX-90426", destinationHub: "Galle Hub", bus: "SP-5621", route: "Colombo → Galle", assignedDate: "16 Dec 2026, 08:18", handoverStatus: "Handover Exception", confirmedAt: "—" },
+  { id: "BBX-90424", destinationHub: "Kandy Central Hub", bus: "CP-3310", route: "Colombo → Kandy", assignedDate: "16 Dec 2026, 08:12", handoverStatus: "Awaiting Conductor Confirmation", confirmedAt: "—" },
+];
+
+const HANDED_OVER_CONDUCTOR_LIST: SentParcel[] = [
+  { id: "BBX-90399", destinationHub: "Jaffna Hub", bus: "WP-7731", route: "Colombo → Jaffna", assignedDate: "15 Dec 2026, 14:01", handoverStatus: "Received by Conductor", confirmedAt: "15 Dec 2026, 14:15" },
+];
+
+function badgeStyle(status: string) {
+  if (status === "Received by Conductor" || status === "Collected") return "bg-[#ECFDF5] text-[#059669]";
+  if (status === "Handover Exception") return "bg-[#FEF2F2] text-[#DC2626]";
+  if (status === "Assigned to Bus") return "bg-[#F3F4F6] text-[#374151]";
+  return "bg-[#FEF3C7] text-[#D97706]";
+}
+
+export function SentParcelsPage({ mode = "conductor" }: { mode?: "receiver" | "conductor" }) {
+  const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
+  const [query, setQuery] = useState("");
+  const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
+  const [otpInput, setOtpInput] = useState("");
+  const [otpVerified, setOtpVerified] = useState(false);
+
+  const rows =
+    mode === "receiver"
+      ? DISPATCHED_TO_RECEIVER
+      : subTab === "hub"
+      ? HANDED_OVER_HUB_LIST
+      : HANDED_OVER_CONDUCTOR_LIST;
+
+  const filtered = rows.filter(
+    (r) =>
+      r.id.toLowerCase().includes(query.toLowerCase()) ||
+      r.bus.toLowerCase().includes(query.toLowerCase()) ||
+      r.destinationHub.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Main Table Card */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white">
+        {mode === "conductor" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
+            <div className="inline-flex items-center gap-1.5 rounded-xl bg-[#F3F4F6] p-1">
+              <button
+                type="button"
+                onClick={() => setSubTab("hub")}
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] transition ${
+                  subTab === "hub"
+                    ? "border border-[#FEE2E2] bg-white font-bold text-[#DC2626]"
+                    : "font-semibold text-[#4B5563]"
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                <span>Hub List</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "hub" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
+                  {HANDED_OVER_HUB_LIST.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab("conductor")}
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] transition ${
+                  subTab === "conductor"
+                    ? "border border-[#FEE2E2] bg-white font-bold text-[#DC2626]"
+                    : "font-semibold text-[#4B5563]"
+                }`}
+              >
+                <Bus className="h-3.5 w-3.5" />
+                <span>Conductor List</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "conductor" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
+                  {HANDED_OVER_CONDUCTOR_LIST.length}
+                </span>
+              </button>
+            </div>
+            <span className="text-xs font-medium text-[#6B7280]">Auto-updated via conductor QR</span>
+          </div>
+        )}
+
+        <div className="px-6 pt-5">
+          <h2 className="text-lg font-bold text-[#111827]">
+            {mode === "receiver"
+              ? "Dispatched to Receiver (OTP Collection)"
+              : subTab === "hub"
+              ? "Hub List — Assigned to outgoing buses"
+              : "Conductor List — Confirmed by conductors"}
+          </h2>
+        </div>
+
+        {/* Search & Filters */}
+        <div className="flex flex-wrap items-center gap-3 px-6 py-4">
+          <div className="relative min-w-[260px] flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Parcel reference, bus or destination"
+              className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
+            />
+          </div>
+          <select className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#4B5563]">
+            <option>All statuses</option>
+          </select>
+          <select className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#4B5563]">
+            <option>Any date</option>
+          </select>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-y border-[#F3F4F6] text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="px-6 py-3">PARCEL ID</th>
+                <th className="px-4 py-3">DESTINATION HUB</th>
+                <th className="px-4 py-3">BUS</th>
+                <th className="px-4 py-3">ROUTE</th>
+                <th className="px-4 py-3">ASSIGNED DATE</th>
+                <th className="px-4 py-3">HANDOVER</th>
+                <th className="px-4 py-3">CONFIRMED AT</th>
+                <th className="px-6 py-3 text-right">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3F4F6]">
+              {filtered.map((row) => (
+                <tr key={row.id} className="hover:bg-[#F9FAFB]">
+                  <td className="px-6 py-3.5 font-bold text-[#111827]">{row.id}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.destinationHub}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.bus}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.route}</td>
+                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.assignedDate}</td>
+                  <td className="px-4 py-3.5">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.handoverStatus)}`}>
+                      {row.handoverStatus}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.confirmedAt}</td>
+                  <td className="px-6 py-3.5 text-right">
+                    {mode === "receiver" && row.handoverStatus === "Awaiting Collection" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpParcel(row);
+                          setOtpVerified(false);
+                          setOtpInput("");
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        <span>Verify OTP</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
+                      >
+                        View Details
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="border-t border-[#F3F4F6] px-6 py-3 text-xs text-[#6B7280]">
+          {filtered.length} {filtered.length === 1 ? "parcel" : "parcels"}
+        </div>
+      </div>
+
+      {/* Receiver OTP Modal */}
+      {otpParcel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-[#111827]">Receiver OTP Verification · {otpParcel.id}</h3>
+            <p className="mt-1 text-xs text-[#6B7280]">Enter the 6-digit OTP provided by the receiver.</p>
+
+            {otpVerified ? (
+              <p className="mt-4 rounded-xl bg-[#ECFDF5] p-3 text-sm font-semibold text-[#059669]">
+                OTP verified! Parcel {otpParcel.id} marked as Collected.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value)}
+                  placeholder="Enter 6-digit OTP"
+                  className="w-full rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setOtpVerified(true)}
+                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C]"
+                >
+                  Confirm Collection
+                </button>
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setOtpParcel(null)}
+                className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#374151]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
