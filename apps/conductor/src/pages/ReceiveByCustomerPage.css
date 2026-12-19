@@ -10,8 +10,15 @@
   gap: 24px;
 }
 
-.receive-page .receive-mobile-back {
+.receive-mobile-nav {
   display: none;
+}
+
+.receive-mobile-nav a {
+  color: var(--busbox-red-dark);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: underline;
 }
 
 .receive-entry-grid {
@@ -235,8 +242,10 @@
 }
 
 @media (max-width: 959px) {
-  .receive-page .receive-mobile-back {
-    display: inline-flex;
+  .receive-mobile-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 }
 

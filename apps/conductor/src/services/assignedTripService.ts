@@ -64,9 +64,9 @@ const assignment = {
 };
 
 /** Derives progress and capacity from the single demo assignment. */
-export function getAssignedTrip(customerPickups = 0) {
+export function getAssignedTrip(newlyReceivedCount = 0) {
   const nextStopIndex = assignment.stops.findIndex((stop) => !stop.actualTime);
-  const parcelsOnBoard = assignment.parcelsOnBoard + customerPickups;
+  const parcelsOnBoard = assignment.parcelsOnBoard + newlyReceivedCount;
 
   return {
     ...assignment,

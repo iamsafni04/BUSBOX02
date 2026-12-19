@@ -100,7 +100,10 @@ export function ReceiveByCustomerPage({ pickups, onReceive }: ReceiveByCustomerP
 
   return (
     <div className="receive-page">
-      <BackIconButton className="receive-mobile-back" ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />
+      <div className="receive-mobile-nav">
+        <BackIconButton ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />
+        <Link to="/receive/hub">Receive by hub</Link>
+      </div>
       <div className="receive-entry-grid">
         <form className="trip-card receive-reference" onSubmit={handleReference}>
           <label htmlFor="receive-reference">Reference number</label>
