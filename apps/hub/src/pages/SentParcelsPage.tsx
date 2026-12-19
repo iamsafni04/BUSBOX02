@@ -56,24 +56,6 @@ export function SentParcelsPage({ mode = "conductor" }: { mode?: "receiver" | "c
 
   return (
     <div className="space-y-6">
-      {/* 4 KPI Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { title: "Total Sent Parcels", value: 2, pill: "SENT", pillClass: "bg-[#FEF2F2] text-[#DC2626]" },
-          { title: "Awaiting Receiver Collection", value: 3, pill: "COLLECTION", pillClass: "bg-[#FEF3C7] text-[#D97706]" },
-          { title: "Awaiting Conductor Confirmation", value: 1, pill: "PENDING", pillClass: "bg-[#FEF3C7] text-[#D97706]" },
-          { title: "Successfully Handed Over", value: 1, pill: "CONFIRMED", pillClass: "bg-[#ECFDF5] text-[#059669]" },
-        ].map((kpi) => (
-          <div key={kpi.title} className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
-            <p className="text-sm font-bold text-[#111827]">{kpi.title}</p>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-3xl font-extrabold text-[#111827]">{kpi.value}</span>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${kpi.pillClass}`}>{kpi.pill}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Main Table Card */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white">
         {mode === "conductor" && (

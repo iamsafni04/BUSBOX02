@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bus, LayoutDashboard, MapPin, Package, QrCode, Send, Settings } from "lucide-react";
+import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, QrCode, Send, Settings, User } from "lucide-react";
 import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -8,6 +8,18 @@ import { ReceiveNewParcelPage } from "./pages/ReceiveNewParcelPage";
 import { ReceivedParcelsPage } from "./pages/ReceivedParcelsPage";
 import { SentParcelsPage } from "./pages/SentParcelsPage";
 import { BusesPage } from "./pages/BusesPage";
+import { ComplaintsPage } from "./pages/ComplaintsPage";
+import { ReportComplaintPage } from "./pages/ReportComplaintPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ParcelTrackingPage } from "./pages/ParcelTrackingPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { ParcelDetailsPage } from "./pages/ParcelDetailsPage";
+import { ReceiverCollectionPage } from "./pages/ReceiverCollectionPage";
+import { ConductorHandoverPage } from "./pages/ConductorHandoverPage";
+import { IncomingBusDetailsPage } from "./pages/IncomingBusDetailsPage";
+import { OutgoingBusDetailsPage } from "./pages/OutgoingBusDetailsPage";
+import { AssignedParcelRoutePage } from "./pages/AssignedParcelRoutePage";
 
 export function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -60,6 +72,8 @@ export function App() {
     { id: "incoming", label: "Incoming Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "incoming", onClick: () => setActivePage("incoming") },
     { id: "outgoing", label: "Outgoing Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "outgoing", onClick: () => setActivePage("outgoing") },
     { id: "tracking", label: "Parcel Tracking", icon: <MapPin className="h-5 w-5" />, active: activePage === "tracking", onClick: () => setActivePage("tracking") },
+    { id: "complaints", label: "Complaints", icon: <MessageSquareWarning className="h-5 w-5" />, active: activePage === "complaints", onClick: () => setActivePage("complaints") },
+    { id: "notifications", label: "Notifications", icon: <Bell className="h-5 w-5" />, active: activePage === "notifications", onClick: () => setActivePage("notifications") },
     { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
   ];
 
@@ -83,6 +97,30 @@ export function App() {
       ? "Incoming Buses"
       : activePage === "outgoing"
       ? "Outgoing Buses"
+      : activePage === "tracking"
+      ? "Parcel Tracking"
+      : activePage === "complaints"
+      ? "Complaints"
+      : activePage === "report-complaint"
+      ? "Report a Complaint"
+      : activePage === "notifications"
+      ? "Notifications"
+      : activePage === "profile"
+      ? "Profile"
+      : activePage === "settings"
+      ? "Settings"
+      : activePage === "parcel-details"
+      ? "Parcel Details"
+      : activePage === "receiver-collection"
+      ? "Receiver Collection — Ready"
+      : activePage === "conductor-handover"
+      ? "Conductor Handover — Received"
+      : activePage === "incoming-details"
+      ? "Incoming Bus Details"
+      : activePage === "outgoing-details"
+      ? "Outgoing Bus Details"
+      : activePage === "assigned-route"
+      ? "Assigned Parcel Route"
       : "Hub Operations Dashboard";
   const pageSubtitle =
     activePage === "receive"
@@ -99,6 +137,30 @@ export function App() {
       ? "Hub Portal / Bus Management / Incoming Buses"
       : activePage === "outgoing"
       ? "Hub Portal / Bus Management / Outgoing Buses"
+      : activePage === "tracking"
+      ? "Hub Portal / Parcels / Parcel Tracking"
+      : activePage === "complaints"
+      ? "Hub Portal / Support / Complaints"
+      : activePage === "report-complaint"
+      ? "Hub Portal / Support / Report a Complaint"
+      : activePage === "notifications"
+      ? "Hub Portal / Notifications"
+      : activePage === "profile"
+      ? "Hub Portal / Profile"
+      : activePage === "settings"
+      ? "Hub Portal / Settings"
+      : activePage === "parcel-details"
+      ? "Hub Portal / Parcels / Parcel Details"
+      : activePage === "receiver-collection"
+      ? "Hub Portal / Parcels / Receiver Collection"
+      : activePage === "conductor-handover"
+      ? "Hub Portal / Parcels / Conductor Handover"
+      : activePage === "incoming-details"
+      ? "Hub Portal / Bus Management / Incoming Details"
+      : activePage === "outgoing-details"
+      ? "Hub Portal / Bus Management / Outgoing Details"
+      : activePage === "assigned-route"
+      ? "Hub Portal / Parcels / Assigned Parcel Route"
       : "Hub Portal / Dashboard";
 
   return (
@@ -125,6 +187,30 @@ export function App() {
         <BusesPage mode="incoming" />
       ) : activePage === "outgoing" ? (
         <BusesPage mode="outgoing" />
+      ) : activePage === "tracking" ? (
+        <ParcelTrackingPage />
+      ) : activePage === "complaints" ? (
+        <ComplaintsPage onReportComplaint={() => setActivePage("report-complaint")} />
+      ) : activePage === "report-complaint" ? (
+        <ReportComplaintPage onBack={() => setActivePage("complaints")} />
+      ) : activePage === "notifications" ? (
+        <NotificationsPage />
+      ) : activePage === "profile" ? (
+        <ProfilePage />
+      ) : activePage === "settings" ? (
+        <SettingsPage />
+      ) : activePage === "parcel-details" ? (
+        <ParcelDetailsPage onBack={() => setActivePage("received-customer")} />
+      ) : activePage === "receiver-collection" ? (
+        <ReceiverCollectionPage onBack={() => setActivePage("sent-receiver")} />
+      ) : activePage === "conductor-handover" ? (
+        <ConductorHandoverPage onBack={() => setActivePage("sent-conductor")} />
+      ) : activePage === "incoming-details" ? (
+        <IncomingBusDetailsPage onBack={() => setActivePage("incoming")} />
+      ) : activePage === "outgoing-details" ? (
+        <OutgoingBusDetailsPage onBack={() => setActivePage("outgoing")} />
+      ) : activePage === "assigned-route" ? (
+        <AssignedParcelRoutePage onBack={() => setActivePage("outgoing")} />
       ) : (
         <DashboardPage />
       )}

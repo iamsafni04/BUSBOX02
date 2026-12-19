@@ -3,6 +3,7 @@ import { CheckCircle2, Printer, QrCode, Search } from "lucide-react";
 
 export function ReceiveNewParcelPage() {
   const [bookingInput, setBookingInput] = useState("BB-2026-0501");
+  const [showDetails, setShowDetails] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
 
   return (
@@ -23,6 +24,7 @@ export function ReceiveNewParcelPage() {
           </div>
           <button
             type="button"
+            onClick={() => setShowDetails(true)}
             className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
           >
             Search Booking
@@ -37,8 +39,9 @@ export function ReceiveNewParcelPage() {
         </div>
       </div>
 
-      {/* Booking Details + Print Label */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {/* Booking Details + Print Label (shown after Search Booking) */}
+      {showDetails && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingInput || "BB-2026-0501"}</h3>
@@ -112,6 +115,7 @@ export function ReceiveNewParcelPage() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }
