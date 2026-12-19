@@ -135,6 +135,112 @@
   gap: 16px;
 }
 
+.sign-in-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sign-in-link {
+  color: #a61734;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sign-in-link:focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.sign-in-brand__copyright {
+  position: absolute;
+  bottom: 44px;
+  left: clamp(24px, 3.89vw, 56px);
+  color: #fff;
+  font-size: 12px;
+}
+
+.conductor-sign-in[data-recovery] .sign-in-form {
+  max-width: 636px;
+  min-height: 467px;
+}
+
+.conductor-sign-in[data-recovery="reset"] .sign-in-form {
+  min-height: 528px;
+}
+
+.recovery-form,
+.recovery-field {
+  display: grid;
+  gap: 14px;
+}
+
+.recovery-form {
+  margin-top: 10px;
+}
+
+.recovery-field {
+  gap: 6px;
+}
+
+.recovery-field label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.recovery-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #dce3ef;
+  border-radius: 10px;
+  background: var(--busbox-canvas);
+  font-size: 14px;
+}
+
+.recovery-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.recovery-code,
+.recovery-success,
+.recovery-error {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.recovery-code {
+  background: var(--busbox-canvas);
+}
+
+.recovery-code output {
+  margin-left: 6px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.recovery-error {
+  color: #a61734;
+  background: var(--busbox-red-soft);
+}
+
+.recovery-success {
+  color: #065f46;
+  background: #ecfdf5;
+}
+
+.recovery-return {
+  justify-self: center;
+}
+
 .sign-in-remember {
   display: flex;
   align-items: center;
@@ -213,31 +319,6 @@
   background: url("../assets/sign-in/online.svg") center no-repeat;
 }
 
-.sign-in-support {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  max-width: min(400px, calc(100% - 32px));
-  padding: 24px;
-  border: 1px solid var(--busbox-border);
-  border-radius: 16px;
-  background: var(--busbox-surface);
-}
-
-.sign-in-support::backdrop {
-  background: #11182766;
-}
-
-.sign-in-support h2 {
-  margin-bottom: 8px;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.sign-in-support p {
-  margin-bottom: 16px;
-}
-
 @media (max-width: 767px) {
   .conductor-sign-in {
     grid-template-columns: minmax(0, 1fr);
@@ -256,6 +337,10 @@
     display: none;
   }
 
+  .sign-in-brand__copyright {
+    display: none;
+  }
+
   .sign-in-content {
     align-content: start;
     gap: 24px;
@@ -270,6 +355,10 @@
   .sign-in-form {
     min-height: 0;
     padding: 24px;
+  }
+
+  .conductor-sign-in[data-recovery] .sign-in-form {
+    min-height: 0;
   }
 
   .sign-in-care button {

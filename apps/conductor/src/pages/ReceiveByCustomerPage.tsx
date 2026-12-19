@@ -77,7 +77,7 @@ export function ReceiveByCustomerPage({ pickups, onReceive }: ReceiveByCustomerP
 
     const text = parcel
       ? `${parcel.reference} has already been received.`
-      : "No demo booking matches that reference number.";
+      : "No booking matches that reference number.";
     if (source === "scan") setScanError(text);
     else setMessage({ error: true, text });
   }
@@ -122,7 +122,7 @@ export function ReceiveByCustomerPage({ pickups, onReceive }: ReceiveByCustomerP
             />
             <Button type="submit">Confirm</Button>
           </div>
-          <p className="trip-muted" id="receive-reference-hint">Demo booking {DEMO_BOOKING_NUMBER}</p>
+          <p className="trip-muted" id="receive-reference-hint">Try booking reference {DEMO_BOOKING_NUMBER}</p>
         </form>
 
         <section className="trip-card receive-qr" aria-labelledby="receive-qr-title">

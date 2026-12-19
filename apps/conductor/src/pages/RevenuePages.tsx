@@ -26,7 +26,7 @@ export function RevenuePage({ revenue }: { revenue: TripRevenue }) {
         <div className="trip-card-heading">
           <div>
             <h2 id="delivery-revenue-title">Successful deliveries</h2>
-            <p className="trip-muted">{DELIVERY_COMMISSION_PERCENT}% commission on demo delivery charges</p>
+            <p className="trip-muted">{DELIVERY_COMMISSION_PERCENT}% commission on delivery charges</p>
           </div>
           <Link className="onboard-value-link" to="/revenue/transactions">View transactions</Link>
         </div>
@@ -80,7 +80,7 @@ export function RevenueTransactionsPage({ revenue }: { revenue: TripRevenue }) {
 
       <section className="trip-card revenue-card" aria-labelledby="transaction-history-title">
         <h2 id="transaction-history-title">Transaction history</h2>
-        <p className="trip-muted">{revenue.transactions.length} entries · Demo data</p>
+        <p className="trip-muted">{revenue.transactions.length} entries</p>
         <div className="receive-table-scroll" role="region" aria-labelledby="transaction-history-title" tabIndex={0}>
           <table className="receive-table revenue-table revenue-transactions-table" aria-labelledby="transaction-history-title">
             <thead>

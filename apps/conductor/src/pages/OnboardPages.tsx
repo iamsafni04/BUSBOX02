@@ -82,7 +82,6 @@ export function OnboardParcelValuePage({ trip, parcels }: OnboardPageProps) {
         </div>
         <div className="onboard-value-count">
           <p>{trip.parcelsOnBoard} {trip.parcelsOnBoard === 1 ? "parcel" : "parcels"} on board</p>
-          <p className="trip-muted">Sample data</p>
         </div>
       </section>
 

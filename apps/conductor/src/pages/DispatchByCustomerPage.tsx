@@ -44,17 +44,22 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
   const navigate = useNavigate();
   const dispatchable = parcels.filter(isCustomerDispatchParcel);
   const sample = dispatchable[0];
+  const firstBillReference = sample?.reference ?? "";
   const restart = searchParams.get("start") === "1";
+  const scan = searchParams.get("scan") === "1";
 
-  // The shared header opens a fresh dispatch even when the workflow is already visible.
+  // Start a fresh dispatch or open the bill scanner from the shared header.
   useEffect(() => {
-    if (restart) {
+    if (restart || scan) {
       setError("");
       setReference("");
-      setStage({ kind: "identify" });
+      setOtp("");
+      setBillReference(scan ? firstBillReference : "");
+      setShowBill(false);
+      setStage({ kind: scan ? "bill" : "identify" });
       setSearchParams({}, { replace: true });
     }
-  }, [restart, setSearchParams]);
+  }, [firstBillReference, restart, scan, setSearchParams]);
 
   // Announce each new step without leaving focus on a removed control.
   useEffect(() => {
@@ -91,7 +96,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
 
   /** Sets up a sample bill for identification or for the already verified receiver. */
   function openBillScanner(otpVerifiedParcel?: DispatchParcel) {
-    setBillReference(otpVerifiedParcel?.reference ?? sample?.reference ?? "");
+    setBillReference(otpVerifiedParcel?.reference ?? firstBillReference);
     setShowBill(false);
     go({ kind: "bill", otpVerifiedParcel });
   }
@@ -111,7 +116,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
     event.preventDefault();
     if (stage.kind !== "otp") return;
     if (otp !== stage.code) {
-      setError("The code does not match. Enter the six-digit demo code.");
+      setError("The code does not match. Enter the six-digit code shown on this screen.");
       return;
     }
     if (stage.billChecked) finishDispatch(stage.parcel);
@@ -192,7 +197,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
           <section className="trip-card dispatch-card" aria-labelledby="dispatch-receiver">
             <div>
               <h2 ref={heading} tabIndex={-1} id="dispatch-receiver">Confirm receiver details</h2>
-              <p className="trip-muted">Confirm the receiver’s details, then generate the demo OTP.</p>
+              <p className="trip-muted">Confirm the receiver’s details, then generate the OTP.</p>
             </div>
             <dl className="dispatch-receiver-fields">
               <DispatchDetail label="Parcel reference no.">{stage.parcel.reference}</DispatchDetail>
@@ -203,7 +208,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
               <Button type="button" onClick={() => {
                 setOtp("");
                 go({ kind: "otp", parcel: stage.parcel, billChecked: stage.billChecked, code: createDemoDispatchCode() });
-              }}>Generate demo OTP</Button>
+              }}>Generate OTP</Button>
               <Button type="button" variant="secondary" onClick={restartDispatch}>Find another parcel</Button>
             </div>
           </section>
@@ -216,7 +221,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
           <form className="trip-card dispatch-card" onSubmit={verifyOtp}>
             <div>
               <h2 ref={heading} tabIndex={-1}>Verify customer OTP</h2>
-              <p className="trip-muted">Enter the six-digit demo code. The preview uses no SMS.</p>
+              <p className="trip-muted">Enter the code shown below.</p>
             </div>
             <div className="dispatch-field">
               <label htmlFor="dispatch-otp">Entered code</label>
@@ -231,7 +236,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
             <dl className="dispatch-facts">
               <DispatchDetail label="Parcel reference">{stage.parcel.reference}</DispatchDetail>
               <DispatchDetail label="Receiver phone">{maskPhone(stage.parcel.customerReceiver.phone)}</DispatchDetail>
-              <DispatchDetail label="Demo code"><output id="dispatch-demo-code">{stage.code}</output></DispatchDetail>
+              <DispatchDetail label="Generated code"><output id="dispatch-demo-code">{stage.code}</output></DispatchDetail>
             </dl>
             <BackIconButton ariaLabel="Back to receiver details" onClick={() => go({ kind: "receiver", parcel: stage.parcel, billChecked: stage.billChecked })} />
           </section>
@@ -260,15 +265,14 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
           <section className="trip-card dispatch-card" aria-labelledby="sample-bill-title">
             <div>
               <h2 id="sample-bill-title">Receiver’s bill</h2>
-              <p className="trip-muted">The sample bill identifies the parcel and receiver.</p>
             </div>
-            <div><Button type="button" variant="secondary" aria-expanded={showBill} onClick={() => setShowBill(!showBill)}>View sample bill</Button></div>
+            <div><Button type="button" variant="secondary" aria-expanded={showBill} onClick={() => setShowBill(!showBill)}>View bill</Button></div>
             {showBill && (
               <div className="dispatch-field">
-                <label htmlFor="dispatch-sample-bill">Sample bill reference</label>
+                <label htmlFor="dispatch-sample-bill">Bill reference</label>
                 <select id="dispatch-sample-bill" value={billReference} onChange={(event) => { setBillReference(event.target.value); setError(""); }}>
                   {dispatchable.map((parcel) => <option key={parcel.reference} value={parcel.reference}>{parcel.reference} · {parcel.customerReceiver.name}</option>)}
-                  <option value="DEMO-UNASSIGNED">Unassigned sample bill</option>
+                  <option value="DEMO-UNASSIGNED">Unassigned bill</option>
                 </select>
               </div>
             )}
@@ -328,7 +332,6 @@ function CustomerDispatchHistory({ history }: { history: DispatchHistory }) {
   return (
     <section className="trip-card" aria-labelledby="customer-dispatch-history">
       <h2 id="customer-dispatch-history">Customer dispatch history</h2>
-      <p className="trip-muted">Demo records for this trip</p>
       <div className="receive-table-scroll" role="region" aria-labelledby="customer-dispatch-history" tabIndex={0}>
         <table className="receive-table dispatch-history-table" aria-labelledby="customer-dispatch-history">
           <thead><tr><th scope="col">Parcel reference</th><th scope="col">Dispatch stop</th><th scope="col">Confirmation</th><th scope="col">Handed over at</th><th scope="col">Status</th></tr></thead>

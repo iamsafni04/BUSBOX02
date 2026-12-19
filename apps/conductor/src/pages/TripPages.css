@@ -3,7 +3,7 @@
   background: #f7f8f9;
 }
 
-.conductor-trip-shell--stops > div > aside {
+.conductor-trip-shell--full-width > div > aside {
   display: none;
 }
 
@@ -17,6 +17,50 @@
   margin-top: auto;
 }
 
+.dashboard-session-actions {
+  display: none;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.conductor-trip-shell aside > div:last-child > div:has(> .conductor-profile-link) {
+  position: relative;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.conductor-trip-shell aside > div:last-child > div:has(> .conductor-profile-link:hover),
+.conductor-trip-shell aside > div:last-child > div:has(> .conductor-profile-link[aria-current="page"]) {
+  border-color: #fee2e2;
+  background: var(--busbox-red-soft);
+}
+
+.conductor-trip-shell aside > div:last-child > div:has(> .conductor-profile-link) > div:nth-child(2) {
+  flex: 1;
+}
+
+.conductor-profile-link {
+  position: absolute;
+  inset: 0 44px 0 0;
+  border-radius: 10px;
+}
+
+.conductor-profile-sign-out {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.conductor-profile-sign-out:hover {
+  background: #fee2e2;
+}
+
 .conductor-trip-shell > div > aside nav svg {
   width: 20px;
   height: 20px;
@@ -28,6 +72,34 @@
 
 .conductor-trip-shell > div > div > header [aria-label="Complaints"] {
   order: -1;
+}
+
+.conductor-trip-shell[data-has-unread="false"] header [aria-label="Notifications"] > span {
+  display: none;
+}
+
+.conductor-topbar-slot {
+  display: contents;
+}
+
+.conductor-topbar-breakdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px 0 14px;
+  border-radius: 10px;
+  background: var(--busbox-red-soft);
+  color: var(--busbox-red);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.conductor-topbar-breakdown:hover {
+  background: #fee2e2;
 }
 
 .conductor-trip-shell > div > div > main {
@@ -215,6 +287,13 @@
 
 .trip-stops-link:hover {
   background: #fee2e2;
+}
+
+.trip-assignment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
 }
 
 .trip-kpis {
@@ -408,31 +487,6 @@
   background: transparent;
 }
 
-.trip-notice {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  max-width: min(400px, calc(100% - 32px));
-  padding: 24px;
-  border: 1px solid var(--busbox-border);
-  border-radius: 16px;
-  background: var(--busbox-surface);
-}
-
-.trip-notice::backdrop {
-  background: #11182766;
-}
-
-.trip-notice h2 {
-  margin-bottom: 8px;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.trip-notice p {
-  margin-bottom: 16px;
-}
-
 .conductor-trip-shell :is(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--busbox-red-dark);
   outline-offset: 2px;
@@ -451,6 +505,10 @@
 @media (max-width: 959px) {
   .conductor-trip-shell > div > aside {
     display: none;
+  }
+
+  .dashboard-session-actions {
+    display: flex;
   }
 
   .trip-stops-grid {

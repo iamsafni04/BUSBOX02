@@ -21,7 +21,7 @@ const initialLoad: Omit<OnboardParcel, "status">[] = [
   { reference: "BB-2026-8420", description: "Packaged books", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-12T07:00:00+05:30", valueLkr: 1450 },
   { reference: "BB-2026-8418", description: "Textile swatches", dropLocation: "Polonnaruwa roadside stop", receivedAt: "2026-12-12T06:55:00+05:30", valueLkr: 1750, customerReceiver: { name: "S. Perera", phone: "+94 77 000 0148" } },
   { reference: "BB-2026-8417", description: "Stationery supplies", dropLocation: "Dambulla", receivedAt: "2026-12-12T06:50:00+05:30", valueLkr: 950 },
-  { reference: "BB-2026-8416", description: "Sample display set", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-12T06:45:00+05:30", valueLkr: 2400 },
+  { reference: "BB-2026-8416", description: "Display set", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-12T06:45:00+05:30", valueLkr: 2400 },
 ];
 
 /** Returns the inventory newest first, with each parcel reference represented once. */

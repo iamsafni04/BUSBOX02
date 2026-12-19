@@ -20,7 +20,7 @@ export function DeliveredHistoryPage({ deliveries }: { deliveries: DeliveredParc
         <div className="trip-card-heading">
           <div>
             <h2 id="delivery-history-title">Delivery history</h2>
-            <p className="trip-muted">Delivered parcels &amp; demo earnings</p>
+            <p className="trip-muted">Delivered parcels &amp; earnings</p>
           </div>
           <Link className="onboard-value-link" to="/revenue">View revenue</Link>
         </div>

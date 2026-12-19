@@ -1,15 +1,22 @@
 // Routes the Conductor Portal and shares demo pickup receipts across its pages.
-import { useEffect, useRef, useState } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useMatch, useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowRight, BusFront, CheckCircle2, LayoutDashboard, Package, QrCode, Settings, Wallet } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { BrowserRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useMatch, useNavigate } from "react-router-dom";
+import { ArrowRight, BusFront, CheckCircle2, LayoutDashboard, Package, QrCode, Settings, Wallet } from "lucide-react";
 import { Button, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { AssignedTripStopsPage } from "./pages/AssignedTripStopsPage";
+import { AccountPage, SettingsPage } from "./pages/AccountPages";
+import { BreakdownPage } from "./pages/BreakdownPage";
+import { ComplaintsPage } from "./pages/ComplaintsPage";
+import { CustomerCarePanel, type CustomerCareView } from "./pages/CustomerCarePanel";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DeliveredHistoryPage } from "./pages/DeliveredHistoryPage";
 import { DispatchByCustomerPage } from "./pages/DispatchByCustomerPage";
 import { OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
 import { ReceiveByCustomerPage } from "./pages/ReceiveByCustomerPage";
 import { HubHandoverPage } from "./pages/HubHandoverPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordRecoveryPages";
 import { RevenuePage, RevenueTransactionsPage } from "./pages/RevenuePages";
 import { SignInPage } from "./pages/SignInPage";
 import receiveCustomerIcon from "./assets/receive/customer.svg";
@@ -20,6 +27,8 @@ import dispatchHubIcon from "./assets/dispatch/hub.svg";
 import dispatchHubActiveIcon from "./assets/dispatch/hub-active.svg";
 import deliveredActiveIcon from "./assets/delivered/nav-active.svg";
 import revenueActiveIcon from "./assets/revenue/nav-active.svg";
+import breakdownActionIcon from "./assets/support/breakdown-action.svg";
+import signOutIcon from "./assets/account/sign-out.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
 import { confirmHubBatch, getHubBatch, hubBatch, loadHubBatchReceipt, saveHubBatchReceipt } from "./services/hubBatchService";
@@ -28,7 +37,14 @@ import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustome
 import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB, recordHubDispatch, saveHubDispatches } from "./services/hubDispatchService";
 import { getDeliveredHistory } from "./services/deliveryHistoryService";
 import { getTripRevenue } from "./services/revenueService";
-import { clearDemoSession, hasDemoSession, startDemoSession } from "./services/demoAuth";
+import {
+  getConductorNotifications, getMyComplaints, loadConductorSupport, markNotificationRead,
+  recordBreakdown, recordComplaint, saveConductorSupport, type BreakdownDetails, type ComplaintDetails,
+} from "./services/conductorSupportService";
+import {
+  loadConductorAccount, saveConductorAccount, showsBellAlert,
+} from "./services/conductorAccountService";
+import { clearDemoSession, createDemoRecoveryCode, hasDemoSession, isDemoAuthEnabled, startDemoSession } from "./services/demoAuth";
 import "./pages/TripPages.css";
 
 const hubDropStops = [...new Set(hubBatch.parcels.map(({ dropLocation }) => dropLocation))];
@@ -41,6 +57,9 @@ export function App() {
   const [hubReceipt, setHubReceipt] = useState(loadHubBatchReceipt);
   const [dispatchReceipts, setDispatchReceipts] = useState(loadCustomerDispatches);
   const [hubDispatchReceipts, setHubDispatchReceipts] = useState(loadHubDispatches);
+  const [support, setSupport] = useState(loadConductorSupport);
+  const [account, setAccount] = useState(loadConductorAccount);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const batch = getHubBatch(hubReceipt);
   const inventory = getOnboardParcels(pickups, batch.received);
   const completedDispatches = getCompletedCustomerDispatches(dispatchReceipts, inventory);
@@ -51,6 +70,8 @@ export function App() {
   const deliveryHistory = getDeliveredHistory(customerDispatchHistory);
   const revenue = getTripRevenue(deliveryHistory);
   const trip = getAssignedTrip(parcels, deliveryHistory.length);
+  const notifications = getConductorNotifications(support, trip);
+  const complaints = getMyComplaints(support);
 
   // Restore confirmed receiving and dispatch activity when the conductor refreshes this tab.
   useEffect(() => {
@@ -59,8 +80,10 @@ export function App() {
       if (hubReceipt) saveHubBatchReceipt(hubReceipt);
       saveCustomerDispatches(dispatchReceipts);
       saveHubDispatches(hubDispatchReceipts);
+      saveConductorSupport(support);
+      saveConductorAccount(account);
     }
-  }, [dispatchReceipts, hubDispatchReceipts, hubReceipt, pickups, signedIn]);
+  }, [account, dispatchReceipts, hubDispatchReceipts, hubReceipt, pickups, signedIn, support]);
 
   /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
   function handleSignIn(remember: boolean) {
@@ -70,6 +93,7 @@ export function App() {
   /** Clears the demo session and returns the user to the sign-in screen. */
   function handleSignOut() {
     clearDemoSession();
+    setRecoveryCode(null);
     setSignedIn(false);
   }
 
@@ -97,6 +121,18 @@ export function App() {
     setHubDispatchReceipts((current) => recordHubDispatch(current, inventory, scanned, handedOverAt));
   }
 
+  /** Records the saved incident and makes its notification available in the portal. */
+  function handleBreakdown(details: BreakdownDetails) {
+    const submittedAt = new Date().toISOString();
+    setSupport((current) => recordBreakdown(current, details, submittedAt));
+  }
+
+  /** Records a submitted complaint before the notification page opens. */
+  function handleComplaint(details: ComplaintDetails) {
+    const submittedAt = new Date().toISOString();
+    setSupport((current) => recordComplaint(current, details, submittedAt));
+  }
+
   return (
     <BrowserRouter>
       <Routes>
@@ -104,7 +140,16 @@ export function App() {
           path="/sign-in"
           element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={handleSignIn} />}
         />
-        <Route element={signedIn ? <ConductorLayout trip={trip} onSignOut={handleSignOut} /> : <Navigate replace to="/sign-in" />}>
+        {isDemoAuthEnabled && (
+          <>
+            <Route path="/forgot-password" element={<ForgotPasswordPage onRequest={() => setRecoveryCode(createDemoRecoveryCode())} />} />
+            <Route path="/reset-password" element={<ResetPasswordPage code={recoveryCode} onClear={() => setRecoveryCode(null)} />} />
+          </>
+        )}
+        <Route element={signedIn
+          ? <ConductorLayout trip={trip} displayName={account.profile.displayName}
+            hasUnreadNotifications={notifications.some((notification) => showsBellAlert(notification, account.preferences))} onSignOut={handleSignOut} />
+          : <Navigate replace to="/sign-in" />}>
           <Route path="/dashboard" element={<DashboardPage trip={trip} />} />
           <Route path="/trip/stops" element={<AssignedTripStopsPage trip={trip} />} />
           <Route path="/receive/customer" element={<ReceiveByCustomerPage pickups={pickups} onReceive={handleReceive} />} />
@@ -127,6 +172,19 @@ export function App() {
           <Route path="/delivered" element={<DeliveredHistoryPage deliveries={deliveryHistory} />} />
           <Route path="/revenue" element={<RevenuePage revenue={revenue} />} />
           <Route path="/revenue/transactions" element={<RevenueTransactionsPage revenue={revenue} />} />
+          <Route path="/breakdown" element={<BreakdownPage trip={trip} reports={support.breakdowns} onSave={handleBreakdown} />} />
+          <Route path="/complaints" element={<ComplaintsPage trip={trip} complaints={complaints} onSubmit={handleComplaint} />} />
+          <Route path="/notifications" element={
+            <NotificationsPage notifications={notifications} onRead={(id) => setSupport((current) => markNotificationRead(current, id))} />
+          } />
+          <Route path="/settings" element={
+            <SettingsPage preferences={account.preferences} onSave={(preferences) => setAccount((current) => ({ ...current, preferences }))} />
+          } />
+          <Route path="/account" element={
+            <AccountPage profile={account.profile} deliveryCount={trip.parcelsDelivered} complaintCount={complaints.length}
+              netRevenueLkr={revenue.netRevenueLkr} onSave={(profile) => setAccount((current) => ({ ...current, profile }))}
+              onSignOut={handleSignOut} />
+          } />
         </Route>
         <Route path="*" element={<Navigate replace to={signedIn ? "/dashboard" : "/sign-in"} />} />
       </Routes>
@@ -135,7 +193,14 @@ export function App() {
 }
 
 /** Reuses the portal chrome and gives stops a full-width schedule. */
-function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: () => void }) {
+function ConductorLayout({
+  trip, displayName, hasUnreadNotifications, onSignOut,
+}: {
+  trip: AssignedTrip;
+  displayName: string;
+  hasUnreadNotifications: boolean;
+  onSignOut: () => void;
+}) {
   const isDashboard = Boolean(useMatch("/dashboard"));
   const isStopsPage = Boolean(useMatch("/trip/stops"));
   const isCustomerReceive = Boolean(useMatch("/receive/customer"));
@@ -149,19 +214,41 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   const isDeliveredPage = Boolean(useMatch("/delivered"));
   const isRevenuePage = Boolean(useMatch("/revenue"));
   const isTransactionsPage = Boolean(useMatch("/revenue/transactions"));
+  const isBreakdownPage = Boolean(useMatch("/breakdown"));
+  const isComplaintsPage = Boolean(useMatch("/complaints"));
+  const isNotificationsPage = Boolean(useMatch("/notifications"));
+  const isSettingsPage = Boolean(useMatch("/settings"));
+  const isAccountPage = Boolean(useMatch("/account"));
   const navigate = useNavigate();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [notice, setNotice] = useState({ title: "", message: "" });
+  const shell = useRef<HTMLDivElement>(null);
+  const [breakdownSlot, setBreakdownSlot] = useState<HTMLElement | null>(null);
+  const [profileCard, setProfileCard] = useState<HTMLElement | null>(null);
+  const [customerCareView, setCustomerCareView] = useState<CustomerCareView>(null);
 
-  /** Lets the user know when a visible portal section is still pending. */
-  function showNotice(title: string, message = "This feature is unavailable in the current demo.") {
-    setNotice({ title, message });
-    dialog.current?.showModal();
-  }
+  // Attach Conductor controls to the shared header and profile card.
+  useLayoutEffect(() => {
+    setProfileCard(shell.current?.querySelector<HTMLElement>(":scope > div > aside > div:last-child > div") ?? null);
+    const actions = shell.current?.querySelector('header button[aria-label="Notifications"]')?.parentElement;
+    if (!actions) return;
+
+    const slot = document.createElement("span");
+    slot.className = "conductor-topbar-slot";
+    actions.prepend(slot);
+    setBreakdownSlot(slot);
+    return () => slot.remove();
+  }, []);
 
   /** Opens a new customer dispatch from either portal navigation control. */
   function openCustomerDispatch() {
     navigate(isCustomerDispatch ? "/dispatch/customer?start=1" : "/dispatch/customer");
+  }
+
+  /** Opens the scanner for the current handover, defaulting to customer pickup. */
+  function openQrScanner() {
+    const scannerPath = isHubDispatch ? "/dispatch/hub"
+      : isCustomerDispatch ? "/dispatch/customer"
+      : isHubReceive ? "/receive/hub" : "/receive/customer";
+    navigate(`${scannerPath}?scan=1`);
   }
 
   const navItems: SidebarNavItem[] = [
@@ -179,14 +266,13 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
     ] : []),
     { id: "delivered", label: "Delivered", icon: isDeliveredPage ? <img src={deliveredActiveIcon} alt="" /> : <CheckCircle2 />, active: isDeliveredPage, onClick: () => navigate("/delivered") },
     { id: "revenue", label: "Revenue", icon: isRevenuePage || isTransactionsPage ? <img src={revenueActiveIcon} alt="" /> : <Wallet />, active: isRevenuePage || isTransactionsPage, onClick: () => navigate("/revenue") },
-    { id: "breakdown", label: "Breakdown", icon: <AlertTriangle />, onClick: () => showNotice("Breakdown") },
-    { id: "settings", label: "Settings", icon: <Settings />, onClick: () => showNotice("Settings") },
+    { id: "settings", label: "Settings", icon: <Settings />, active: isSettingsPage, onClick: () => navigate("/settings") },
   ];
 
   const quickActions: TopbarQuickAction[] = [
     { id: "pickup", label: "Pickup", icon: <Package className="h-3.5 w-3.5" />, onClick: () => navigate("/receive/customer") },
     { id: "dispatch", label: "Dispatch", icon: <CheckCircle2 className="h-3.5 w-3.5" />, onClick: openCustomerDispatch },
-    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate(isHubDispatch ? "/dispatch/hub?scan=1" : isHubReceive ? "/receive/hub?scan=1" : "/receive/customer?scan=1") },
+    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: openQrScanner },
   ];
 
   const { busRegistration, title: tripTitle } = trip;
@@ -201,37 +287,59 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   else if (isDeliveredPage) pageTitle = "Delivery details";
   else if (isRevenuePage) pageTitle = "Revenue";
   else if (isTransactionsPage) pageTitle = "Revenue Transactions";
+  else if (isBreakdownPage) pageTitle = "Breakdown";
+  else if (isComplaintsPage) pageTitle = "Complaints";
+  else if (isNotificationsPage) pageTitle = "Notifications";
+  else if (isSettingsPage) pageTitle = "Settings";
+  else if (isAccountPage) pageTitle = "Account";
   const pageSubtitle = isHubReceive ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}`
     : isCustomerReceive ? `${busRegistration} · Receive parcels`
     : isOnboardPage ? "Onboard load & free slots"
-    : isDispatchPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}`
+    : isDispatchPage || isBreakdownPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}`
     : isDeliveredPage ? "Completed deliveries"
     : isRevenuePage ? "Delivery earnings summary" : "Conductor Portal";
-  const pageClass = isReceivePage ? " conductor-trip-shell--receive" : isStopsPage ? " conductor-trip-shell--stops"
+  const pageClass = isReceivePage ? " conductor-trip-shell--receive" : isStopsPage || isComplaintsPage ? " conductor-trip-shell--full-width"
     : isDispatchPage ? " conductor-trip-shell--dispatch" : "";
 
   return (
-    <div className={`conductor-trip-shell${pageClass}`}>
+    <div ref={shell} className={`conductor-trip-shell${pageClass}`} data-has-unread={hasUnreadNotifications}>
       <PortalLayout
         portalName="Conductor Portal"
         pageTitle={pageTitle}
         pageSubtitle={pageSubtitle}
         navItems={navItems}
         quickActions={quickActions}
-        userName="Hamza"
+        userName={displayName}
         userRole="Conductor"
-        onNotificationsClick={() => showNotice("Notifications")}
-        onComplaintsClick={() => showNotice("Complaints")}
-        onCustomerCareClick={() => showNotice("Customer Care", "For help, contact your BusBox account administrator.")}
+        onNotificationsClick={() => navigate("/notifications")}
+        onComplaintsClick={() => navigate("/complaints")}
+        onCustomerCareClick={() => setCustomerCareView((current) => current ? null : "chat")}
       >
         <Outlet />
-        {isDashboard && <Button type="button" variant="ghost" className="mt-4" onClick={onSignOut}>Sign out</Button>}
-        <dialog ref={dialog} className="trip-notice" aria-labelledby="trip-notice-title">
-          <h2 id="trip-notice-title">{notice.title}</h2>
-          <p>{notice.message}</p>
-          <form method="dialog"><Button type="submit" variant="outline">Close</Button></form>
-        </dialog>
+        {isDashboard && (
+          <div className="dashboard-session-actions">
+            <Link className="onboard-value-link" to="/settings">Settings</Link>
+            <Button type="button" variant="ghost" onClick={onSignOut}>Sign out</Button>
+          </div>
+        )}
       </PortalLayout>
+      <CustomerCarePanel view={customerCareView} onViewChange={setCustomerCareView} />
+      {breakdownSlot && createPortal(
+        <NavLink className="conductor-topbar-breakdown" to="/breakdown">
+          <img src={breakdownActionIcon} alt="" />
+          Breakdown
+        </NavLink>,
+        breakdownSlot,
+      )}
+      {profileCard && createPortal(
+        <>
+          <NavLink className="conductor-profile-link" to="/account" aria-label={`Open account for ${displayName}`} />
+          <button type="button" className="conductor-profile-sign-out" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
+            <img src={signOutIcon} alt="" />
+          </button>
+        </>,
+        profileCard,
+      )}
     </div>
   );
 }

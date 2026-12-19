@@ -1,7 +1,7 @@
 // Shows the conductor's active trip, parcel metrics, and bus capacity.
 import type { CSSProperties } from "react";
 import { KpiCard, StatusBadge } from "@busbox/ui";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import bus from "../assets/trip/bus.svg";
 import parcel from "../assets/trip/parcel.svg";
 import delivered from "../assets/trip/delivered.svg";
@@ -14,11 +14,13 @@ import type { AssignedTrip } from "../services/assignedTripService";
 
 /** Renders the dashboard panels from the same assignment as the stop schedule. */
 export function DashboardPage({ trip }: { trip: AssignedTrip }) {
+  const { state } = useLocation();
   const parcelCount = String(trip.parcelsOnBoard).padStart(2, "0");
   const parcelValue = `LKR ${trip.totalParcelValueLkr.toLocaleString("en-LK")}`;
 
   return (
     <div className="conductor-dashboard">
+      {typeof state?.confirmation === "string" && <p className="receive-feedback" role="status">{state.confirmation}</p>}
       <div className="trip-dashboard-grid">
         <section className="trip-card trip-assignment" aria-labelledby="assignment-title">
           <div className="trip-card-heading">
@@ -36,7 +38,10 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
             <div><dt>Next stop</dt><dd>{trip.nextStop.place}</dd></div>
             <div><dt>Estimated arrival</dt><dd>{trip.nextStop.plannedTime}</dd></div>
           </dl>
-          <Link className="trip-stops-link" to="/trip/stops">View stops</Link>
+          <div className="trip-assignment-actions">
+            <Link className="trip-stops-link" to="/trip/stops">View stops</Link>
+            <Link className="onboard-value-link" to="/breakdown">Report breakdown</Link>
+          </div>
         </section>
 
         <div className="trip-kpis">
@@ -62,7 +67,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
         <div className="trip-card-heading">
           <div>
             <h2 id="capacity-title">Bus loading status</h2>
-            <p className="trip-muted">{trip.busRegistration} · Sample capacity</p>
+            <p className="trip-muted">{trip.busRegistration}</p>
           </div>
           <div className="trip-card-heading">
             <Link className="onboard-value-link" to="/onboard">View onboard parcels</Link>

@@ -24,7 +24,7 @@ export function AssignedTripStopsPage({ trip }: { trip: AssignedTrip }) {
       <div className="trip-stops-grid">
         <section className="trip-card" aria-labelledby="schedule-title">
           <h2 id="schedule-title">Trip stop schedule</h2>
-          <p className="trip-muted">Sample schedule · Sri Lanka time</p>
+          <p className="trip-muted">Sri Lanka time</p>
           <div className="trip-table-scroll" role="region" aria-label="Trip stop schedule" tabIndex={0}>
             <table className="trip-table" aria-labelledby="schedule-title">
               <thead>
