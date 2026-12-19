@@ -1,11 +1,46 @@
-// Starter shell for the BusBox Conductor Portal (owned by Hamsa / Hamza).
+// Routes the Conductor Portal between demo sign-in and the dashboard.
+import { useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, LayoutDashboard, Package, QrCode, Settings, Wallet } from "lucide-react";
-import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { Button, KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { SignInPage } from "./pages/SignInPage";
+import { clearDemoSession, hasDemoSession, startDemoSession } from "./services/demoAuth";
 
-/**
- * Root Conductor Portal starter shell wired to the shared Light Red & White design system.
- */
+/** Routes to the dashboard only during an active development preview. */
 export function App() {
+  // Read the stored demo session once so refreshing a signed-in tab keeps it open.
+  const [signedIn, setSignedIn] = useState(hasDemoSession);
+
+  /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
+  function handleSignIn(remember: boolean) {
+    if (startDemoSession(remember)) setSignedIn(true);
+  }
+
+  /** Clears the demo session and returns the user to the sign-in screen. */
+  function handleSignOut() {
+    clearDemoSession();
+    setSignedIn(false);
+  }
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/sign-in"
+          element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={handleSignIn} />}
+        />
+        <Route
+          path="/dashboard"
+          element={signedIn ? <Dashboard onSignOut={handleSignOut} /> : <Navigate replace to="/sign-in" />}
+        />
+        <Route path="*" element={<Navigate replace to={signedIn ? "/dashboard" : "/sign-in"} />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+/** Shows the existing dashboard after the conductor signs in. */
+function Dashboard({ onSignOut }: { onSignOut: () => void }) {
   const navItems: SidebarNavItem[] = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
     { id: "receive", label: "Receive Parcels", icon: <QrCode className="h-5 w-5" /> },
@@ -38,9 +73,9 @@ export function App() {
         <KpiCard label="Trip Revenue" value="LKR 18,400" helper="Commission + COD summary" icon={<Wallet className="h-5 w-5" />} />
       </div>
 
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
-        Build Conductor Sign-In, Receive (Customer/Hub), Dispatch (OTP & Bill QR), Onboard, Revenue, and Breakdown screens inside <code>apps/conductor/src/</code>.
-      </div>
+      <Button type="button" variant="outline" className="mt-6" onClick={onSignOut}>
+        Sign out
+      </Button>
     </PortalLayout>
   );
 }
