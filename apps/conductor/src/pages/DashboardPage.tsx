@@ -47,10 +47,12 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
             icon={<img src={parcel} alt="" />}
           />
           <KpiCard label="Parcels delivered" value={trip.parcelsDelivered} icon={<img src={delivered} alt="" />} />
-          <dl className="trip-value">
-            <dt>Total onboard parcel value</dt>
-            <dd>{parcelValue}</dd>
-          </dl>
+          <Link className="trip-value" to="/onboard/value">
+            <dl>
+              <dt>Total onboard parcel value</dt>
+              <dd>{parcelValue}</dd>
+            </dl>
+          </Link>
         </div>
       </div>
 
@@ -60,7 +62,10 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
             <h2 id="capacity-title">Bus loading status</h2>
             <p className="trip-muted">{trip.busRegistration} · Sample capacity</p>
           </div>
-          <StatusBadge label={trip.parcelSpacesLeft > 0 ? "Not fully loaded" : "Fully loaded"} tone="amber" />
+          <div className="trip-card-heading">
+            <Link className="onboard-value-link" to="/onboard">View onboard parcels</Link>
+            <StatusBadge label={trip.parcelSpacesLeft > 0 ? "Not fully loaded" : "Fully loaded"} tone="amber" />
+          </div>
         </div>
         <dl className="trip-capacity-grid">
           <div><dt>Parcels on board</dt><dd>{parcelCount}</dd></div>

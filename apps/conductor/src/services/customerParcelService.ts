@@ -9,6 +9,11 @@ interface CustomerParcel extends Pick<ParcelRecord, "bookingNumber" | "senderNam
   note: string;
 }
 
+interface CustomerBooking extends CustomerParcel {
+  dropLocation: string;
+  valueLkr: number;
+}
+
 export interface PickupReceipt {
   bookingNumber: string;
   receivedAt: string;
@@ -19,16 +24,16 @@ const SESSION_KEY = "busbox.conductor.customerPickups";
 export const DEMO_SCAN_REFERENCE = "PRC-028491";
 export const DEMO_BOOKING_NUMBER = "BBX-2026-1043";
 
-const pending: CustomerParcel[] = [
+const pending: CustomerBooking[] = [
   {
     bookingNumber: "BBX-2026-1049", reference: DEMO_SCAN_REFERENCE, status: "BOOKED",
     senderName: "J. Silva", senderPhone: "070 000 0107", receiverName: "R. Fernando", receiverPhone: "070 000 0108",
-    description: "Books · 1 box", note: "Keep dry",
+    description: "Books · 1 box", note: "Keep dry", dropLocation: "Batticaloa Transfer Hub", valueLkr: 1600,
   },
   {
     bookingNumber: DEMO_BOOKING_NUMBER, reference: "REF-10431", status: "BOOKED",
     senderName: "T. Perera", senderPhone: "070 000 0109", receiverName: "K. Kumar", receiverPhone: "070 000 0110",
-    description: "Clothing · 1 bag", note: "Keep dry",
+    description: "Clothing · 1 bag", note: "Keep dry", dropLocation: "Polonnaruwa roadside stop", valueLkr: 2000,
   },
 ];
 
@@ -99,11 +104,15 @@ export function recordCustomerPickup(receipts: PickupReceipt[], bookingNumber: s
   return [{ bookingNumber: parcel.bookingNumber, receivedAt }, ...receipts];
 }
 
+/** Resolves confirmed pickups on this trip for both history and onboard custody. */
+export function getConfirmedCustomerPickups(receipts: PickupReceipt[]) {
+  return receipts.flatMap(({ bookingNumber, receivedAt }) => {
+    const parcel = pending.find((booking) => booking.bookingNumber === bookingNumber);
+    return parcel ? [{ ...parcel, status: "PICKED_UP_ROADSIDE" as const, receivedAt }] : [];
+  });
+}
+
 /** Shows new receipts first and keeps the sample history visible below them. */
 export function getCustomerReceiveHistory(receipts: PickupReceipt[]): ReceivedParcel[] {
-  const received = receipts.flatMap(({ bookingNumber, receivedAt }) => {
-    const parcel = findCustomerParcel(bookingNumber, receipts);
-    return parcel ? [{ ...parcel, receivedAt }] : [];
-  });
-  return [...received, ...history];
+  return [...getConfirmedCustomerPickups(receipts), ...history];
 }

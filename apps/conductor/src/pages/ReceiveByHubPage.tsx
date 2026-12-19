@@ -137,7 +137,10 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
           {complete ? (
             <div className="receive-feedback" role="status">
               <span>Batch confirmed. {batch.newlyReceivedCount} parcels added to the bus.</span>
-              <Link to="/dashboard">View dashboard</Link>
+              <div className="receive-feedback-links">
+                <Link to="/dashboard">View dashboard</Link>
+                <Link to="/onboard">View onboard parcels</Link>
+              </div>
             </div>
           ) : (
             <div className="hub-confirm">

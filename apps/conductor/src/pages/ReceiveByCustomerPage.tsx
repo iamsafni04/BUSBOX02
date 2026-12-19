@@ -137,7 +137,12 @@ export function ReceiveByCustomerPage({ pickups, onReceive }: ReceiveByCustomerP
       {message && (
         <div className="receive-feedback" data-error={message.error} role={message.error ? "alert" : "status"}>
           <span>{message.text}</span>
-          {!message.error && <Link to="/dashboard">View dashboard</Link>}
+          {!message.error && (
+            <div className="receive-feedback-links">
+              <Link to="/dashboard">View dashboard</Link>
+              <Link to="/onboard">View onboard parcels</Link>
+            </div>
+          )}
         </div>
       )}
 

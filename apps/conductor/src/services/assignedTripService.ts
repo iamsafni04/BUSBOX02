@@ -56,17 +56,15 @@ const assignment = {
   status: "In Transit",
   stops,
   route,
-  parcelsOnBoard: 8,
   parcelsDelivered: 12,
   handoversAtNextHub: 2,
-  totalParcelValueLkr: 24500,
   parcelCapacity: 24,
 };
 
 /** Derives progress and capacity from the single demo assignment. */
-export function getAssignedTrip(newlyReceivedCount = 0) {
+export function getAssignedTrip(parcels: readonly { valueLkr: number }[]) {
   const nextStopIndex = assignment.stops.findIndex((stop) => !stop.actualTime);
-  const parcelsOnBoard = assignment.parcelsOnBoard + newlyReceivedCount;
+  const parcelsOnBoard = parcels.length;
 
   return {
     ...assignment,
@@ -75,6 +73,7 @@ export function getAssignedTrip(newlyReceivedCount = 0) {
     previousStop: assignment.stops[nextStopIndex - 1],
     departedCount: assignment.stops.filter((stop) => stop.actualTime).length,
     parcelsOnBoard,
+    totalParcelValueLkr: parcels.reduce((total, parcel) => total + parcel.valueLkr, 0),
     parcelSpacesLeft: Math.max(0, assignment.parcelCapacity - parcelsOnBoard),
   };
 }

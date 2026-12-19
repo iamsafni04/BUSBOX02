@@ -6,6 +6,7 @@ interface HubParcel extends Pick<ParcelRecord, "status"> {
   description: string;
   dropLocation: string;
   deliveryMethod: "Hub transfer" | "Roadside delivery";
+  valueLkr: number;
   receivedAt?: string;
 }
 
@@ -23,17 +24,17 @@ export const hubBatch = {
     {
       reference: "BB-2026-8412", description: "Printed documents · 1 envelope",
       dropLocation: "Batticaloa Transfer Hub", deliveryMethod: "Hub transfer",
-      status: "IN_TRANSIT", receivedAt: "2026-12-12T07:05:00+05:30",
+      status: "IN_TRANSIT", receivedAt: "2026-12-12T07:05:00+05:30", valueLkr: 1800,
     },
     {
       reference: "BB-2026-8414", description: "Retail accessories · 1 box",
       dropLocation: "Polonnaruwa roadside stop", deliveryMethod: "Roadside delivery",
-      status: "AT_ORIGIN_HUB",
+      status: "AT_ORIGIN_HUB", valueLkr: 2400,
     },
     {
       reference: "BB-2026-8415", description: "Packaged tea samples · 1 box",
       dropLocation: "Batticaloa Transfer Hub", deliveryMethod: "Hub transfer",
-      status: "AT_ORIGIN_HUB",
+      status: "AT_ORIGIN_HUB", valueLkr: 1250,
     },
   ] satisfies HubParcel[],
 };

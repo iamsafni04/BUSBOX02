@@ -269,6 +269,10 @@
   font-weight: 800;
 }
 
+.trip-value:hover {
+  background: #fee2e2;
+}
+
 .trip-capacity-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
