@@ -3,6 +3,7 @@ import { Bus, LayoutDashboard, MapPin, Package, QrCode, Send, Settings } from "l
 import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { DashboardPage } from "./pages/DashboardPage";
 
 export function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -32,26 +33,21 @@ export function App() {
   ];
 
   const quickActions: TopbarQuickAction[] = [
-    { id: "qr", label: "Receive & QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true },
-    { id: "dispatch", label: "Dispatch Bus", icon: <Bus className="h-3.5 w-3.5" /> },
-    { id: "track", label: "Track Parcel", icon: <MapPin className="h-3.5 w-3.5" /> },
+    { id: "dispatch", label: "Dispatch", icon: <Bus className="h-3.5 w-3.5" /> },
+    { id: "receive", label: "+ Receive", icon: <Package className="h-3.5 w-3.5" />, primary: true },
   ];
 
   return (
     <PortalLayout
       portalName="Hub Portal"
-      pageTitle="Hub Operator Dashboard"
-      pageSubtitle="Colombo Central Hub (CMB-01)"
+      pageTitle="Hub Operations Dashboard"
+      pageSubtitle="Hub Portal / Dashboard"
       navItems={navItems}
       quickActions={quickActions}
       userName="Amna"
       userRole="Colombo Central Hub (CMB-01)"
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label="Parcels at Hub" value={48} helper="Ready for QR & dispatch" icon={<Package className="h-5 w-5" />} />
-        <KpiCard label="Incoming Buses" value={6} helper="Next arrival: SP-8820" icon={<Bus className="h-5 w-5" />} />
-        <KpiCard label="Outgoing Buses" value={5} helper="Next departure: CP-3310" icon={<Send className="h-5 w-5" />} />
-      </div>
+      <DashboardPage />
     </PortalLayout>
   );
 }
