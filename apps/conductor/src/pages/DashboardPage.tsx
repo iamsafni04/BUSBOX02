@@ -46,7 +46,9 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
             helper={`${trip.handoversAtNextHub} handovers at the next hub`}
             icon={<img src={parcel} alt="" />}
           />
-          <KpiCard label="Parcels delivered" value={trip.parcelsDelivered} icon={<img src={delivered} alt="" />} />
+          <Link className="trip-delivered-link" to="/delivered">
+            <KpiCard label="Parcels delivered" value={trip.parcelsDelivered} icon={<img src={delivered} alt="" />} />
+          </Link>
           <Link className="trip-value" to="/onboard/value">
             <dl>
               <dt>Total onboard parcel value</dt>

@@ -1,6 +1,7 @@
 // Tracks completed roadside deliveries for the current Conductor demo tab.
 import type { ParcelStatus } from "@busbox/database";
 import type { OnboardParcel } from "./onboardParcelService";
+import { calculateDeliveryCommission } from "./revenueService";
 
 export type DispatchParcel = OnboardParcel & { customerReceiver: { name: string; phone: string } };
 
@@ -9,16 +10,19 @@ interface DispatchReceipt {
   deliveredAt: string;
 }
 
-interface DispatchHistoryRow extends DispatchReceipt {
+export interface DispatchHistoryRow extends DispatchReceipt {
   dispatchStop: string;
   confirmation: string;
+  receiverName: string;
+  revenueLkr: number;
   status: Extract<ParcelStatus, "DELIVERED">;
 }
 
 const SESSION_KEY = "busbox.conductor.customerDispatches";
+const DEMO_CUSTOMER_DELIVERY_CHARGE_LKR = 7500;
 const sampleHistory: DispatchHistoryRow[] = [
-  { reference: "BB-2026-8408", dispatchStop: "Polonnaruwa roadside stop", confirmation: "Collection code", deliveredAt: "2026-12-15T11:20:00+05:30", status: "DELIVERED" },
-  { reference: "BB-2026-8405", dispatchStop: "Dambulla", confirmation: "Collection code", deliveredAt: "2026-12-15T09:10:00+05:30", status: "DELIVERED" },
+  { reference: "BB-2026-8408", dispatchStop: "Polonnaruwa roadside stop", confirmation: "Collection code", receiverName: "A. Jayasinghe", revenueLkr: calculateDeliveryCommission(7500), deliveredAt: "2026-12-15T11:20:00+05:30", status: "DELIVERED" },
+  { reference: "BB-2026-8405", dispatchStop: "Dambulla", confirmation: "Collection code", receiverName: "M. Silva", revenueLkr: calculateDeliveryCommission(6000), deliveredAt: "2026-12-15T09:10:00+05:30", status: "DELIVERED" },
 ];
 
 /** Identifies parcels assigned to a customer handover instead of a hub transfer. */
@@ -85,7 +89,14 @@ export function getCompletedCustomerDispatches(receipts: DispatchReceipt[], inve
   return receipts.flatMap((receipt) => {
     const parcel = inventory.find((item) => item.reference === receipt.reference);
     return parcel && isCustomerDispatchParcel(parcel)
-      ? [{ ...receipt, dispatchStop: parcel.dropLocation, confirmation: "OTP + bill QR", status: "DELIVERED" as const }]
+      ? [{
+        ...receipt,
+        dispatchStop: parcel.dropLocation,
+        confirmation: "OTP + bill QR",
+        receiverName: parcel.customerReceiver.name,
+        revenueLkr: calculateDeliveryCommission(DEMO_CUSTOMER_DELIVERY_CHARGE_LKR),
+        status: "DELIVERED" as const,
+      }]
       : [];
   });
 }

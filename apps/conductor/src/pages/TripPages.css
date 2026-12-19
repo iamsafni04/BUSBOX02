@@ -224,15 +224,18 @@
   min-width: 0;
 }
 
-.trip-kpis > div {
+.trip-kpis > div,
+.trip-delivered-link > div {
   box-shadow: none;
 }
 
-.trip-kpis > div > div:first-child {
+.trip-kpis > div > div:first-child,
+.trip-delivered-link > div > div:first-child {
   align-items: center;
 }
 
-.trip-kpis > div > div:first-child > span:first-child {
+.trip-kpis > div > div:first-child > span:first-child,
+.trip-delivered-link > div > div:first-child > span:first-child {
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
@@ -246,8 +249,12 @@
   min-height: 156px;
 }
 
-.trip-kpis > div:nth-child(2) > div:first-child > span:last-child {
+.trip-delivered-link > div > div:first-child > span:last-child {
   background: #ecfdf5;
+}
+
+.trip-delivered-link:hover > div {
+  border-color: #fecaca;
 }
 
 .trip-value {

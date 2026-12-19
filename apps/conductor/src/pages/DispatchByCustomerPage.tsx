@@ -289,6 +289,7 @@ export function DispatchByCustomerPage({ parcels, history, onDispatch }: Dispatc
           </dl>
           <div className="dispatch-actions">
             <Button type="button" variant="secondary" onClick={restartDispatch}>Start another dispatch</Button>
+            <Link className="onboard-value-link" to="/delivered">View delivered history</Link>
             <Link className="onboard-value-link" to="/onboard">View onboard parcels</Link>
           </div>
         </section>

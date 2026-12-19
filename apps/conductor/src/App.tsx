@@ -5,10 +5,12 @@ import { AlertTriangle, ArrowRight, BusFront, CheckCircle2, LayoutDashboard, Pac
 import { Button, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { AssignedTripStopsPage } from "./pages/AssignedTripStopsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DeliveredHistoryPage } from "./pages/DeliveredHistoryPage";
 import { DispatchByCustomerPage } from "./pages/DispatchByCustomerPage";
 import { OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
 import { ReceiveByCustomerPage } from "./pages/ReceiveByCustomerPage";
 import { HubHandoverPage } from "./pages/HubHandoverPage";
+import { RevenuePage, RevenueTransactionsPage } from "./pages/RevenuePages";
 import { SignInPage } from "./pages/SignInPage";
 import receiveCustomerIcon from "./assets/receive/customer.svg";
 import onboardActiveIcon from "./assets/onboard/nav-active.svg";
@@ -16,12 +18,16 @@ import dispatchCustomerIcon from "./assets/dispatch/customer.svg";
 import dispatchCustomerInactiveIcon from "./assets/dispatch/customer-inactive.svg";
 import dispatchHubIcon from "./assets/dispatch/hub.svg";
 import dispatchHubActiveIcon from "./assets/dispatch/hub-active.svg";
+import deliveredActiveIcon from "./assets/delivered/nav-active.svg";
+import revenueActiveIcon from "./assets/revenue/nav-active.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
 import { confirmHubBatch, getHubBatch, hubBatch, loadHubBatchReceipt, saveHubBatchReceipt } from "./services/hubBatchService";
 import { getOnboardParcels } from "./services/onboardParcelService";
 import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustomerDispatches, recordCustomerDispatch, saveCustomerDispatches } from "./services/customerDispatchService";
 import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB, recordHubDispatch, saveHubDispatches } from "./services/hubDispatchService";
+import { getDeliveredHistory } from "./services/deliveryHistoryService";
+import { getTripRevenue } from "./services/revenueService";
 import { clearDemoSession, hasDemoSession, startDemoSession } from "./services/demoAuth";
 import "./pages/TripPages.css";
 
@@ -41,7 +47,10 @@ export function App() {
   const hubDispatch = getHubDispatchBatch(inventory, hubDispatchReceipts);
   const removedReferences = new Set([...completedDispatches, ...hubDispatch.received].map(({ reference }) => reference));
   const parcels = inventory.filter((parcel) => !removedReferences.has(parcel.reference));
-  const trip = getAssignedTrip(parcels, completedDispatches.length);
+  const customerDispatchHistory = getCustomerDispatchHistory(completedDispatches);
+  const deliveryHistory = getDeliveredHistory(customerDispatchHistory);
+  const revenue = getTripRevenue(deliveryHistory);
+  const trip = getAssignedTrip(parcels, deliveryHistory.length);
 
   // Restore confirmed receiving and dispatch activity when the conductor refreshes this tab.
   useEffect(() => {
@@ -108,13 +117,16 @@ export function App() {
           <Route path="/onboard/value" element={<OnboardParcelValuePage trip={trip} parcels={parcels} />} />
           <Route
             path="/dispatch/customer"
-            element={<DispatchByCustomerPage parcels={parcels} history={getCustomerDispatchHistory(completedDispatches)} onDispatch={handleCustomerDispatch} />}
+            element={<DispatchByCustomerPage parcels={parcels} history={customerDispatchHistory} onDispatch={handleCustomerDispatch} />}
           />
           <Route path="/dispatch/hub" element={
             <HubHandoverPage key="dispatch-hub" trip={trip} direction="dispatch"
               batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops, newlyTransferredCount: hubDispatch.received.length }}
               onConfirm={handleHubDispatch} />
           } />
+          <Route path="/delivered" element={<DeliveredHistoryPage deliveries={deliveryHistory} />} />
+          <Route path="/revenue" element={<RevenuePage revenue={revenue} />} />
+          <Route path="/revenue/transactions" element={<RevenueTransactionsPage revenue={revenue} />} />
         </Route>
         <Route path="*" element={<Navigate replace to={signedIn ? "/dashboard" : "/sign-in"} />} />
       </Routes>
@@ -134,6 +146,9 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   const isCustomerDispatch = Boolean(useMatch("/dispatch/customer"));
   const isHubDispatch = Boolean(useMatch("/dispatch/hub"));
   const isDispatchPage = isCustomerDispatch || isHubDispatch;
+  const isDeliveredPage = Boolean(useMatch("/delivered"));
+  const isRevenuePage = Boolean(useMatch("/revenue"));
+  const isTransactionsPage = Boolean(useMatch("/revenue/transactions"));
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState({ title: "", message: "" });
@@ -162,8 +177,8 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
       { id: "dispatch-customer", label: "Dispatch by customer", icon: <img src={isCustomerDispatch ? dispatchCustomerIcon : dispatchCustomerInactiveIcon} alt="" />, active: isCustomerDispatch, onClick: openCustomerDispatch },
       { id: "dispatch-hub", label: "Dispatch by hub", icon: <img src={isHubDispatch ? dispatchHubActiveIcon : dispatchHubIcon} alt="" />, active: isHubDispatch, onClick: () => navigate("/dispatch/hub") },
     ] : []),
-    { id: "delivered", label: "Delivered", icon: <CheckCircle2 />, onClick: () => showNotice("Delivered") },
-    { id: "revenue", label: "Revenue", icon: <Wallet />, onClick: () => showNotice("Revenue") },
+    { id: "delivered", label: "Delivered", icon: isDeliveredPage ? <img src={deliveredActiveIcon} alt="" /> : <CheckCircle2 />, active: isDeliveredPage, onClick: () => navigate("/delivered") },
+    { id: "revenue", label: "Revenue", icon: isRevenuePage || isTransactionsPage ? <img src={revenueActiveIcon} alt="" /> : <Wallet />, active: isRevenuePage || isTransactionsPage, onClick: () => navigate("/revenue") },
     { id: "breakdown", label: "Breakdown", icon: <AlertTriangle />, onClick: () => showNotice("Breakdown") },
     { id: "settings", label: "Settings", icon: <Settings />, onClick: () => showNotice("Settings") },
   ];
@@ -183,10 +198,15 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   else if (isParcelValuePage) pageTitle = "On-board Parcel Value";
   else if (isCustomerDispatch) pageTitle = "Dispatch by Customer";
   else if (isHubDispatch) pageTitle = "Dispatch by Hub";
+  else if (isDeliveredPage) pageTitle = "Delivery details";
+  else if (isRevenuePage) pageTitle = "Revenue";
+  else if (isTransactionsPage) pageTitle = "Revenue Transactions";
   const pageSubtitle = isHubReceive ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}`
     : isCustomerReceive ? `${busRegistration} · Receive parcels`
     : isOnboardPage ? "Onboard load & free slots"
-    : isDispatchPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}` : "Conductor Portal";
+    : isDispatchPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}`
+    : isDeliveredPage ? "Completed deliveries"
+    : isRevenuePage ? "Delivery earnings summary" : "Conductor Portal";
   const pageClass = isReceivePage ? " conductor-trip-shell--receive" : isStopsPage ? " conductor-trip-shell--stops"
     : isDispatchPage ? " conductor-trip-shell--dispatch" : "";
 
