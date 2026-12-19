@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="156" height="156" viewBox="0 0 156 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="QR alignment guide">
+<path id="Vector" d="M16 4H140C146.627 4 152 9.37258 152 16V140C152 146.627 146.627 152 140 152H16C9.37258 152 4 146.627 4 140V16C4 9.37258 9.37258 4 16 4Z" stroke="#6B7280"/>
+<path id="Vector_2" d="M4 34V16C4 8 8 4 16 4H34M122 4H140C148 4 152 8 152 16V34M152 122V140C152 148 148 152 140 152H122M34 152H16C8 152 4 148 4 140V122" stroke-width="3" stroke-linecap="round" stroke="white"/>
+<path id="Vector_3" d="M18 78H138" stroke-width="2" stroke-linecap="round" stroke="#F87171"/>
+</g>
+</svg>

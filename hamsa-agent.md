@@ -6,6 +6,9 @@
 
 ## Current Implemented Features
 - Clean Conductor Portal starter shell wired to `@busbox/ui` (Light Red & White theme, sidebar, unified top bar, floating Customer Care button).
+- Credential-free sign-in for the local Conductor demo.
+- Dashboard assignment and stop schedule for the Colombo → Batticaloa demo trip.
+- Receive by Customer with reference lookup, simulated QR capture, confirmation, receive history, and dashboard parcel counts.
 
 ## Target Figma Screens (`04 — Conductor Portal`)
 1. Conductor Sign In, Forgot Password & Reset Password
@@ -23,3 +26,4 @@
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Conductor Portal frontend implementation.
+- `#002` — Added the dashboard and assigned trip stop schedule. Implemented customer pickup from booking lookup or simulated QR scan through `PICKED_UP_ROADSIDE`, with duplicate protection and updated onboard counts. Verified the flow on localhost:3004.
