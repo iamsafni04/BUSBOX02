@@ -1,11 +1,25 @@
-// Starter shell for the BusBox Hub Management Portal (owned by Amna).
+import { useState } from "react";
 import { Bus, LayoutDashboard, MapPin, Package, QrCode, Send, Settings } from "lucide-react";
 import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { HubLoginPage } from "./pages/HubLoginPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 
-/**
- * Root Hub Management starter shell wired to the shared Light Red & White design system.
- */
 export function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authView, setAuthView] = useState<"login" | "forgot">("login");
+
+  if (!isLoggedIn) {
+    if (authView === "forgot") {
+      return <ForgotPasswordPage onBackToLogin={() => setAuthView("login")} />;
+    }
+    return (
+      <HubLoginPage
+        onLoginSuccess={() => setIsLoggedIn(true)}
+        onForgotPassword={() => setAuthView("forgot")}
+      />
+    );
+  }
+
   const navItems: SidebarNavItem[] = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
     { id: "receive", label: "Receive Parcel", icon: <QrCode className="h-5 w-5" /> },
@@ -27,7 +41,7 @@ export function App() {
     <PortalLayout
       portalName="Hub Portal"
       pageTitle="Hub Operator Dashboard"
-      pageSubtitle="Starter shell ready for Amna's Hub Management screens"
+      pageSubtitle="Colombo Central Hub (CMB-01)"
       navItems={navItems}
       quickActions={quickActions}
       userName="Amna"
@@ -37,10 +51,6 @@ export function App() {
         <KpiCard label="Parcels at Hub" value={48} helper="Ready for QR & dispatch" icon={<Package className="h-5 w-5" />} />
         <KpiCard label="Incoming Buses" value={6} helper="Next arrival: SP-8820" icon={<Bus className="h-5 w-5" />} />
         <KpiCard label="Outgoing Buses" value={5} helper="Next departure: CP-3310" icon={<Send className="h-5 w-5" />} />
-      </div>
-
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
-        Build Hub Login, Receive Parcel + QR Print, Received/Sent Parcels, and Incoming/Outgoing Buses inside <code>apps/hub/src/</code>.
       </div>
     </PortalLayout>
   );
