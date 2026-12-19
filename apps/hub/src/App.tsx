@@ -7,6 +7,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ReceiveNewParcelPage } from "./pages/ReceiveNewParcelPage";
 import { ReceivedParcelsPage } from "./pages/ReceivedParcelsPage";
 import { SentParcelsPage } from "./pages/SentParcelsPage";
+import { BusesPage } from "./pages/BusesPage";
 
 export function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -78,6 +79,10 @@ export function App() {
       ? "Dispatched to Receiver"
       : activePage === "sent-conductor"
       ? "Handed Over to Conductor"
+      : activePage === "incoming"
+      ? "Incoming Buses"
+      : activePage === "outgoing"
+      ? "Outgoing Buses"
       : "Hub Operations Dashboard";
   const pageSubtitle =
     activePage === "receive"
@@ -90,6 +95,10 @@ export function App() {
       ? "Hub Portal / Parcels / Dispatched to Receiver"
       : activePage === "sent-conductor"
       ? "Hub Portal / Parcels / Handed Over to Conductor"
+      : activePage === "incoming"
+      ? "Hub Portal / Bus Management / Incoming Buses"
+      : activePage === "outgoing"
+      ? "Hub Portal / Bus Management / Outgoing Buses"
       : "Hub Portal / Dashboard";
 
   return (
@@ -112,6 +121,10 @@ export function App() {
         <SentParcelsPage mode="receiver" />
       ) : activePage === "sent-conductor" ? (
         <SentParcelsPage mode="conductor" />
+      ) : activePage === "incoming" ? (
+        <BusesPage mode="incoming" />
+      ) : activePage === "outgoing" ? (
+        <BusesPage mode="outgoing" />
       ) : (
         <DashboardPage />
       )}
