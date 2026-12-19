@@ -12,6 +12,7 @@ interface CustomerParcel extends Pick<ParcelRecord, "bookingNumber" | "senderNam
 interface CustomerBooking extends CustomerParcel {
   dropLocation: string;
   valueLkr: number;
+  roadsideDelivery?: boolean;
 }
 
 export interface PickupReceipt {
@@ -33,7 +34,7 @@ const pending: CustomerBooking[] = [
   {
     bookingNumber: DEMO_BOOKING_NUMBER, reference: "REF-10431", status: "BOOKED",
     senderName: "T. Perera", senderPhone: "070 000 0109", receiverName: "K. Kumar", receiverPhone: "070 000 0110",
-    description: "Clothing · 1 bag", note: "Keep dry", dropLocation: "Polonnaruwa roadside stop", valueLkr: 2000,
+    description: "Clothing · 1 bag", note: "Keep dry", dropLocation: "Polonnaruwa roadside stop", valueLkr: 2000, roadsideDelivery: true,
   },
 ];
 

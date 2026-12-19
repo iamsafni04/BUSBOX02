@@ -1,25 +1,38 @@
-// Lets the conductor scan and confirm the parcels assigned to their bus at the hub.
+// Shows and confirms a batch handover between a hub and the conductor's bus.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackIconButton, Button, StatusBadge } from "@busbox/ui";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import transferArrow from "../assets/receive/hub-to-bus.svg";
 import type { AssignedTrip } from "../services/assignedTripService";
-import type { getHubBatch } from "../services/hubBatchService";
-import "./ReceiveByHubPage.css";
+import "./HubHandoverPage.css";
 
-type HubBatch = ReturnType<typeof getHubBatch>;
-type HubParcel = HubBatch["waiting"][number];
+interface HubParcel {
+  reference: string;
+  description: string;
+  dropLocation: string;
+  deliveryMethod: string;
+  receivedAt?: string;
+}
 
-interface ReceiveByHubPageProps {
+interface HubHandoverPageProps {
   trip: AssignedTrip;
-  batch: HubBatch;
+  direction: "receive" | "dispatch";
+  batch: {
+    hubName: string;
+    conductor: string;
+    via: string;
+    dropStops: string[];
+    waiting: HubParcel[];
+    received: HubParcel[];
+    newlyTransferredCount: number;
+  };
   onConfirm: (scanned: readonly string[]) => void;
 }
 
 const timeFormat = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
 
 /** Reviews the handover, validates scans, and confirms the batch as one operation. */
-export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPageProps) {
+export function HubHandoverPage({ trip, direction, batch, onConfirm }: HubHandoverPageProps) {
   const [reference, setReference] = useState("");
   const [scanned, setScanned] = useState<string[]>([]);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
@@ -27,10 +40,17 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
   const scanInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const shouldFocusScan = searchParams.get("scan") === "1";
+  const isDispatch = direction === "dispatch";
+  const bus = `Bus ${trip.busRegistration} · Trip ${trip.tripNumber}`;
+  const manifestSize = batch.waiting.length + batch.received.length;
+  const waitingLabel = isDispatch ? "Loaded on bus" : "Waiting at the hub";
+  const receivedLabel = isDispatch ? "Received by hub" : "Received on the bus";
+  const columnLabel = isDispatch ? "Receiving hub" : "Drop location";
+  const staged = scanned.filter((reference) => batch.waiting.some((parcel) => parcel.reference === reference));
   const nextParcel = batch.waiting.find((parcel) => !scanned.includes(parcel.reference));
   const complete = batch.waiting.length === 0;
   const canConfirm = !complete && !nextParcel;
-  const dropStops = [...new Set(batch.parcels.map(({ dropLocation }) => dropLocation))];
+  const transferredParcels = `${batch.newlyTransferredCount} ${batch.newlyTransferredCount === 1 ? "parcel" : "parcels"}`;
 
   // The header's Scan QR action focuses this workflow when the hub screen is open.
   useEffect(() => {
@@ -44,7 +64,7 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
   function scanReference(value: string) {
     const label = value.trim().toUpperCase();
     if (batch.received.some((parcel) => parcel.reference === label)) {
-      setMessage({ error: true, text: `${label} is already on the bus.` });
+      setMessage({ error: true, text: isDispatch ? `${label} has already been handed over.` : `${label} is already on the bus.` });
     } else if (scanned.includes(label)) {
       setMessage({ error: true, text: `${label} has already been scanned for this batch.` });
     } else if (!batch.waiting.some((parcel) => parcel.reference === label)) {
@@ -70,28 +90,40 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
     scanInput.current?.focus();
   }
 
+  /** Confirms the full manifest and clears the scan draft for the next batch. */
+  function confirmScans() {
+    if (!canConfirm) return;
+    onConfirm(staged);
+    setScanned([]);
+    setReference("");
+    setMessage(null);
+  }
+
   return (
     <div className="hub-receive-page">
       <div className="receive-mobile-nav">
         <BackIconButton ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />
-        <Link to="/receive/customer">Receive by customer</Link>
+        <Link to={isDispatch ? "/dispatch/customer" : "/receive/customer"}>
+          {isDispatch ? "Dispatch by customer" : "Receive by customer"}
+        </Link>
       </div>
       <dl className="trip-card hub-assignment">
         <div><dt>Conductor</dt><dd>{batch.conductor}</dd></div>
         <div><dt>Bus route</dt><dd>{trip.title} via {batch.via}</dd></div>
-        <div><dt>Parcel drop stops</dt><dd>{dropStops.map((stop) => <span key={stop}>{stop}</span>)}</dd></div>
+        <div><dt>Parcel drop stops</dt><dd>{batch.dropStops.map((stop) => <span key={stop}>{stop}</span>)}</dd></div>
       </dl>
 
       <div className="hub-tables">
         <section className="trip-card hub-parcel-card" aria-labelledby="hub-waiting-title">
           <div className="trip-card-heading">
             <div>
-              <h2 id="hub-waiting-title">Waiting at the hub</h2>
-              <p className="trip-muted">{batch.sourceHub}</p>
+              <h2 id="hub-waiting-title">{waitingLabel}</h2>
+              <p className="trip-muted">{isDispatch ? bus : batch.hubName}</p>
             </div>
-            <StatusBadge label={`${batch.waiting.length} / ${batch.parcels.length}`} tone="red" />
+            <StatusBadge label={`${batch.waiting.length} / ${manifestSize}`} tone="red" />
           </div>
-          <HubParcelTable parcels={batch.waiting} scanned={scanned} titleId="hub-waiting-title" />
+          <HubParcelTable parcels={batch.waiting} scanned={staged} titleId="hub-waiting-title" columnLabel={columnLabel}
+            emptyMessage={isDispatch ? "No parcels on the bus are awaiting handover to this hub." : "No parcels waiting at this hub."} />
 
           {!complete && (
             <form className="hub-scan-form" onSubmit={handleScan}>
@@ -111,7 +143,7 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
                 <Button type="button" variant="secondary" disabled={!nextParcel} onClick={() => nextParcel && scanReference(nextParcel.reference)}>
                   Simulate next scan
                 </Button>
-                <p className="trip-muted" role="status">{scanned.length} of {batch.waiting.length} waiting parcels scanned</p>
+                <p className="trip-muted" role="status">{staged.length} of {batch.waiting.length} waiting parcels scanned</p>
               </div>
               {message && (
                 <p className="receive-feedback" data-error={message.error} role={message.error ? "alert" : "status"}>
@@ -127,16 +159,19 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
         <section className="trip-card hub-parcel-card" aria-labelledby="hub-received-title">
           <div className="trip-card-heading">
             <div>
-              <h2 id="hub-received-title">Received on the bus</h2>
-              <p className="trip-muted">Bus {trip.busRegistration} · Trip {trip.tripNumber}</p>
+              <h2 id="hub-received-title">{receivedLabel}</h2>
+              <p className="trip-muted">{isDispatch ? batch.hubName : bus}</p>
             </div>
-            <StatusBadge label={`${batch.received.length} / ${batch.parcels.length}`} tone="green" />
+            <StatusBadge label={`${batch.received.length} / ${manifestSize}`} tone="green" />
           </div>
-          <HubParcelTable parcels={batch.received} titleId="hub-received-title" />
+          <HubParcelTable parcels={batch.received} titleId="hub-received-title" columnLabel={columnLabel}
+            emptyMessage={isDispatch ? "This hub has not received any parcels from the bus yet." : "No parcels received on the bus yet."} />
 
           {complete ? (
             <div className="receive-feedback" role="status">
-              <span>Batch confirmed. {batch.newlyReceivedCount} parcels added to the bus.</span>
+              <span>{batch.newlyTransferredCount > 0
+                ? `Batch confirmed. ${transferredParcels} ${isDispatch ? "handed over to the hub" : "added to the bus"}.`
+                : "There is no batch to confirm."}</span>
               <div className="receive-feedback-links">
                 <Link to="/dashboard">View dashboard</Link>
                 <Link to="/onboard">View onboard parcels</Link>
@@ -146,8 +181,8 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
             <div className="hub-confirm">
               <p className="trip-muted">Scan all waiting parcels before confirming the handover.</p>
               <div className="hub-scan-actions">
-                <Button type="button" variant="outline" disabled={scanned.length === 0} onClick={cancelScans}>Cancel scans</Button>
-                <Button type="button" disabled={!canConfirm} onClick={() => onConfirm(scanned)}>Confirm batch</Button>
+                <Button type="button" variant="outline" disabled={staged.length === 0} onClick={cancelScans}>Cancel scans</Button>
+                <Button type="button" disabled={!canConfirm} onClick={confirmScans}>Confirm batch</Button>
               </div>
             </div>
           )}
@@ -158,13 +193,21 @@ export function ReceiveByHubPage({ trip, batch, onConfirm }: ReceiveByHubPagePro
 }
 
 /** Uses the same columns for both sides of the handover. */
-function HubParcelTable({ parcels, scanned = [], titleId }: { parcels: HubParcel[]; scanned?: string[]; titleId: string }) {
-  if (parcels.length === 0) return <p className="trip-muted">No parcels waiting at this hub.</p>;
+function HubParcelTable({
+  parcels, scanned = [], titleId, columnLabel, emptyMessage,
+}: {
+  parcels: HubParcel[];
+  scanned?: string[];
+  titleId: string;
+  columnLabel: string;
+  emptyMessage: string;
+}) {
+  if (parcels.length === 0) return <p className="trip-muted">{emptyMessage}</p>;
 
   return (
     <div className="receive-table-scroll" role="region" aria-labelledby={titleId} tabIndex={0}>
       <table className="receive-table hub-parcel-table" aria-labelledby={titleId}>
-        <thead><tr><th scope="col">Reference no.</th><th scope="col">Parcel details</th><th scope="col">Drop location</th></tr></thead>
+        <thead><tr><th scope="col">Reference no.</th><th scope="col">Parcel details</th><th scope="col">{columnLabel}</th></tr></thead>
         <tbody>
           {parcels.map((parcel) => (
             <tr key={parcel.reference}>

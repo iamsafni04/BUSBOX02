@@ -62,7 +62,7 @@ const assignment = {
 };
 
 /** Derives progress and capacity from the single demo assignment. */
-export function getAssignedTrip(parcels: readonly { valueLkr: number }[]) {
+export function getAssignedTrip(parcels: readonly { valueLkr: number }[], completedDeliveries = 0) {
   const nextStopIndex = assignment.stops.findIndex((stop) => !stop.actualTime);
   const parcelsOnBoard = parcels.length;
 
@@ -73,6 +73,7 @@ export function getAssignedTrip(parcels: readonly { valueLkr: number }[]) {
     previousStop: assignment.stops[nextStopIndex - 1],
     departedCount: assignment.stops.filter((stop) => stop.actualTime).length,
     parcelsOnBoard,
+    parcelsDelivered: assignment.parcelsDelivered + completedDeliveries,
     totalParcelValueLkr: parcels.reduce((total, parcel) => total + parcel.valueLkr, 0),
     parcelSpacesLeft: Math.max(0, assignment.parcelCapacity - parcelsOnBoard),
   };

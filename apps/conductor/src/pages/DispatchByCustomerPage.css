@@ -1,0 +1,205 @@
+/* Customer dispatch identification, verification steps, and delivery history. */
+.conductor-trip-shell--dispatch > div > aside nav button:nth-child(5),
+.conductor-trip-shell--dispatch > div > aside nav button:nth-child(6) {
+  margin-left: 14px;
+  width: calc(100% - 14px);
+}
+
+.dispatch-page,
+.dispatch-card {
+  display: grid;
+  gap: 20px;
+}
+
+.dispatch-card > .trip-muted,
+.dispatch-card h2 + p {
+  margin-top: 3px;
+}
+
+.dispatch-qr-icon {
+  display: inline-grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 3px;
+  padding: 1px;
+}
+
+.dispatch-identify-controls,
+.dispatch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dispatch-identify-controls {
+  align-items: end;
+}
+
+.dispatch-identify-controls > span {
+  align-self: end;
+  margin-bottom: 12px;
+}
+
+.dispatch-actions {
+  align-items: center;
+}
+
+.dispatch-field,
+.dispatch-receiver-fields > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dispatch-label,
+.dispatch-field label,
+.dispatch-receiver-fields dt {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dispatch-field :is(input, select),
+.dispatch-reference-trigger,
+.dispatch-receiver-fields dd {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--busbox-border);
+  border-radius: 9px;
+  background: var(--busbox-surface);
+  font-size: 14px;
+}
+
+.dispatch-reference-trigger {
+  display: block;
+  width: min(292px, 100%);
+  min-width: min(292px, 72vw);
+  margin-top: 6px;
+  color: var(--busbox-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dispatch-reference-trigger:hover {
+  border-color: var(--busbox-red);
+}
+
+.dispatch-reference-field {
+  width: min(342px, 100%);
+}
+
+.dispatch-receiver-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 890px;
+}
+
+.dispatch-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(282px, 100%);
+}
+
+.dispatch-keypad button {
+  min-height: 40px;
+  border: 1px solid var(--busbox-border);
+  border-radius: 8px;
+  background: #f7f8f9;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dispatch-keypad button:hover {
+  background: var(--busbox-red-soft);
+}
+
+.dispatch-keypad button:last-child {
+  grid-column: span 2;
+}
+
+.dispatch-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(285px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.dispatch-facts {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.dispatch-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dispatch-facts dt {
+  color: var(--busbox-muted);
+}
+
+.dispatch-facts dd {
+  font-weight: 650;
+  text-align: right;
+}
+
+.dispatch-facts output {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.dispatch-success {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #ecfdf5;
+}
+
+.dispatch-success h2 {
+  color: #047857;
+}
+
+.dispatch-success-facts {
+  max-width: 475px;
+}
+
+.dispatch-card h2:focus {
+  outline: none;
+}
+
+.dispatch-field :is(input, select):focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.dispatch-history-table :is(th, td) {
+  white-space: nowrap;
+}
+
+.dispatch-history-table td:last-child > span {
+  display: inline-flex;
+  color: #047857;
+  line-height: 1.25;
+}
+
+@media (max-width: 959px) {
+  .dispatch-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dispatch-split > :nth-child(2) {
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .dispatch-receiver-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dispatch-facts > div {
+    flex-wrap: wrap;
+  }
+}

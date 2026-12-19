@@ -5,18 +5,27 @@ import { AlertTriangle, ArrowRight, BusFront, CheckCircle2, LayoutDashboard, Pac
 import { Button, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { AssignedTripStopsPage } from "./pages/AssignedTripStopsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DispatchByCustomerPage } from "./pages/DispatchByCustomerPage";
 import { OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
 import { ReceiveByCustomerPage } from "./pages/ReceiveByCustomerPage";
-import { ReceiveByHubPage } from "./pages/ReceiveByHubPage";
+import { HubHandoverPage } from "./pages/HubHandoverPage";
 import { SignInPage } from "./pages/SignInPage";
 import receiveCustomerIcon from "./assets/receive/customer.svg";
 import onboardActiveIcon from "./assets/onboard/nav-active.svg";
+import dispatchCustomerIcon from "./assets/dispatch/customer.svg";
+import dispatchCustomerInactiveIcon from "./assets/dispatch/customer-inactive.svg";
+import dispatchHubIcon from "./assets/dispatch/hub.svg";
+import dispatchHubActiveIcon from "./assets/dispatch/hub-active.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
 import { confirmHubBatch, getHubBatch, hubBatch, loadHubBatchReceipt, saveHubBatchReceipt } from "./services/hubBatchService";
 import { getOnboardParcels } from "./services/onboardParcelService";
+import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustomerDispatches, recordCustomerDispatch, saveCustomerDispatches } from "./services/customerDispatchService";
+import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB, recordHubDispatch, saveHubDispatches } from "./services/hubDispatchService";
 import { clearDemoSession, hasDemoSession, startDemoSession } from "./services/demoAuth";
 import "./pages/TripPages.css";
+
+const hubDropStops = [...new Set(hubBatch.parcels.map(({ dropLocation }) => dropLocation))];
 
 /** Routes to the dashboard only during an active development preview. */
 export function App() {
@@ -24,17 +33,25 @@ export function App() {
   const [signedIn, setSignedIn] = useState(hasDemoSession);
   const [pickups, setPickups] = useState(loadCustomerPickups);
   const [hubReceipt, setHubReceipt] = useState(loadHubBatchReceipt);
+  const [dispatchReceipts, setDispatchReceipts] = useState(loadCustomerDispatches);
+  const [hubDispatchReceipts, setHubDispatchReceipts] = useState(loadHubDispatches);
   const batch = getHubBatch(hubReceipt);
-  const parcels = getOnboardParcels(pickups, batch.received);
-  const trip = getAssignedTrip(parcels);
+  const inventory = getOnboardParcels(pickups, batch.received);
+  const completedDispatches = getCompletedCustomerDispatches(dispatchReceipts, inventory);
+  const hubDispatch = getHubDispatchBatch(inventory, hubDispatchReceipts);
+  const removedReferences = new Set([...completedDispatches, ...hubDispatch.received].map(({ reference }) => reference));
+  const parcels = inventory.filter((parcel) => !removedReferences.has(parcel.reference));
+  const trip = getAssignedTrip(parcels, completedDispatches.length);
 
-  // Keep confirmed customer pickups and hub batches when the conductor refreshes this tab.
+  // Restore confirmed receiving and dispatch activity when the conductor refreshes this tab.
   useEffect(() => {
     if (signedIn) {
       saveCustomerPickups(pickups);
       if (hubReceipt) saveHubBatchReceipt(hubReceipt);
+      saveCustomerDispatches(dispatchReceipts);
+      saveHubDispatches(hubDispatchReceipts);
     }
-  }, [hubReceipt, pickups, signedIn]);
+  }, [dispatchReceipts, hubDispatchReceipts, hubReceipt, pickups, signedIn]);
 
   /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
   function handleSignIn(remember: boolean) {
@@ -59,6 +76,18 @@ export function App() {
     setHubReceipt((current) => current ?? confirmHubBatch(scanned, receivedAt));
   }
 
+  /** Applies the verified customer handover once and keeps the inventory totals in sync. */
+  function handleCustomerDispatch(reference: string) {
+    const deliveredAt = new Date().toISOString();
+    setDispatchReceipts((current) => recordCustomerDispatch(current, parcels, reference, deliveredAt));
+  }
+
+  /** Transfers the confirmed hub manifest and updates the shared onboard inventory. */
+  function handleHubDispatch(scanned: readonly string[]) {
+    const handedOverAt = new Date().toISOString();
+    setHubDispatchReceipts((current) => recordHubDispatch(current, inventory, scanned, handedOverAt));
+  }
+
   return (
     <BrowserRouter>
       <Routes>
@@ -70,9 +99,22 @@ export function App() {
           <Route path="/dashboard" element={<DashboardPage trip={trip} />} />
           <Route path="/trip/stops" element={<AssignedTripStopsPage trip={trip} />} />
           <Route path="/receive/customer" element={<ReceiveByCustomerPage pickups={pickups} onReceive={handleReceive} />} />
-          <Route path="/receive/hub" element={<ReceiveByHubPage trip={trip} batch={batch} onConfirm={handleConfirmHubBatch} />} />
+          <Route path="/receive/hub" element={
+            <HubHandoverPage key="receive-hub" trip={trip} direction="receive"
+              batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops, newlyTransferredCount: batch.newlyReceivedCount }}
+              onConfirm={handleConfirmHubBatch} />
+          } />
           <Route path="/onboard" element={<OnboardParcelsPage trip={trip} parcels={parcels} />} />
           <Route path="/onboard/value" element={<OnboardParcelValuePage trip={trip} parcels={parcels} />} />
+          <Route
+            path="/dispatch/customer"
+            element={<DispatchByCustomerPage parcels={parcels} history={getCustomerDispatchHistory(completedDispatches)} onDispatch={handleCustomerDispatch} />}
+          />
+          <Route path="/dispatch/hub" element={
+            <HubHandoverPage key="dispatch-hub" trip={trip} direction="dispatch"
+              batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops, newlyTransferredCount: hubDispatch.received.length }}
+              onConfirm={handleHubDispatch} />
+          } />
         </Route>
         <Route path="*" element={<Navigate replace to={signedIn ? "/dashboard" : "/sign-in"} />} />
       </Routes>
@@ -89,6 +131,9 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   const isReceivePage = isCustomerReceive || isHubReceive;
   const isOnboardPage = Boolean(useMatch("/onboard"));
   const isParcelValuePage = Boolean(useMatch("/onboard/value"));
+  const isCustomerDispatch = Boolean(useMatch("/dispatch/customer"));
+  const isHubDispatch = Boolean(useMatch("/dispatch/hub"));
+  const isDispatchPage = isCustomerDispatch || isHubDispatch;
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState({ title: "", message: "" });
@@ -99,6 +144,11 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
     dialog.current?.showModal();
   }
 
+  /** Opens a new customer dispatch from either portal navigation control. */
+  function openCustomerDispatch() {
+    navigate(isCustomerDispatch ? "/dispatch/customer?start=1" : "/dispatch/customer");
+  }
+
   const navItems: SidebarNavItem[] = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard />, active: isDashboard || isParcelValuePage, onClick: () => navigate("/dashboard") },
     { id: "receive", label: "Receive", icon: <Package />, onClick: () => navigate("/receive/customer") },
@@ -107,7 +157,11 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
       { id: "receive-hub", label: "Receive by hub", icon: isHubReceive ? <img src={receiveCustomerIcon} alt="" /> : <Package />, active: isHubReceive, onClick: () => navigate("/receive/hub") },
     ] : []),
     { id: "onboard", label: "Onboard", icon: isOnboardPage ? <img src={onboardActiveIcon} alt="" /> : <BusFront />, active: isOnboardPage, onClick: () => navigate("/onboard") },
-    { id: "dispatch", label: "Dispatch", icon: <ArrowRight />, onClick: () => showNotice("Dispatch") },
+    { id: "dispatch", label: "Dispatch", icon: <ArrowRight />, onClick: openCustomerDispatch },
+    ...(isDispatchPage ? [
+      { id: "dispatch-customer", label: "Dispatch by customer", icon: <img src={isCustomerDispatch ? dispatchCustomerIcon : dispatchCustomerInactiveIcon} alt="" />, active: isCustomerDispatch, onClick: openCustomerDispatch },
+      { id: "dispatch-hub", label: "Dispatch by hub", icon: <img src={isHubDispatch ? dispatchHubActiveIcon : dispatchHubIcon} alt="" />, active: isHubDispatch, onClick: () => navigate("/dispatch/hub") },
+    ] : []),
     { id: "delivered", label: "Delivered", icon: <CheckCircle2 />, onClick: () => showNotice("Delivered") },
     { id: "revenue", label: "Revenue", icon: <Wallet />, onClick: () => showNotice("Revenue") },
     { id: "breakdown", label: "Breakdown", icon: <AlertTriangle />, onClick: () => showNotice("Breakdown") },
@@ -116,8 +170,8 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
 
   const quickActions: TopbarQuickAction[] = [
     { id: "pickup", label: "Pickup", icon: <Package className="h-3.5 w-3.5" />, onClick: () => navigate("/receive/customer") },
-    { id: "dispatch", label: "Dispatch", icon: <CheckCircle2 className="h-3.5 w-3.5" />, onClick: () => showNotice("Dispatch") },
-    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate(isHubReceive ? "/receive/hub?scan=1" : "/receive/customer?scan=1") },
+    { id: "dispatch", label: "Dispatch", icon: <CheckCircle2 className="h-3.5 w-3.5" />, onClick: openCustomerDispatch },
+    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate(isHubDispatch ? "/dispatch/hub?scan=1" : isHubReceive ? "/receive/hub?scan=1" : "/receive/customer?scan=1") },
   ];
 
   const { busRegistration, title: tripTitle } = trip;
@@ -127,10 +181,14 @@ function ConductorLayout({ trip, onSignOut }: { trip: AssignedTrip; onSignOut: (
   else if (isStopsPage) pageTitle = "Assigned Trip Stops Details";
   else if (isOnboardPage) pageTitle = "Onboard Details";
   else if (isParcelValuePage) pageTitle = "On-board Parcel Value";
+  else if (isCustomerDispatch) pageTitle = "Dispatch by Customer";
+  else if (isHubDispatch) pageTitle = "Dispatch by Hub";
   const pageSubtitle = isHubReceive ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}`
     : isCustomerReceive ? `${busRegistration} · Receive parcels`
-    : isOnboardPage ? "Onboard load & free slots" : "Conductor Portal";
-  const pageClass = isReceivePage ? " conductor-trip-shell--receive" : isStopsPage ? " conductor-trip-shell--stops" : "";
+    : isOnboardPage ? "Onboard load & free slots"
+    : isDispatchPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}` : "Conductor Portal";
+  const pageClass = isReceivePage ? " conductor-trip-shell--receive" : isStopsPage ? " conductor-trip-shell--stops"
+    : isDispatchPage ? " conductor-trip-shell--dispatch" : "";
 
   return (
     <div className={`conductor-trip-shell${pageClass}`}>

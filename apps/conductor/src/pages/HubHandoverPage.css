@@ -1,4 +1,4 @@
-/* Hub assignment summary, parcel handover columns, and batch scan controls. */
+/* Shared hub assignment and batch handover styles for receiving and dispatch. */
 .hub-receive-page {
   display: grid;
   gap: 20px;
