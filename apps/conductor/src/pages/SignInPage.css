@@ -174,7 +174,8 @@
 }
 
 .recovery-form,
-.recovery-field {
+.recovery-field,
+.sign-in-field {
   display: grid;
   gap: 14px;
 }
@@ -183,16 +184,19 @@
   margin-top: 10px;
 }
 
-.recovery-field {
+.recovery-field,
+.sign-in-field {
   gap: 6px;
 }
 
-.recovery-field label {
+.recovery-field label,
+.sign-in-field label {
   font-size: 13px;
   font-weight: 650;
 }
 
-.recovery-field input {
+.recovery-field input,
+.sign-in-field input {
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
