@@ -98,11 +98,35 @@ const PAGE_HEADERS: Record<Exclude<AdminPageId, "login" | "forgot-password">, { 
   settings: { title: "System Settings", subtitle: "QR HMAC security, receiver OTP policies, and alert rules" },
 };
 
+// Valid Admin page identifiers used for sidebar navigation and optional ?page= deep links.
+const VALID_ADMIN_PAGES: AdminPageId[] = [
+  "login",
+  "forgot-password",
+  "dashboard",
+  "hubs",
+  "customers",
+  "roles",
+  "buses-routes",
+  "parcels",
+  "payments",
+  "complaints",
+  "pricing",
+  "live-map",
+  "reports",
+  "settings",
+];
+
+/** Reads an optional ?page=<id> URL parameter so any Admin screen can be opened directly. */
+function getInitialAdminPage(): AdminPageId {
+  const param = new URLSearchParams(window.location.search).get("page") as AdminPageId | null;
+  return param && VALID_ADMIN_PAGES.includes(param) ? param : "dashboard";
+}
+
 /**
  * Main BusBox Admin Portal component managing navigation across all 14 screens and shared interactive state.
  */
 export function App() {
-  const [activePage, setActivePage] = useState<AdminPageId>("dashboard");
+  const [activePage, setActivePage] = useState<AdminPageId>(getInitialAdminPage);
 
   // Interactive frontend state backed by realistic Sri Lankan demo data.
   const [hubs, setHubs] = useState<AdminHub[]>(INITIAL_HUBS);
