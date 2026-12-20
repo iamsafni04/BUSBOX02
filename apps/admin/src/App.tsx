@@ -51,7 +51,7 @@ import {
   CustomerCareModal,
   NotificationsModal,
 } from "./components/AdminModals";
-import { LoginPage } from "./pages/LoginPage";
+import { LoginPage, type DemoAdmin } from "./pages/LoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HubsPage } from "./pages/HubsPage";
@@ -126,7 +126,22 @@ function getInitialAdminPage(): AdminPageId {
  * Main BusBox Admin Portal component managing navigation across all 14 screens and shared interactive state.
  */
 export function App() {
-  const [activePage, setActivePage] = useState<AdminPageId>(getInitialAdminPage);
+  // Hold the requested destination until the demo sign-in is complete.
+  const [destination, setDestination] = useState(getInitialAdminPage);
+  const [activePage, setActivePage] = useState<AdminPageId>(
+    destination === "forgot-password" ? "forgot-password" : "login"
+  );
+  const [demoAccount, setDemoAccount] = useState<DemoAdmin>();
+  const [adminName, setAdminName] = useState("Ahamed");
+
+  // Return to the login screen without leaving a dashboard link in the address bar.
+  function handleLogout() {
+    setIsSimulating(false);
+    setModal(null);
+    setDestination("dashboard");
+    window.history.replaceState(null, "", window.location.pathname);
+    setActivePage("login");
+  }
 
   // Interactive frontend state backed by realistic Sri Lankan demo data.
   const [hubs, setHubs] = useState<AdminHub[]>(INITIAL_HUBS);
@@ -296,7 +311,12 @@ export function App() {
     return (
       <>
         <LoginPage
-          onLoginSuccess={() => setActivePage("dashboard")}
+          demoAccount={demoAccount}
+          onSignUp={setDemoAccount}
+          onLoginSuccess={(name) => {
+            setAdminName(name);
+            setActivePage(destination === "login" || destination === "forgot-password" ? "dashboard" : destination);
+          }}
           onForgotPassword={() => setActivePage("forgot-password")}
           onCustomerCare={() => setModal("customer-care")}
         />
@@ -331,7 +351,6 @@ export function App() {
     { id: "live-map", label: "Live Map", icon: <MapPin className="h-5 w-5" />, active: activePage === "live-map", onClick: () => setActivePage("live-map") },
     { id: "reports", label: "Reports", icon: <FileBarChart2 className="h-5 w-5" />, active: activePage === "reports", onClick: () => setActivePage("reports") },
     { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
-    { id: "sign-out", label: "Sign Out (Login UI)", icon: <LogOut className="h-5 w-5" />, active: false, onClick: () => setActivePage("login") },
   ];
 
   // Three Admin quick action keys paired beside mandatory Notification & Complaint icons.
@@ -351,7 +370,7 @@ export function App() {
         pageSubtitle={header.subtitle}
         navItems={navItems}
         quickActions={quickActions}
-        userName="Ahamed"
+        userName={adminName}
         userRole="System Administrator"
         onNotificationsClick={() => setModal("notifications")}
         onComplaintsClick={() => setActivePage("complaints")}
@@ -431,6 +450,16 @@ export function App() {
 
         {activePage === "settings" ? <SettingsPage /> : null}
       </PortalLayout>
+
+      {/* The Admin logout action stays below the profile, outside the scrolling menu. */}
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="fixed bottom-3 left-3 flex h-10 w-[14.5rem] cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-50 text-sm font-semibold text-red-700 hover:bg-red-100"
+      >
+        <LogOut className="h-5 w-5" />
+        Logout
+      </button>
 
       {/* Interactive Admin Modals */}
       {modal === "add-hub" ? (

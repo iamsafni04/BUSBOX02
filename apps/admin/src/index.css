@@ -5,6 +5,8 @@
 
 /* Keep the Admin profile at the bottom while the page scrolls. */
 #root > div > aside {
+  /* Leave space below the profile for Logout. */
+  padding-bottom: 3.5rem;
   height: 100vh;
   height: 100dvh;
 }
