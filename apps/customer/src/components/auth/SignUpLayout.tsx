@@ -1,10 +1,10 @@
-// Shared multi-step Sign-Up layout with the red left step-progress panel and centered 600px card.
+// Sign-Up layout 
 import type { ReactNode } from "react";
 import { CustomerCareButton } from "@busbox/ui";
 import busboxLogoBadge from "../../assets/auth/busbox-logo-badge.png";
 import iconStepCheck from "../../assets/auth/icon-step-check.svg";
 
-/** Default 5-step labels for Individual Customer Sign-Up. */
+/**  Individual Sign-Up. */
 export const INDIVIDUAL_SIGNUP_STEPS = [
   "Account type",
   "Personal details",
@@ -13,7 +13,7 @@ export const INDIVIDUAL_SIGNUP_STEPS = [
   "Phone verification",
 ];
 
-/** Default 5-step labels for Corporate Customer Sign-Up (reused in Section 03). */
+/** Corporate Sign-U */
 export const CORPORATE_SIGNUP_STEPS = [
   "Account type",
   "Corporate details",
@@ -23,23 +23,18 @@ export const CORPORATE_SIGNUP_STEPS = [
 ];
 
 interface SignUpLayoutProps {
-  /** Which step is currently active (1 to 5). */
+
   currentStep: number;
-  /** Ordered list of 5 step names displayed in the red sidebar. */
   steps?: string[];
-  /** Main white headline in the red left guide panel. */
+  
   guideTitle: string;
-  /** Optional short subtitle shown right under the guide headline. */
+
   guideSubtitle?: string;
-  /** Form content rendered inside the centered 600px white card. */
   children: ReactNode;
-  /** Optional handler for the floating bottom-right Customer Care pill. */
   onCustomerCareClick?: () => void;
 }
 
 /**
- * Renders the BusBox Sign-Up shell matching Figma Section 02 & 03:
- * red 484px guide sidebar with live step status + centered 600px form card.
  */
 export function SignUpLayout({
   currentStep,
@@ -51,9 +46,9 @@ export function SignUpLayout({
 }: SignUpLayoutProps) {
   return (
     <div className="flex min-h-screen w-full bg-[#F9FAFB]">
-      {/* Left Red Signup Guide Sidebar (484px wide on desktop) */}
+      {/*  Sidebar */}
       <aside className="hidden w-[484px] shrink-0 flex-col justify-between bg-[#DC2626] px-[52px] py-12 text-white lg:flex">
-        {/* Top BusBox logo lockup */}
+        
         <div className="flex items-center gap-2.5">
           <div className="h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[10px]">
             <img
@@ -67,7 +62,7 @@ export function SignUpLayout({
           </span>
         </div>
 
-        {/* Middle guide heading + 5-step vertical progress list */}
+        {/*  vertical progress list */}
         <div className="my-auto flex flex-col gap-8 py-6">
           <div className="flex flex-col gap-3">
             <span className="text-[12px] leading-[18px] font-bold tracking-wide text-white uppercase">
@@ -83,7 +78,7 @@ export function SignUpLayout({
             ) : null}
           </div>
 
-          {/* Dynamic 5-step progress tracker */}
+          {/* progress tracker */}
           <ol className="flex flex-col gap-2">
             {steps.map((label, index) => {
               const stepNumber = index + 1;
@@ -97,7 +92,7 @@ export function SignUpLayout({
                     isActive ? "bg-white" : ""
                   }`}
                 >
-                  {/* Step circle: checkmark if done, solid red if active, outlined if upcoming */}
+                  {/* Step circle */}
                   <span
                     className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                       isActive
@@ -131,20 +126,20 @@ export function SignUpLayout({
           </ol>
         </div>
 
-        {/* Bottom copyright */}
+      
         <p className="text-[12px] leading-[18px] font-medium text-white">
           © 2026 BusBox Sri Lanka
         </p>
       </aside>
 
-      {/* Right Light Canvas + Centered 600px Signup Card */}
+      {/*  Signup Card */}
       <main className="flex flex-1 items-center justify-center bg-[#F9FAFB] p-6 sm:p-10">
         <div className="w-full max-w-[600px] rounded-[16px] border border-[#E5E7EB] bg-white p-8 shadow-[0_12px_32px_0_rgba(15,23,38,0.06)]">
           {children}
         </div>
       </main>
 
-      {/* Persistent bottom-right Customer Care pill */}
+      {/* Customer Care */}
       <CustomerCareButton onClick={onCustomerCareClick} />
     </div>
   );

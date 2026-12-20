@@ -1,4 +1,4 @@
-// Horizontal 3-step progress bar shown at the top of the Create Parcel Booking pages.
+//step progress bar
 
 type Props = {
   currentStep: 1 | 2 | 3;

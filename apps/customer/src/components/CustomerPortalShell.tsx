@@ -1,4 +1,4 @@
-// Shared light-theme sidebar and top bar shell for all logged-in Customer Portal pages.
+// sidebar
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -32,9 +32,9 @@ const menuItems = [
   { path: "/new-booking", label: "New Booking", icon: PlusCircle },
   { path: "/my-parcels", label: "My Parcels", icon: Package },
   { path: "/live-tracking", label: "Live Tracking", icon: MapPin },
-  { path: "", label: "Saved Stops & Hubs", icon: Bookmark },
-  { path: "", label: "History", icon: History },
-  { path: "", label: "Complaints", icon: MessageSquareWarning },
+  { path: "/saved-stops", label: "Saved Stops & Hubs", icon: Bookmark },
+  { path: "/history", label: "History", icon: History },
+  { path: "/complaints", label: "Complaints", icon: MessageSquareWarning },
 ];
 
 export function CustomerPortalShell({
@@ -50,7 +50,7 @@ export function CustomerPortalShell({
 
   return (
     <div className="flex min-h-screen bg-[#F9FAFB] text-[#111827]">
-      {/* Left white sidebar */}
+      {/* Left sidebar */}
       <aside className="flex w-60 shrink-0 flex-col border-r border-[#E5E7EB] bg-white">
         <div className="flex items-center gap-2 px-5 py-5">
           <PortalLogo />
@@ -66,24 +66,10 @@ export function CustomerPortalShell({
             Main Menu
           </p>
 
-                    <nav className="space-y-1">
+          <nav className="space-y-1">
             {menuItems.map((item) => {
               const Icon = item.icon;
-              const active = item.path !== "" && location.pathname === item.path;
-
-              if (!item.path) {
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#4B5563] hover:bg-gray-100 hover:text-[#111827]"
-                  >
-                    <Icon className="h-4.5 w-4.5 shrink-0" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              }
-
+              const active = location.pathname === item.path;
               return (
                 <Link
                   key={item.path}
@@ -102,7 +88,7 @@ export function CustomerPortalShell({
           </nav>
         </div>
 
-        {/* Bottom settings + clickable profile card */}
+        {/* profile button*/}
         <div className="space-y-2 border-t border-[#F3F4F6] p-3">
           <Link
             to="/profile"
@@ -145,7 +131,7 @@ export function CustomerPortalShell({
         </div>
       </aside>
 
-      {/* Main area: unified top bar + page content */}
+      {/* Main area*/}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-7 py-4">
           <div className="min-w-0">
@@ -155,7 +141,7 @@ export function CustomerPortalShell({
             )}
           </div>
 
-          {/* Mandatory Notification + Complaint icons + 3 Customer quick actions */}
+          {/* topbar icons  */}
           <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
@@ -165,13 +151,13 @@ export function CustomerPortalShell({
               <Bell className="h-4.5 w-4.5" />
             </button>
 
-            <button
-              type="button"
+            <Link
+              to="/complaints"
               title="Complaints"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100"
             >
               <AlertCircle className="h-4.5 w-4.5" />
-            </button>
+            </Link>
 
             <Link
               to="/live-tracking"

@@ -1,4 +1,4 @@
-// Booking step 3: parcel weight, dimensions, contents category, and photo upload.
+// parcel specification
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BackIconButton } from "@busbox/ui";
@@ -40,7 +40,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
           <img src={specsImg} alt="" className="h-10 w-10 object-contain" />
         </div>
 
-        {/* Weight + kg/lb toggle */}
+        {/* Weight toggle */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
           <div className="space-y-1.5 sm:col-span-5">
             <label className="block text-xs font-semibold text-[#111827]">
@@ -132,7 +132,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
           />
         </div>
 
-        {/* Parcel photo upload area */}
+        {/* Parcel photo */}
         <div className="space-y-1.5">
           <span className="block text-xs font-semibold text-[#111827]">Parcel photo</span>
           <label className="flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] text-xs font-semibold text-[#DC2626] hover:border-[#DC2626] hover:bg-[#FEF2F2]">
@@ -154,7 +154,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
         )}
       </div>
 
-      {/* Footer actions */}
+      {/* Footer*/}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-2">
           <BackIconButton onClick={onBack} ariaLabel="Back to route" />

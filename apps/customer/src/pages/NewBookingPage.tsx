@@ -1,4 +1,4 @@
-// 4-step Create Parcel Booking page connecting Sender/Receiver, Route, Specs, and Payment.
+// new booking 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";

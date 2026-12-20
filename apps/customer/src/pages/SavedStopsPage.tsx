@@ -1,0 +1,253 @@
+// Saved stops 
+import { useState } from "react";
+import { ChevronRight, Info, MapPin, Plus, Search, Warehouse } from "lucide-react";
+import { CustomerPortalShell } from "../components/CustomerPortalShell";
+
+type Props = {
+  onCustomerCareClick?: () => void;
+};
+
+type SavedLocation = {
+  id: string;
+  name: string;
+  subtitle: string;
+  type: "Hub" | "Stop";
+  note: string;
+  details: string;
+};
+
+const initialLocations: SavedLocation[] = [
+  {
+    id: "1",
+    name: "Colombo Hub",
+    subtitle: "Colombo",
+    type: "Hub",
+    note: "Parcel drop-off and collection",
+    details: "Bastian Mawatha, Pettah · Open daily 6:00 AM – 10:00 PM",
+  },
+  {
+    id: "2",
+    name: "Matara Southern Hub",
+    subtitle: "Matara",
+    type: "Hub",
+    note: "Parcel drop-off and collection",
+    details: "Matara Central Bus Stand · Open daily 6:30 AM – 9:30 PM",
+  },
+  {
+    id: "3",
+    name: "Kadawatha",
+    subtitle: "Roadside stop",
+    type: "Stop",
+    note: "Roadside handoff",
+    details: "Kadawatha Highway Interchange Bus Stop · Route 01 / 17",
+  },
+  {
+    id: "4",
+    name: "Kurunegala",
+    subtitle: "Roadside stop",
+    type: "Stop",
+    note: "Roadside handoff",
+    details: "Kurunegala Town Main Bus Halt · Colombo – Jaffna Corridor",
+  },
+];
+
+export function SavedStopsPage({ onCustomerCareClick }: Props) {
+  const [locations, setLocations] = useState<SavedLocation[]>(initialLocations);
+  const [filter, setFilter] = useState<"ALL" | "Stop" | "Hub">("ALL");
+  const [search, setSearch] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<"Hub" | "Stop">("Stop");
+
+  const stopCount = locations.filter((l) => l.type === "Stop").length;
+  const hubCount = locations.filter((l) => l.type === "Hub").length;
+
+  const visibleLocations = locations.filter((loc) => {
+    const matchesType = filter === "ALL" || loc.type === filter;
+    const matchesSearch =
+      loc.name.toLowerCase().includes(search.trim().toLowerCase()) ||
+      loc.subtitle.toLowerCase().includes(search.trim().toLowerCase());
+    return matchesType && matchesSearch;
+  });
+
+  function handleAddLocation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newName.trim()) return;
+
+    const created: SavedLocation = {
+      id: String(Date.now()),
+      name: newName.trim(),
+      subtitle: newType === "Hub" ? "Regional Hub" : "Roadside stop",
+      type: newType,
+      note: newType === "Hub" ? "Parcel drop-off and collection" : "Roadside handoff",
+      details: "Saved custom BusBox customer location.",
+    };
+
+    setLocations([created, ...locations]);
+    setNewName("");
+    setAdding(false);
+  }
+
+  return (
+    <CustomerPortalShell
+      title="Saved Stops & Hubs"
+      showCustomerBadge
+      onCustomerCareClick={onCustomerCareClick}
+    >
+      <div className="space-y-5">
+        {/*  Add location button */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#111827]">Saved Stops &amp; Hubs</h2>
+            <p className="mt-1 text-sm text-[#6B7280]">
+              Keep your usual parcel drop-off and collection locations in one place.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAdding(!adding)}
+            className="flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#DC2626] px-4 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add location</span>
+          </button>
+        </div>
+
+        {/*  add-location form when  */}
+        {adding && (
+          <form
+            onSubmit={handleAddLocation}
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#FECACA] bg-white p-4"
+          >
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Location name (e.g. Dehiwala Junction)"
+              className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#E5E7EB] px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
+            />
+            <select
+              value={newType}
+              onChange={(e) => setNewType(e.target.value as "Hub" | "Stop")}
+              className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none"
+            >
+              <option value="Stop">Roadside Stop</option>
+              <option value="Hub">Regional Hub</option>
+            </select>
+            <button
+              type="submit"
+              className="h-10 cursor-pointer rounded-xl bg-[#DC2626] px-4 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+            >
+              Save
+            </button>
+          </form>
+        )}
+
+        {/* Saved locations card */}
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-[#111827]">Saved locations</h3>
+              <p className="text-xs text-[#6B7280]">{locations.length} saved locations</p>
+            </div>
+
+            <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 focus-within:border-[#DC2626]">
+              <Search className="h-4 w-4 text-[#9CA3AF]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search saved locations"
+                className="w-48 bg-transparent text-xs text-[#111827] placeholder-[#9CA3AF] outline-none"
+              />
+            </div>
+          </div>
+
+          
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[
+              { id: "ALL", label: `All locations (${locations.length})` },
+              { id: "Stop", label: `Stops (${stopCount})` },
+              { id: "Hub", label: `Hubs (${hubCount})` },
+            ].map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id as "ALL" | "Stop" | "Hub")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? "bg-[#DC2626] font-semibold text-white"
+                      : "border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] hover:bg-gray-100"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* saved location cards */}
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {visibleLocations.map((loc) => {
+              const isOpen = openId === loc.id;
+              return (
+                <div
+                  key={loc.id}
+                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition hover:border-[#FECACA]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
+                        {loc.type === "Hub" ? (
+                          <Warehouse className="h-4.5 w-4.5" />
+                        ) : (
+                          <MapPin className="h-4.5 w-4.5" />
+                        )}
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[#111827]">{loc.name}</p>
+                        <p className="text-xs text-[#6B7280]">{loc.subtitle}</p>
+                      </div>
+                    </div>
+
+                    <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B7280]">
+                      {loc.type}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs">
+                    <span className="text-[#6B7280]">{loc.note}</span>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(isOpen ? null : loc.id)}
+                      className="flex cursor-pointer items-center gap-1 font-semibold text-[#DC2626] hover:underline"
+                    >
+                      <span>{isOpen ? "Hide details" : "View details"}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {isOpen && (
+                    <p className="mt-3 rounded-lg bg-[#F9FAFB] px-3 py-2 text-xs text-[#4B5563]">
+                      {loc.details}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom info banner */}
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#111827]">
+          <Info className="h-4 w-4 shrink-0 text-[#DC2626]" />
+          <span>Choose a hub for counter service or a stop for a roadside handoff.</span>
+        </div>
+      </div>
+    </CustomerPortalShell>
+  );
+}

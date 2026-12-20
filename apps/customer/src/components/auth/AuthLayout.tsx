@@ -1,4 +1,4 @@
-// Shared split-screen layout for the customer login and forgot password pages.
+// Shared split-screen-login
 import type { ReactNode } from "react";
 import { CustomerCareButton } from "@busbox/ui";
 import logoBadge from "../../assets/auth/busbox-logo-badge.png";
@@ -25,7 +25,7 @@ export function AuthLayout({
 }: Props) {
   return (
     <div className="flex min-h-screen w-full bg-[#F9FAFB]">
-      {/* Left red brand panel */}
+      {/* red panel */}
       <aside className="hidden w-[568px] shrink-0 flex-col justify-between bg-[#DC2626] px-14 py-12 text-white lg:flex">
         <div className="flex items-center gap-3.5">
           <div className="h-12 w-12 overflow-hidden rounded-xl border border-[#FFABB5]">
@@ -56,7 +56,7 @@ export function AuthLayout({
         <p className="text-center text-xs text-white/75">© 2026 BusBox Sri Lanka</p>
       </aside>
 
-      {/* Right form card */}
+      {/*form card */}
       <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-[488px] rounded-2xl border border-[#E5E7EB] bg-white p-10 shadow-sm">
           {children}

@@ -1,4 +1,4 @@
-// Booking confirmation page with printable box label, shipment roadmap, and first-mile bus info.
+// Booking confirmation page 
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bus, CheckCircle2, MapPin, QrCode } from "lucide-react";
@@ -30,9 +30,9 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
           <span>Parcel Booking Created Successfully!</span>
         </div>
 
-        {/* Main 2-column grid */}
+      
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
-          {/* Left card: Box label + Shipment roadmap */}
+        
           <div className="space-y-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-[#111827]">
@@ -41,7 +41,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
               <img src={boxLabelImg} alt="" className="h-9 w-9 object-contain" />
             </div>
 
-            {/* Dashed red box label */}
+        
             <div className="rounded-2xl border-2 border-dashed border-[#DC2626] bg-[#FEF2F2] px-6 py-8 text-center">
               <p className="text-[11px] font-bold tracking-wider text-[#DC2626] uppercase">
                 BusBox Booking Number
@@ -67,7 +67,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-[#111827]">Shipment roadmap</h3>
 
-              {/* Road line with 3 milestone icons */}
+              {/* Road map*/}
               <div className="relative mx-auto flex max-w-md items-center justify-between py-2">
                 <div className="absolute right-6 left-6 h-3 rounded-full bg-[#111827]">
                   <div className="mt-[5px] border-t-2 border-dashed border-white/70" />
@@ -84,7 +84,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
                 </span>
               </div>
 
-              {/* 3 roadmap step cards */}
+              {/* 3 roadmap cards */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
                   <p className="text-[10px] font-bold text-[#DC2626]">01 / FIRST-MILE PICKUP</p>
@@ -102,7 +102,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Right card: Next first-mile bus + summary + action buttons */}
+          
           <div className="space-y-5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <div>
               <h3 className="text-sm font-bold text-[#111827]">Next First-Mile Bus (Bus A)</h3>

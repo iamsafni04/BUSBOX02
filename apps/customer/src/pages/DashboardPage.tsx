@@ -1,4 +1,4 @@
-// Customer home dashboard with 4 KPI cards, active shipments table, and live bus spotlight.
+// Customer Dashboard
 import { Link } from "react-router-dom";
 import { LiveBusMarker } from "@busbox/ui";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
@@ -19,7 +19,6 @@ const kpiCards = [
   { label: "Delivered This Month", value: "142", img: historyKpiImg },
 ];
 
-// badge colors matching the Figma status pills
 function getStatusStyle(label: string) {
   if (label === "In Transit") return "bg-[#FEF2F2] text-[#DC2626]";
   if (label === "At Hub" || label === "QR Labeled") return "bg-amber-50 text-amber-700";
@@ -33,7 +32,7 @@ export function DashboardPage({ onCustomerCareClick }: Props) {
       subtitle="Apex Auto Parts • B2B"
       onCustomerCareClick={onCustomerCareClick}
     >
-      {/* Top 4 KPI cards */}
+    
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => (
           <div
@@ -49,9 +48,9 @@ export function DashboardPage({ onCustomerCareClick }: Props) {
         ))}
       </div>
 
-      {/* Main 2-column content: Recent Shipments + Live Bus Spotlight */}
+  
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-        {/* Left: My Active & Recent Shipments table */}
+      
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
           <div className="flex items-center justify-between">
             <div>
@@ -117,18 +116,18 @@ export function DashboardPage({ onCustomerCareClick }: Props) {
           </div>
         </div>
 
-        {/* Right: Live Bus Spotlight card */}
+      
         <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <div>
             <h2 className="text-base font-bold text-[#111827]">Live Bus Spotlight</h2>
             <p className="text-xs text-[#6B7280]">Your closest arriving parcel</p>
 
-            {/* Shared 3D top-down bus from @busbox/ui */}
+    
             <div className="my-4 flex justify-center">
               <LiveBusMarker direction="East" size={44} />
             </div>
 
-            {/* Active bus telemetry box */}
+  
             <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-[#111827]">BB-2026-8412</span>
@@ -148,7 +147,7 @@ export function DashboardPage({ onCustomerCareClick }: Props) {
                 <div className="h-1.5 w-3/4 rounded-full bg-[#DC2626]" />
               </div>
 
-              {/* Receiver Delivery OTP box */}
+              {/* Delivery OTP  */}
               <div className="mt-3 flex items-center justify-between rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2">
                 <span className="text-xs font-medium text-[#111827]">
                   Receiver Delivery OTP
@@ -157,7 +156,7 @@ export function DashboardPage({ onCustomerCareClick }: Props) {
               </div>
             </div>
 
-            {/* Route hop statuses */}
+      
             <div className="mt-4 space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-[#111827]">Colombo Central Hub</span>
