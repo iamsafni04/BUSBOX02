@@ -1,30 +1,26 @@
-// Screen 01.2 — Corporate Business Login: phone or business email sign-in for B2B customers.
-import { useState, type FormEvent } from "react";
+// Corporate business login page supporting phone number or business email.
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { AuthCardFooter } from "../../components/auth/AuthCardFooter";
-import illustrationBusinessLg from "../../assets/auth/illustration-business-account-lg.svg";
-import iconCheck from "../../assets/auth/icon-check.svg";
-import iconArrowLeftRed from "../../assets/auth/icon-arrow-left-red.svg";
+import businessImg from "../../assets/auth/illustration-business-account-lg.svg";
+import checkIcon from "../../assets/auth/icon-check.svg";
+import arrowLeftIcon from "../../assets/auth/icon-arrow-left-red.svg";
 
-interface CorporateLoginPageProps {
+type Props = {
   onCustomerCareClick?: () => void;
-}
+};
 
-/**
- * Corporate B2B login screen matching Figma "01.2 — Corporate Business Login".
- */
-export function CorporateLoginPage({ onCustomerCareClick }: CorporateLoginPageProps) {
+export function CorporateLoginPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
-
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
       setError("Please enter your phone number or business email and password.");
       return;
@@ -38,122 +34,91 @@ export function CorporateLoginPage({ onCustomerCareClick }: CorporateLoginPagePr
       heroTitle="Send & Track B2B Parcels Across Sri Lanka"
       onCustomerCareClick={onCustomerCareClick}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-        {/* Header with logo, title, subtitle, and top-right 3D business illustration */}
-        <div className="relative flex flex-col gap-3">
+      <form onSubmit={handleLogin} className="space-y-5">
+        <div className="relative space-y-2.5">
           <PortalLogo />
-          <h2 className="text-[30px] leading-tight font-bold text-[#111827]">
+          <h2 className="text-3xl font-bold text-[#111827]">
             Corporate business login
           </h2>
-          <p className="text-[14px] leading-[22px] text-[#6B7280]">
+          <p className="text-sm text-[#6B7280]">
             Sign in with your phone number or business email.
           </p>
           <img
-            src={illustrationBusinessLg}
+            src={businessImg}
             alt=""
-            aria-hidden="true"
-            className="absolute top-0 right-0 h-[47px] w-[56px] object-contain"
+            className="absolute top-0 right-0 h-12 w-14 object-contain"
           />
         </div>
 
-        {/* Form fields */}
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="corporate-identifier"
-              className="text-[13px] leading-[18px] font-semibold text-[#111827]"
-            >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="corp-id" className="block text-xs font-semibold text-[#111827]">
               Phone number or email
             </label>
             <input
-              id="corporate-identifier"
+              id="corp-id"
               type="text"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="Enter phone number or business email"
-              className="h-[44px] w-full rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#6B7280] outline-none transition-colors focus:border-[#DC2626] focus:ring-2 focus:ring-[#FEE2E2]"
+              className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="corporate-password"
-              className="text-[13px] leading-[18px] font-semibold text-[#111827]"
-            >
+          <div className="space-y-1.5">
+            <label htmlFor="corp-password" className="block text-xs font-semibold text-[#111827]">
               Password
             </label>
             <input
-              id="corporate-password"
+              id="corp-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="h-[44px] w-full rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#6B7280] outline-none transition-colors focus:border-[#DC2626] focus:ring-2 focus:ring-[#FEE2E2]"
+              className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]"
             />
           </div>
         </div>
 
-        {error ? (
+        {error && (
           <p className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626]">
             {error}
           </p>
-        ) : null}
+        )}
 
-        {/* Remember me + Forgot password row */}
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => setRememberMe((prev) => !prev)}
-            className="flex cursor-pointer items-center gap-2 select-none"
+            onClick={() => setRememberMe(!rememberMe)}
+            className="flex cursor-pointer items-center gap-2"
           >
             <span
-              className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors ${
-                rememberMe
-                  ? "border-[#DC2626] bg-[#DC2626]"
-                  : "border-[#D1D5DB] bg-white"
+              className={`flex h-4.5 w-4.5 items-center justify-center rounded border ${
+                rememberMe ? "border-[#DC2626] bg-[#DC2626]" : "border-[#D1D5DB] bg-white"
               }`}
             >
-              {rememberMe ? (
-                <img
-                  src={iconCheck}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-[11px] w-[11px]"
-                />
-              ) : null}
+              {rememberMe && <img src={checkIcon} alt="" className="h-2.5 w-2.5" />}
             </span>
-            <span className="text-[13px] font-medium text-[#111827]">
-              Remember me
-            </span>
+            <span className="text-xs font-medium text-[#111827]">Remember me</span>
           </button>
 
-          <Link
-            to="/forgot-password"
-            className="text-[13px] font-semibold text-[#DC2626] hover:text-[#B91C1C] hover:underline"
-          >
+          <Link to="/forgot-password" className="text-xs font-semibold text-[#DC2626] hover:underline">
             Forgot password?
           </Link>
         </div>
 
-        {/* Action buttons: Back to account choice + Sign in */}
         <div className="flex items-center gap-3">
           <Link
             to="/login"
-            aria-label="Change account type"
             title="Change account type"
-            className="flex h-[52px] w-[48px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-[#FECACA] bg-[#FEF2F2] transition-colors hover:border-[#DC2626]"
+            className="flex h-13 w-12 shrink-0 items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:border-[#DC2626]"
           >
-            <img
-              src={iconArrowLeftRed}
-              alt=""
-              aria-hidden="true"
-              className="h-5 w-5"
-            />
+            <img src={arrowLeftIcon} alt="Back" className="h-5 w-5" />
           </Link>
 
           <button
             type="submit"
-            className="flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[10px] bg-[#DC2626] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+            className="h-13 flex-1 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C]"
           >
             Sign in
           </button>
