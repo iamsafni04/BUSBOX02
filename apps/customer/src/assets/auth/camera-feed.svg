@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="536" height="286" viewBox="0 0 536 286" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustrative camera feed" clip-path="url(#clip0_0_16)">
+<path id="Vector" d="M536 0H0V286H536V0Z" fill="url(#paint0_linear_0_16)"/>
+<path id="Vector_2" d="M268 243C325.438 243 372 196.438 372 139C372 81.5624 325.438 35 268 35C210.562 35 164 81.5624 164 139C164 196.438 210.562 243 268 243Z" fill="#29374C"/>
+<path id="Vector_3" d="M142 286C154 229 195 198 268 198C341 198 382 229 394 286H142Z" fill="#65748B"/>
+<path id="Vector_4" d="M244 186H292V209C292 226 281 237 268 237C255 237 244 226 244 209V186Z" fill="#7D8DA4"/>
+<path id="Vector_5" d="M221 132C221 93 239 70 268 70C297 70 315 93 315 132V147C315 176 295 202 268 202C241 202 221 176 221 147V132Z" fill="#94A3B8"/>
+<path id="Vector_6" d="M220 142C206 101 226 60 268 60C307 60 324 90 317 129C304 126 285 112 277 98C267 114 243 123 221 127L220 142Z" fill="#526179"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_16" x1="0" y1="0" x2="237.57" y2="445.237" gradientUnits="userSpaceOnUse">
+<stop stop-color="#202D44"/>
+<stop offset="1" stop-color="#111827"/>
+</linearGradient>
+<clipPath id="clip0_0_16">
+<rect width="536" height="286" fill="white"/>
+</clipPath>
+</defs>
+</svg>
