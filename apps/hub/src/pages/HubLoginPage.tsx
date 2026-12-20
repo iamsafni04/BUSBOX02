@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Bus, Headphones, MapPin, Package, ShieldCheck } from "lucide-react";
+import { Bus, Headphones, MapPin, ShieldCheck } from "lucide-react";
+import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
 
 interface HubLoginPageProps {
   onLoginSuccess?: () => void;
@@ -24,9 +25,7 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
       <div className="hidden w-[40%] flex-col justify-between bg-[#DC2626] p-10 text-white lg:flex">
         {/* Top Brand */}
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 bg-white/10">
-            <Package className="h-5 w-5 text-white" />
-          </div>
+          <img src={busboxLogo} alt="BusBox" className="h-10 w-10 rounded-xl object-contain" />
           <span className="text-xl font-extrabold tracking-tight">BusBox</span>
         </div>
 
@@ -65,9 +64,7 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
         {/* Login Card */}
         <div className="w-full max-w-[440px] rounded-2xl border border-[#E5E7EB] bg-white p-8 shadow-lg shadow-black/5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#DC2626] text-white">
-              <Package className="h-4 w-4" />
-            </div>
+            <img src={busboxLogo} alt="BusBox" className="h-8 w-8 rounded-lg object-contain" />
             <span className="text-base font-extrabold text-[#111827]">BusBox</span>
           </div>
 

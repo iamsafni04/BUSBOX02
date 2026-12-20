@@ -33,7 +33,15 @@ function badgeStyle(status: string) {
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 
-export function SentParcelsPage({ mode = "conductor" }: { mode?: "receiver" | "conductor" }) {
+export function SentParcelsPage({
+  mode = "conductor",
+  onVerifyOtp,
+  onViewDetails,
+}: {
+  mode?: "receiver" | "conductor";
+  onVerifyOtp?: (parcelId: string) => void;
+  onViewDetails?: (parcelId: string) => void;
+}) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
   const [query, setQuery] = useState("");
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
@@ -160,9 +168,13 @@ export function SentParcelsPage({ mode = "conductor" }: { mode?: "receiver" | "c
                       <button
                         type="button"
                         onClick={() => {
-                          setOtpParcel(row);
-                          setOtpVerified(false);
-                          setOtpInput("");
+                          if (onVerifyOtp) {
+                            onVerifyOtp(row.id);
+                          } else {
+                            setOtpParcel(row);
+                            setOtpVerified(false);
+                            setOtpInput("");
+                          }
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
                       >
@@ -172,6 +184,7 @@ export function SentParcelsPage({ mode = "conductor" }: { mode?: "receiver" | "c
                     ) : (
                       <button
                         type="button"
+                        onClick={() => onViewDetails && onViewDetails(row.id)}
                         className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
                       >
                         View Details
