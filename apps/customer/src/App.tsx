@@ -1,6 +1,6 @@
 // Root router for the BusBox Customer & Live Tracking Portal.
 import { useState } from "react";
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Phone, X } from "lucide-react";
 import { CustomerLoginPage } from "./pages/auth/CustomerLoginPage";
 import { IndividualLoginPage } from "./pages/auth/IndividualLoginPage";
@@ -15,24 +15,6 @@ import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { NewBookingPage } from "./pages/NewBookingPage";
 import { BookingConfirmationPage } from "./pages/BookingConfirmationPage";
 import { LiveTrackingPage } from "./pages/LiveTrackingPage";
-
-// Temporary placeholder for upcoming screens
-function ComingSoonPage({ title }: { title: string }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F9FAFB] p-6 text-center">
-      <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-[#111827]">{title}</h1>
-        <p className="mt-2 text-sm text-[#6B7280]">Coming in the next milestone.</p>
-        <Link
-          to="/dashboard"
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-[#DC2626] px-5 text-sm font-semibold text-white hover:bg-[#B91C1C]"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
-    </div>
-  );
-}
 
 export function App() {
   const [careOpen, setCareOpen] = useState(false);
@@ -53,16 +35,11 @@ export function App() {
 
         {/* Logged-in Customer Portal */}
         <Route path="/dashboard" element={<DashboardPage onCustomerCareClick={openCare} />} />
-        <Route path="/my-parcels" element={<MyParcelsPage onCustomerCareClick={openCare} />} />
-        <Route path="/profile" element={<CustomerProfilePage onCustomerCareClick={openCare} />} />
-
-        {/* Upcoming booking & tracking screens */}
         <Route path="/new-booking" element={<NewBookingPage onCustomerCareClick={openCare} />} />
-                <Route path="/booking-confirmation" element={<BookingConfirmationPage onCustomerCareClick={openCare} />} />
+        <Route path="/booking-confirmation" element={<BookingConfirmationPage onCustomerCareClick={openCare} />} />
+        <Route path="/my-parcels" element={<MyParcelsPage onCustomerCareClick={openCare} />} />
         <Route path="/live-tracking" element={<LiveTrackingPage onCustomerCareClick={openCare} />} />
-        <Route path="/saved-stops" element={<ComingSoonPage title="Saved Stops & Hubs" />} />
-        <Route path="/history" element={<ComingSoonPage title="Shipment History" />} />
-        <Route path="/complaints" element={<ComingSoonPage title="Customer Complaints" />} />
+        <Route path="/profile" element={<CustomerProfilePage onCustomerCareClick={openCare} />} />
       </Routes>
 
       {/* Customer Care support popup */}
@@ -87,7 +64,7 @@ export function App() {
             </p>
             <div className="flex items-center gap-2 font-semibold text-[#DC2626]">
               <Phone className="h-4 w-4" />
-              <span>+94 11 234 5678 (Colombo Support)</span>
+              <span>+94 123456789</span>
             </div>
           </div>
         </div>

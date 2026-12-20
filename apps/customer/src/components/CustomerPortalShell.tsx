@@ -32,9 +32,9 @@ const menuItems = [
   { path: "/new-booking", label: "New Booking", icon: PlusCircle },
   { path: "/my-parcels", label: "My Parcels", icon: Package },
   { path: "/live-tracking", label: "Live Tracking", icon: MapPin },
-  { path: "/saved-stops", label: "Saved Stops & Hubs", icon: Bookmark },
-  { path: "/history", label: "History", icon: History },
-  { path: "/complaints", label: "Complaints", icon: MessageSquareWarning },
+  { path: "", label: "Saved Stops & Hubs", icon: Bookmark },
+  { path: "", label: "History", icon: History },
+  { path: "", label: "Complaints", icon: MessageSquareWarning },
 ];
 
 export function CustomerPortalShell({
@@ -66,10 +66,24 @@ export function CustomerPortalShell({
             Main Menu
           </p>
 
-          <nav className="space-y-1">
+                    <nav className="space-y-1">
             {menuItems.map((item) => {
               const Icon = item.icon;
-              const active = location.pathname === item.path;
+              const active = item.path !== "" && location.pathname === item.path;
+
+              if (!item.path) {
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#4B5563] hover:bg-gray-100 hover:text-[#111827]"
+                  >
+                    <Icon className="h-4.5 w-4.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              }
+
               return (
                 <Link
                   key={item.path}
@@ -151,13 +165,13 @@ export function CustomerPortalShell({
               <Bell className="h-4.5 w-4.5" />
             </button>
 
-            <Link
-              to="/complaints"
+            <button
+              type="button"
               title="Complaints"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100"
             >
               <AlertCircle className="h-4.5 w-4.5" />
-            </Link>
+            </button>
 
             <Link
               to="/live-tracking"
