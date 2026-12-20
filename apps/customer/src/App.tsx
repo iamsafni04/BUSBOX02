@@ -13,6 +13,8 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { MyParcelsPage } from "./pages/MyParcelsPage";
 import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { NewBookingPage } from "./pages/NewBookingPage";
+import { BookingConfirmationPage } from "./pages/BookingConfirmationPage";
+import { LiveTrackingPage } from "./pages/LiveTrackingPage";
 
 // Temporary placeholder for upcoming screens
 function ComingSoonPage({ title }: { title: string }) {
@@ -56,8 +58,8 @@ export function App() {
 
         {/* Upcoming booking & tracking screens */}
         <Route path="/new-booking" element={<NewBookingPage onCustomerCareClick={openCare} />} />
-        <Route path="/booking-confirmation" element={<ComingSoonPage title="05 · Booking Confirmation & Box Label" />} />
-        <Route path="/live-tracking" element={<ComingSoonPage title="Live Bus Tracking" />} />
+                <Route path="/booking-confirmation" element={<BookingConfirmationPage onCustomerCareClick={openCare} />} />
+        <Route path="/live-tracking" element={<LiveTrackingPage onCustomerCareClick={openCare} />} />
         <Route path="/saved-stops" element={<ComingSoonPage title="Saved Stops & Hubs" />} />
         <Route path="/history" element={<ComingSoonPage title="Shipment History" />} />
         <Route path="/complaints" element={<ComingSoonPage title="Customer Complaints" />} />
