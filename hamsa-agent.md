@@ -6,6 +6,11 @@
 
 ## Current Implemented Features
 - Clean Conductor Portal starter shell wired to `@busbox/ui` (Light Red & White theme, sidebar, unified top bar, floating Customer Care button).
+- Credential-free sign-in for the local Conductor demo.
+- Dashboard assignment and stop schedule for the Colombo → Batticaloa demo trip.
+- Receive by Customer with reference lookup, simulated QR capture, confirmation, receive history, and dashboard parcel counts.
+- Receive by Hub with batch scan validation and confirmed transfers into bus custody.
+- Onboard Parcels and Parcel Value share the same demo inventory and capacity figures as the dashboard.
 
 ## Target Figma Screens (`04 — Conductor Portal`)
 1. Conductor Sign In, Forgot Password & Reset Password
@@ -23,3 +28,6 @@
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Conductor Portal frontend implementation.
+- `#002` — Added the dashboard and assigned trip stop schedule. Implemented customer pickup from booking lookup or simulated QR scan through `PICKED_UP_ROADSIDE`, with duplicate protection and updated onboard counts. Verified the flow on localhost:3004.
+- `#003` — Added Receive by Hub. The demo rejects invalid and duplicate scans and moves parcels to `IN_TRANSIT` after batch confirmation. Verified the dashboard count and persistence on localhost:3004.
+- `#004` — Added Onboard Parcels and Parcel Value. Confirmed customer and hub receipts update the inventory, remaining capacity, and declared value across both pages and the dashboard. Verified the totals and mobile navigation on localhost:3004.
