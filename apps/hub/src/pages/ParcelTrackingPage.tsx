@@ -1,4 +1,5 @@
-import { Check, Minus, Plus } from "lucide-react";
+import { useState } from "react";
+import { Check, Minus, Plus, Search } from "lucide-react";
 
 const EVENTS = [
   {
@@ -32,8 +33,28 @@ const EVENTS = [
 ];
 
 export function ParcelTrackingPage() {
+  const [parcelId, setParcelId] = useState("BBX-90418");
+
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+      {/* Parcel Identifier Field */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">TRACKING PARCEL</p>
+          <h2 className="text-lg font-extrabold text-[#111827]">{parcelId || "BBX-90418"}</h2>
+        </div>
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+          <input
+            type="text"
+            value={parcelId}
+            onChange={(e) => setParcelId(e.target.value)}
+            placeholder="Enter Parcel ID (e.g. BBX-90418)"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] py-2 pl-9 pr-3 text-sm text-[#111827] focus:border-[#DC2626] focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
       {/* Parcel journey */}
       <h2 className="text-base font-bold text-[#111827]">Parcel journey</h2>
 
