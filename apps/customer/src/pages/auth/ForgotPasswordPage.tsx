@@ -5,6 +5,7 @@ import { BackIconButton, PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import lockImg from "../../assets/auth/illustration-secure-access.svg";
 
+
 type Props = {
   onCustomerCareClick?: () => void;
 };
