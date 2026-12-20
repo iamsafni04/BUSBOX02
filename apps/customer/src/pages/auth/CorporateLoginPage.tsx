@@ -1,4 +1,4 @@
-// Corporate business login page supporting phone number or business email.
+// business login page
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";

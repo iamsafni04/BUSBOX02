@@ -1,4 +1,4 @@
-// Screen 02.1 — Account Type: lets new users pick Individual or Corporate sign-up.
+//  Account Type
 import { Link, useNavigate } from "react-router-dom";
 import { BackIconButton } from "@busbox/ui";
 import {
@@ -14,7 +14,6 @@ interface SignUpAccountTypePageProps {
 }
 
 /**
- * Step 1 of Customer Sign-Up matching Figma "02.1 — Account type".
  */
 export function SignUpAccountTypePage({
   onCustomerCareClick,
@@ -43,9 +42,9 @@ export function SignUpAccountTypePage({
           </p>
         </div>
 
-        {/* Account type cards */}
+        {/* Account type  */}
         <div className="flex flex-col gap-3.5">
-          {/* Individual option (highlighted soft red tint like Figma) */}
+          
           <Link
             to="/signup/individual"
             className="group flex w-full items-center gap-3.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 transition-all hover:border-[#DC2626] hover:shadow-xs"
@@ -92,7 +91,7 @@ export function SignUpAccountTypePage({
           </Link>
         </div>
 
-        {/* Unified @busbox/ui Back arrow back to Customer Login */}
+        {/* Back arrow */}
         <div className="pt-2">
           <BackIconButton
             onClick={() => navigate("/login")}

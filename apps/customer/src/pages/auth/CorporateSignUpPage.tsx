@@ -1,4 +1,4 @@
-// Corporate business signup flow (steps 2 to 5)
+// business signup
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CORPORATE_SIGNUP_STEPS, SignUpLayout } from "../../components/auth/SignUpLayout";
@@ -40,7 +40,7 @@ export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
         acceptedTerms: false,
     });
 
-    // sidebar title for each corporate step
+    // sidebar
     let guideTitle = "Tell us about your business.";
     if (step === 3) guideTitle = "Verify your business.";
     else if (step === 4) guideTitle = "Protect your account.";
