@@ -30,7 +30,9 @@ import { CustomerLoginPage } from "./pages/auth/CustomerLoginPage";
 import { IndividualLoginPage } from "./pages/auth/IndividualLoginPage";
 import { CorporateLoginPage } from "./pages/auth/CorporateLoginPage";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
-
+import { SignUpAccountTypePage } from "./pages/auth/SignUpAccountTypePage";
+import { IndividualSignUpPage } from "./pages/auth/IndividualSignUpPage";
+import { CorporateSignUpPage } from "./pages/auth/CorporateSignUpPage";
 /**
  * Starter Customer Dashboard shell shown after signing in (we will upgrade this in Section 04).
  */
@@ -143,7 +145,18 @@ export function App() {
           path="/dashboard"
           element={<CustomerDashboardPlaceholder onCustomerCareClick={() => setCareOpen(true)} />}
         />
-        <Route path="/signup" element={<ComingSoonPage title="02 · Customer Sign-Up" />} />
+               <Route
+          path="/signup"
+          element={<SignUpAccountTypePage onCustomerCareClick={() => setCareOpen(true)} />}
+        />
+        <Route
+          path="/signup/individual"
+          element={<IndividualSignUpPage onCustomerCareClick={() => setCareOpen(true)} />}
+        />
+        <Route
+          path="/signup/corporate"
+          element={<CorporateSignUpPage onCustomerCareClick={() => setCareOpen(true)} />}
+        />
         <Route path="/live-tracking" element={<ComingSoonPage title="Live Parcel Tracking" />} />
       </Routes>
 
