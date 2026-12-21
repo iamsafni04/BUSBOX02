@@ -1,4 +1,4 @@
-// Individual customer login page using Sri Lankan phone number and password.
+// Individual login
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";

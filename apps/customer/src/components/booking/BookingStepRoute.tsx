@@ -1,4 +1,4 @@
-// Booking step 2: choose service type (hub/roadside or door-to-door) plus origin & destination handoff.
+//  choose service type
 import { BackIconButton } from "@busbox/ui";
 import hubImg from "../../assets/portal/illustration-hub.svg";
 import doorstepImg from "../../assets/booking/illustration-doorstep.svg";
@@ -17,7 +17,7 @@ type Props = {
   onNext: () => void;
 };
 
-// Reusable selectable radio tile matching the Figma route cards
+
 function RadioTile({
   selected,
   label,
@@ -82,7 +82,7 @@ export function BookingStepRoute({ route, onChange, onBack, onNext }: Props) {
         </div>
       </div>
 
-      {/* Origin and Destination handoff options */}
+      {/* Origin and Destination  */}
       <div className="grid grid-cols-1 gap-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 md:grid-cols-2">
         <div className="space-y-3">
           <div>

@@ -1,4 +1,4 @@
-// Individual customer signup flow (steps 2 to 5)
+// Individual signup 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { INDIVIDUAL_SIGNUP_STEPS, SignUpLayout } from "../../components/auth/SignUpLayout";
@@ -15,7 +15,7 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
   const [step, setStep] = useState(2);
 
-  // keep form data here so going back doesn't clear fields
+  
   const [personal, setPersonal] = useState<PersonalDetailsData>({
     firstName: "",
     lastName: "",
@@ -40,7 +40,7 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
     acceptedTerms: false,
   });
 
-  // sidebar text for each step
+  // sidebar 
   let guideTitle = "Start with your details.";
   let guideSubtitle: string | undefined = "Contact & pickup address";
 

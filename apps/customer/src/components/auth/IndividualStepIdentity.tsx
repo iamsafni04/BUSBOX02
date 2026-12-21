@@ -1,4 +1,4 @@
-// Step 02.3 — Identity Verification form (NIC number, NIC front/back photos, and selfie).
+// Identity Verification
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationVerifiedIdentity from "../../assets/auth/illustration-verified-identity.svg";
@@ -20,9 +20,7 @@ interface IndividualStepIdentityProps {
   onNext: () => void;
 }
 
-/**
- * Renders Figma "02.3 — Identity verification" with NIC input and interactive upload tiles.
- */
+
 export function IndividualStepIdentity({
   data,
   onChange,
@@ -31,7 +29,7 @@ export function IndividualStepIdentity({
 }: IndividualStepIdentityProps) {
   const [error, setError] = useState("");
 
-  // Save the selected file's name into wizard state so the user sees immediate confirmation.
+  
   function handleFilePick(
     field: "nicFrontName" | "nicBackName" | "selfieName",
     event: ChangeEvent<HTMLInputElement>
@@ -54,7 +52,7 @@ export function IndividualStepIdentity({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* Step header + top-right verified identity 3D illustration */}
+      {/* verified identity*/}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           03 . IDENTITY VERIFICATION
@@ -90,7 +88,7 @@ export function IndividualStepIdentity({
           />
         </div>
 
-        {/* NIC Front & Back upload boxes */}
+        {/* NIC  */}
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-semibold text-[#111827]">
             National Identity Card photos

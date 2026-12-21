@@ -1,4 +1,4 @@
-// Corporate signup step 2: business contact details and office address.
+// Corporate signup
 import { useState } from "react";
 import { BackIconButton } from "@busbox/ui";
 import businessImg from "../../assets/auth/illustration-business-account-lg.svg";
@@ -39,7 +39,7 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
 
   return (
     <form onSubmit={handleNext} className="space-y-5">
-      {/* Header + 3D building icon */}
+      {/* Header */}
       <div className="relative space-y-1.5 pr-20">
         <p className="text-[11px] font-bold tracking-wide text-[#B91C1C]">
           02 . CORPORATE DETAILS
@@ -54,7 +54,7 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
         />
       </div>
 
-      {/* 2-column business details form */}
+      {/* details form */}
       <div className="space-y-3.5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">

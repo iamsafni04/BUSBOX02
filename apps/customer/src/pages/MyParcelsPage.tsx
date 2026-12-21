@@ -1,4 +1,4 @@
-// My Parcels & Shipments ledger with KPI summary cards and status filter tabs.
+// My Parcels
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Filter } from "lucide-react";
@@ -38,7 +38,7 @@ function getStatusBadge(label: string) {
 export function MyParcelsPage({ onCustomerCareClick }: Props) {
   const [selectedTab, setSelectedTab] = useState("ALL");
 
-  // filter table rows when a status tab is clicked
+  //
   const filteredShipments =
     selectedTab === "ALL"
       ? CUSTOMER_SHIPMENTS
@@ -50,7 +50,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
       showCustomerBadge
       onCustomerCareClick={onCustomerCareClick}
     >
-      {/* Top 4 KPI cards */}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => (
           <div
@@ -66,7 +66,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
         ))}
       </div>
 
-      {/* My Shipment Ledger */}
+      {/* My Shipment*/}
       <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[#111827]">My Shipment Ledger</h2>
@@ -80,7 +80,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
           </button>
         </div>
 
-        {/* Status filter pills */}
+        
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {filterTabs.map((tab) => {

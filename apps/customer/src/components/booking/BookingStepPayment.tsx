@@ -1,4 +1,4 @@
-// Booking payment screen with card form, booking summary, success state, and failure retry state.
+// Booking payment
 import { useState } from "react";
 import { CreditCard } from "lucide-react";
 import { BackIconButton } from "@busbox/ui";
@@ -33,7 +33,7 @@ export function BookingStepPayment({
       return;
     }
     setError("");
-    // demo trigger: card starting with 0000 shows the failed payment screen
+    // demo
     if (cardNumber.replace(/\s/g, "").startsWith("0000")) {
       setStatus("failed");
     } else {
@@ -47,7 +47,7 @@ export function BookingStepPayment({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        {/* Left main card: switches between Form, Success, and Unsuccessful */}
+        {/* Form, Success, and Unsuccessful */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           {status === "form" && (
             <form id="booking-payment-form" onSubmit={handlePay} className="space-y-5">
@@ -56,7 +56,7 @@ export function BookingStepPayment({
                 <img src={paymentImg} alt="" className="h-9 w-11 object-contain" />
               </div>
 
-              {/* Selected Card option */}
+            
               <div className="flex items-center justify-between rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5">
                 <div>
                   <div className="flex items-center gap-2 text-sm font-bold text-[#DC2626]">
@@ -72,7 +72,7 @@ export function BookingStepPayment({
                 </span>
               </div>
 
-              {/* Card details inputs */}
+              {/* Card detail*/}
               <div className="space-y-4 border-t border-[#F3F4F6] pt-4">
                 <h3 className="text-sm font-bold text-[#111827]">Card details</h3>
 
@@ -215,7 +215,7 @@ export function BookingStepPayment({
           )}
         </div>
 
-        {/* Right card: Booking summary (shown on Form, Success & Failed) */}
+        {/*  Booking summary*/}
         <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <h3 className="text-base font-bold text-[#111827]">Booking summary</h3>
 
@@ -251,7 +251,7 @@ export function BookingStepPayment({
         </div>
       </div>
 
-      {/* Bottom Back + Pay bar (only shown during card form step) */}
+      {/* Pay bar */}
       {status === "form" && (
         <div className="flex items-center justify-between pt-1">
           <BackIconButton onClick={onBack} ariaLabel="Back to parcel specifications" />

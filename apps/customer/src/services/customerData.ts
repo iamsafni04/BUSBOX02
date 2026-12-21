@@ -88,12 +88,12 @@ export const CUSTOMER_SHIPMENTS: CustomerShipment[] = [
 
 // Customer profile & loyalty points shown on 07 — Customer Profile
 export const CUSTOMER_PROFILE = {
-  initials: "ZM",
-  name: "Zuha Mariyam",
+  initials: "CM",
+  name: "Customer Name",
   role: "B2B Customer",
   company: "Apex Auto Parts (Pvt) Ltd",
   nearestHub: "Colombo Central",
-  email: "zuha@apexautoparts.lk",
+  email: "customer@apexautoparts.lk",
   phone: "+94 77 654 3210",
   address: "Not provided",
   availablePoints: 1240,

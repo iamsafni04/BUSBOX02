@@ -15,6 +15,9 @@ import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { NewBookingPage } from "./pages/NewBookingPage";
 import { BookingConfirmationPage } from "./pages/BookingConfirmationPage";
 import { LiveTrackingPage } from "./pages/LiveTrackingPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { SavedStopsPage } from "./pages/SavedStopsPage";
+import { ComplaintsPage } from "./pages/ComplaintsPage";
 
 export function App() {
   const [careOpen, setCareOpen] = useState(false);
@@ -39,6 +42,9 @@ export function App() {
         <Route path="/booking-confirmation" element={<BookingConfirmationPage onCustomerCareClick={openCare} />} />
         <Route path="/my-parcels" element={<MyParcelsPage onCustomerCareClick={openCare} />} />
         <Route path="/live-tracking" element={<LiveTrackingPage onCustomerCareClick={openCare} />} />
+        <Route path="/saved-stops" element={<SavedStopsPage onCustomerCareClick={openCare} />} />
+        <Route path="/history" element={<HistoryPage onCustomerCareClick={openCare} />} />
+        <Route path="/complaints" element={<ComplaintsPage onCustomerCareClick={openCare} />} />
         <Route path="/profile" element={<CustomerProfilePage onCustomerCareClick={openCare} />} />
       </Routes>
 

@@ -1,10 +1,9 @@
-// Step 02.4 / 02.C4 — Reusable Password & Terms step for both Individual and Corporate Sign-Up.
+// Password 
 import { useState, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationSecureAccess from "../../assets/auth/illustration-secure-access.svg";
 import iconCheck from "../../assets/auth/icon-check.svg";
 
-/** Form fields collected during Step 4 (Password & terms). */
 export interface PasswordTermsData {
   password: string;
   confirmPassword: string;
@@ -22,7 +21,6 @@ interface SignUpStepPasswordTermsProps {
 }
 
 /**
- * Renders Figma "02.4 — Password & terms" with password matching and Terms acceptance checks.
  */
 export function SignUpStepPasswordTerms({
   data,
@@ -55,7 +53,7 @@ export function SignUpStepPasswordTerms({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* Header + top-right 3D padlock illustration */}
+      {/* Header */}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           04 . PASSWORD &amp; TERMS
@@ -71,7 +69,7 @@ export function SignUpStepPasswordTerms({
         />
       </div>
 
-      {/* Password fields */}
+      {/* Password field*/}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-password" className="text-[13px] font-semibold text-[#111827]">
@@ -101,7 +99,7 @@ export function SignUpStepPasswordTerms({
           />
         </div>
 
-        {/* Terms & Conditions checkbox matching Figma red-bordered box */}
+        {/* Terms & Conditions checkbox */}
         <button
           type="button"
           onClick={() => onChange("acceptedTerms", !data.acceptedTerms)}

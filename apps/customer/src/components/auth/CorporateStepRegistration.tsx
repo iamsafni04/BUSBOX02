@@ -1,4 +1,4 @@
-// Corporate signup step 3: business registration number, BR document photos, and selfie.
+// Corporate signup
 import { useState } from "react";
 import { BackIconButton } from "@busbox/ui";
 import verifiedRegImg from "../../assets/auth/illustration-verified-registration.svg";
@@ -72,7 +72,7 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
           />
         </div>
 
-        {/* Front & back BR document uploads */}
+        {/*  document uploads */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#111827]">
             Business registration document photos

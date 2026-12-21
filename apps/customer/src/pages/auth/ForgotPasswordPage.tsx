@@ -1,4 +1,4 @@
-// Password reset request screen for customer accounts.
+// Password reset 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BackIconButton, PortalLogo } from "@busbox/ui";

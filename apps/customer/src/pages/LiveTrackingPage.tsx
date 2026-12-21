@@ -1,4 +1,4 @@
-// Live bus tracking page with Booking ID lookup, directional 3D bus marker, and Receiver OTP.
+// Live bus tracking 
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { LiveBusMarker } from "@busbox/ui";
@@ -12,13 +12,13 @@ type Props = {
 export function LiveTrackingPage({ onCustomerCareClick }: Props) {
   const [query, setQuery] = useState("BB-2026-8412");
 
-  // find matching shipment or fall back to the active Moratuwa -> Jaffna parcel
+  // Moratuwa -> Jaffna parcel
   const activeParcel =
     CUSTOMER_SHIPMENTS.find(
       (p) => p.bookingId.toLowerCase() === query.trim().toLowerCase()
     ) || CUSTOMER_SHIPMENTS[0];
 
-  const activeBus = DEMO_LIVE_BUSES[2]; // NP-GA-2104 (Batticaloa -> Jaffna)
+  const activeBus = DEMO_LIVE_BUSES[2];
 
   return (
     <CustomerPortalShell
@@ -27,7 +27,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
       <div className="space-y-5">
-        {/* Booking ID search bar */}
+        {/* search bar */}
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4">
           <div className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 focus-within:border-[#DC2626] focus-within:bg-white">
             <Search className="h-4 w-4 text-[#6B7280]" />
@@ -44,9 +44,9 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
           </span>
         </div>
 
-        {/* Map canvas + telemetry side panel */}
+      
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          {/* Interactive Sri Lanka inter-route live corridor canvas */}
+        
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
             <div className="flex items-center justify-between">
               <div>
@@ -62,7 +62,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
               </span>
             </div>
 
-            {/* Clean corridor map with directional 3D LiveBusMarker from @busbox/ui */}
+          
             <div className="relative mt-5 flex h-80 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-6">
               <div className="flex items-center justify-between text-xs font-bold text-[#6B7280]">
                 <span>Jaffna North Hub</span>
@@ -71,7 +71,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
                 </span>
               </div>
 
-              {/* Active 3D bus rotated along travel bearing */}
+              
               <div className="my-auto flex flex-col items-center gap-3">
                 <LiveBusMarker
                   headingDeg={activeBus.headingDeg}
@@ -92,7 +92,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Right: Receiver OTP & Bus details */}
+          {/* Bus details */}
           <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <h3 className="text-base font-bold text-[#111827]">Handover &amp; OTP</h3>
 

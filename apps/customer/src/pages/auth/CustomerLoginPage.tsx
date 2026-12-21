@@ -1,4 +1,4 @@
-// Account type chooser screen before individual or corporate customer login.
+// Account type
 import { Link } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
@@ -26,7 +26,7 @@ export function CustomerLoginPage({ onCustomerCareClick }: Props) {
         </div>
 
         <div className="space-y-3">
-          {/* Individual login option */}
+          {/* Individual login  */}
           <Link
             to="/login/individual"
             className="group flex items-center gap-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 transition hover:border-[#DC2626]"
@@ -45,7 +45,7 @@ export function CustomerLoginPage({ onCustomerCareClick }: Props) {
             />
           </Link>
 
-          {/* Corporate login option */}
+          {/* Corporate login  */}
           <Link
             to="/login/corporate"
             className="group flex items-center gap-3.5 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3.5 transition hover:border-[#FECACA] hover:bg-[#FEF2F2]"

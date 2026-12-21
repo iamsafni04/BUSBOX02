@@ -1,4 +1,4 @@
-// Customer profile page displaying company info, contact details, and loyalty points ledger.
+// Customer profile page
 import { Minus, Plus, Star, TrendingUp } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
 import { CUSTOMER_PROFILE, POINTS_ACTIVITY } from "../services/customerData";
@@ -15,9 +15,9 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* Left column: Account + Contact info */}
+      
         <div className="space-y-5">
-          {/* Customer summary card */}
+        
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <div className="flex items-center gap-3.5 border-b border-[#F3F4F6] pb-5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-base font-bold text-white">
@@ -47,7 +47,7 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Contact details card */}
+      
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <h3 className="text-base font-bold text-[#111827]">Contact information</h3>
 
@@ -74,14 +74,14 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
           </div>
         </div>
 
-        {/* Right column: Points overview + Points activity */}
+    
         <div className="space-y-5 lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-[#111827]">Points overview</h2>
             <img src={pointsImg} alt="" className="h-9 w-11 object-contain" />
           </div>
 
-          {/* 3 Points KPI cards */}
+      
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5">
               <div className="flex items-center justify-between">
@@ -122,7 +122,7 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Points activity table */}
+          {/* Points table */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <h3 className="text-base font-bold text-[#111827]">Points activity</h3>
 

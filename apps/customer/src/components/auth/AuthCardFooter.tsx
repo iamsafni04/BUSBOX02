@@ -1,11 +1,11 @@
-// Bottom quick-track banner and sign-up link shared across customer login screens.
+// bottom part of login pages
 import { Link } from "react-router-dom";
 import mapPinIcon from "../../assets/auth/icon-map-pin.svg";
 
 export function AuthCardFooter() {
   return (
     <div className="space-y-5">
-      {/* Quick track shortcut for parcel receivers */}
+      {/* shortcut for parcel receivers */}
       <div className="flex items-center justify-between rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] px-3.5 py-3">
         <div className="flex items-center gap-2">
           <img src={mapPinIcon} alt="" className="h-4 w-4 shrink-0" />

@@ -1,9 +1,9 @@
-// Step 02.2 — Personal Details form for Individual Customer Sign-Up.
+//  Personal Details
 import { useState, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationAccount from "../../assets/auth/illustration-account.svg";
 
-/** Form fields collected during Step 2 (Personal details). */
+
 export interface PersonalDetailsData {
   firstName: string;
   lastName: string;
@@ -16,19 +16,14 @@ export interface PersonalDetailsData {
 }
 
 interface IndividualStepPersonalDetailsProps {
-  /** Current saved values so going Back preserves what the user typed. */
+  
   data: PersonalDetailsData;
-  /** Updates a single field in parent wizard state. */
-  onChange: (field: keyof PersonalDetailsData, value: string) => void;
-  /** Moves back to Step 1 (Account type). */
+  onChange: (field: keyof PersonalDetailsData, value: string) => void
   onBack: () => void;
-  /** Advances to Step 3 (Identity verification) after validation. */
   onNext: () => void;
 }
 
-/**
- * Renders Figma "02.2 — Personal details" inside the 600px signup card.
- */
+
 export function IndividualStepPersonalDetails({
   data,
   onChange,
@@ -37,7 +32,7 @@ export function IndividualStepPersonalDetails({
 }: IndividualStepPersonalDetailsProps) {
   const [error, setError] = useState("");
 
-  // Require the key contact fields before moving to Step 3.
+  // Requiredfields .
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data.firstName.trim() || !data.lastName.trim() || !data.phone.trim()) {
@@ -53,7 +48,7 @@ export function IndividualStepPersonalDetails({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* Step header + top-right 3D account card illustration */}
+      {/* top part */}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           02 . PERSONAL DETAILS
@@ -72,9 +67,9 @@ export function IndividualStepPersonalDetails({
         />
       </div>
 
-      {/* Form inputs matching Figma grid */}
+      
       <div className="flex flex-col gap-3.5">
-        {/* Row 1: First name + Last name */}
+      
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="first-name" className="text-[13px] font-semibold text-[#111827]">
@@ -105,7 +100,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-        {/* Row 2: Sri Lankan +94 Phone number */}
+      
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-phone" className="text-[13px] font-semibold text-[#111827]">
             Phone number
@@ -124,7 +119,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-        {/* Row 3: Street address */}
+    
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-address" className="text-[13px] font-semibold text-[#111827]">
             Address
@@ -139,7 +134,7 @@ export function IndividualStepPersonalDetails({
           />
         </div>
 
-        {/* Row 4: Town + Postal code */}
+        
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-town" className="text-[13px] font-semibold text-[#111827]">
@@ -170,7 +165,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-        {/* Row 5: District + Province */}
+    
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-district" className="text-[13px] font-semibold text-[#111827]">
@@ -208,7 +203,7 @@ export function IndividualStepPersonalDetails({
         </p>
       ) : null}
 
-      {/* Navigation row: unified Back arrow + full-width Next button */}
+      {/* back Next button */}
       <div className="flex items-center gap-3 pt-1">
         <BackIconButton onClick={onBack} ariaLabel="Back to Account type" />
         <button

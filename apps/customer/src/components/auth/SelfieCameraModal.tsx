@@ -1,4 +1,4 @@
-// Reusable selfie verification camera modal matching Figma Capture & Review screens.
+//  selfie camera modal
 import { useState } from "react";
 import cameraImg from "../../assets/auth/illustration-camera.svg";
 import reviewedImg from "../../assets/auth/illustration-reviewed-photo.svg";
@@ -19,7 +19,7 @@ export function SelfieCameraModal({ open, onCancel, onConfirm }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-[602px] space-y-5 rounded-2xl border border-[#E5E7EB] bg-white p-8 shadow-xl">
-        {/* Heading + top-right 3D camera illustration */}
+      
         <div className="relative space-y-1 pr-20">
           <p className="text-[11px] font-bold tracking-wide text-[#B91C1C]">
             IDENTITY VERIFICATION
@@ -39,7 +39,7 @@ export function SelfieCameraModal({ open, onCancel, onConfirm }: Props) {
           />
         </div>
 
-        {/* Camera frame preview */}
+        {/* Camera preview */}
         <div className="relative h-72 w-full overflow-hidden rounded-xl bg-[#182235]">
           <img src={cameraFeedImg} alt="Selfie preview" className="h-full w-full object-cover" />
 
@@ -62,7 +62,7 @@ export function SelfieCameraModal({ open, onCancel, onConfirm }: Props) {
           </span>
         </div>
 
-        {/* Modal actions */}
+        {/* actions */}
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
