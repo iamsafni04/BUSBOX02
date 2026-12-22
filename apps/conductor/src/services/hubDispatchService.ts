@@ -1,5 +1,4 @@
 // Transfers parcels already on the assigned bus into the demo receiving hub's custody.
-import type { ParcelStatus } from "@busbox/database";
 import type { OnboardParcel } from "./onboardParcelService";
 
 export const RECEIVING_HUB = "Batticaloa Transfer Hub";
@@ -15,7 +14,7 @@ interface HubDispatchParcel {
   description: string;
   dropLocation: string;
   deliveryMethod: "Hub transfer";
-  status: Extract<ParcelStatus, "IN_TRANSIT" | "AT_TRANSFER_HUB">;
+  status: "IN_TRANSIT" | "AT_TRANSFER_HUB";
   receivedAt?: string;
 }
 

@@ -1,7 +1,7 @@
 // Supplies one demo hub batch and records its confirmed transfer into bus custody.
-import type { ParcelRecord } from "@busbox/database";
 
-interface HubParcel extends Pick<ParcelRecord, "status"> {
+interface HubParcel {
+  status: "AT_ORIGIN_HUB" | "IN_TRANSIT";
   reference: string;
   description: string;
   dropLocation: string;

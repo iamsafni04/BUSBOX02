@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@busbox/database": "*",
     "@busbox/ui": "*",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",

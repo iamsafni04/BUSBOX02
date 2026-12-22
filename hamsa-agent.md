@@ -24,7 +24,7 @@
 9. Breakdown Reporting, Complaints, Notifications, Settings & Account
 
 ## Shared Requests for Lead (Ahamed)
-- Review the Conductor Supabase draft under `apps/conductor/supabase` before integrating it into the shared schema. Confirm parcel ID and booking/QR reference mappings, trip assignment ownership, and the receiving-hub confirmation boundary.
+- None yet.
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Conductor Portal frontend implementation.
@@ -32,4 +32,3 @@
 - `#003` — Added Receive by Hub. The demo rejects invalid and duplicate scans and moves parcels to `IN_TRANSIT` after batch confirmation. Verified the dashboard count and persistence on localhost:3004.
 - `#004` — Added Onboard Parcels and Parcel Value. Confirmed customer and hub receipts update the inventory, remaining capacity, and declared value across both pages and the dashboard. Verified the totals and mobile navigation on localhost:3004.
 - `#005` — Added email and password fields to the local sign-in preview. Verified validation, dashboard navigation, sign-out, recovery access, and development-only access on localhost:3004 and in the local production preview.
-- `#006` — Added the local Supabase trip foundation with conductor profiles, buses, routes, stop schedules, assignments, two seeded trips, and read-access checks.
