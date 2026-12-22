@@ -1,0 +1,23 @@
+project_id = "busbox-conductor"
+
+[api]
+enabled = true
+port = 55321
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+port = 55323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3004"
+additional_redirect_urls = ["http://localhost:3004/reset-password"]
+enable_signup = false
