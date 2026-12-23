@@ -8,7 +8,6 @@ interface AssignedParcelRoutePageProps {
 export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: AssignedParcelRoutePageProps) {
   return (
     <div className="space-y-5">
-      {/* Back Arrow */}
       <button
         type="button"
         onClick={onBack}
@@ -17,7 +16,6 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
         <ArrowLeft className="h-5 w-5" />
       </button>
 
-      {/* Top Parcel Summary Card */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
           <div>
@@ -46,13 +44,10 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
         </div>
       </div>
 
-      {/* Route Journey + Route Map */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* Left 2/3: Route journey */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <h3 className="text-base font-bold text-[#111827]">Route journey</h3>
 
-          {/* Horizontal Stepper */}
           <div className="relative mt-5 flex items-start justify-between px-4">
             <div className="absolute left-[14%] right-[14%] top-4 flex items-center">
               <div className="h-0.5 w-1/2 bg-[#059669]" />
@@ -84,7 +79,6 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
             </div>
           </div>
 
-          {/* Leg 01 */}
           <div className="mt-6 rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -118,7 +112,6 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
             <p className="mt-2 text-xs text-[#6B7280]">Conductor handover confirmed 15 Dec, 10:00 SLST.</p>
           </div>
 
-          {/* Transfer Banner */}
           <div className="mt-3 flex items-center justify-between rounded-xl bg-[#FEF2F2] px-4 py-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-[#111827]">
               <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
@@ -129,7 +122,6 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
             </span>
           </div>
 
-          {/* Leg 02 */}
           <div className="mt-3 rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -162,7 +154,6 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
           </div>
         </div>
 
-        {/* Right 1/3: Route map */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <h3 className="text-base font-bold text-[#111827]">Route map</h3>
           <p className="mt-0.5 text-xs text-[#6B7280]">Schematic · not to scale · not live GPS</p>

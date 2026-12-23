@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Package } from "lucide-react";
+import { hubApi } from "../services/hubApi";
 
 const RECENT_ACTIVITY = [
   { id: "BBX-10482", route: "From Kandy", activity: "Received", time: "10:24 AM", badgeClass: "bg-[#ECFDF5] text-[#059669]" },
@@ -12,10 +13,15 @@ export function DashboardPage() {
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
 
-  const handleFind = (e: React.FormEvent) => {
+  const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = parcelId.trim() || "BBX-90421";
-    setFoundParcel(`Parcel ${target} — Ready for dispatch at CMB-01`);
+    const result = await hubApi.findParcelById(target);
+    if (result) {
+      setFoundParcel(`${result.id} — ${result.parcelStatus} (${result.origin} → ${result.destination})`);
+    } else {
+      setFoundParcel(`No parcel found with ID "${target}".`);
+    }
   };
 
   return (

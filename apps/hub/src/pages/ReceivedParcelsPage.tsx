@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, Bus, Search } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface ReceivedParcel {
   id: string;
@@ -44,14 +45,17 @@ export function ReceivedParcelsPage({
 }) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<ReceivedParcel | null>(null);
+  const [rows, setRows] = useState<ParcelRecord[]>([]);
 
-  const rows =
-    mode === "customer"
-      ? CUSTOMER_PARCELS
-      : subTab === "hub"
-      ? CONDUCTOR_HUB_LIST
-      : CONDUCTOR_TRANSIT_LIST;
+  useEffect(() => {
+    let active = true;
+    hubApi.getReceivedParcels(mode, subTab).then((data) => {
+      if (active) setRows(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [mode, subTab]);
 
   const filtered = rows.filter(
     (r) =>
@@ -158,20 +162,20 @@ export function ReceivedParcelsPage({
                   <td className="px-4 py-3.5 text-[#374151]">{row.destination}</td>
                   <td className="px-4 py-3.5 text-[#374151]">{row.bus}</td>
                   <td className="px-4 py-3.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.handover)}`}>
-                      {row.handover}
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.handoverStatus)}`}>
+                      {row.handoverStatus}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.receivedAt}</td>
+                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.timestamp}</td>
                   <td className="px-4 py-3.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.status)}`}>
-                      {row.status}
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.parcelStatus)}`}>
+                      {row.parcelStatus}
                     </span>
                   </td>
                   <td className="px-6 py-3.5 text-right">
                     <button
                       type="button"
-                      onClick={() => (onViewDetails ? onViewDetails(row.id) : setSelected(row))}
+                      onClick={() => onViewDetails && onViewDetails(row.id)}
                       className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
                     >
                       View Details
@@ -187,32 +191,6 @@ export function ReceivedParcelsPage({
           {filtered.length} {filtered.length === 1 ? "parcel" : "parcels"}
         </div>
       </div>
-
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#111827]">Parcel Details · {selected.id}</h3>
-            <p className="mt-1 text-xs text-[#6B7280]">
-              {selected.origin} → {selected.destination} · Bus {selected.bus}
-            </p>
-            <div className="mt-4 space-y-2 rounded-xl bg-[#F9FAFB] p-4 text-sm">
-              <p><span className="font-semibold text-[#6B7280]">Sender:</span> {selected.sender}</p>
-              <p><span className="font-semibold text-[#6B7280]">Receiver:</span> {selected.receiver}</p>
-              <p><span className="font-semibold text-[#6B7280]">Handover:</span> {selected.handover}</p>
-              <p><span className="font-semibold text-[#6B7280]">Status:</span> {selected.status}</p>
-            </div>
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#374151]"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

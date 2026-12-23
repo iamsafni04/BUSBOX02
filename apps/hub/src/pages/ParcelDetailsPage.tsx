@@ -113,7 +113,7 @@ export function ParcelDetailsPage({
           </div>
         </div>
 
-        {/* Right 1/3 */}
+        {/* Right */}
         <div className="space-y-5">
           {/* Submission / Handover & acceptance */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
