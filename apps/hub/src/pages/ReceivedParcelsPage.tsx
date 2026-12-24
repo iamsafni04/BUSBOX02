@@ -49,9 +49,14 @@ export function ReceivedParcelsPage({
 
   useEffect(() => {
     let active = true;
-    hubApi.getReceivedParcels(mode, subTab).then((data) => {
-      if (active) setRows(data);
-    });
+    hubApi
+      .getReceivedParcels(mode, subTab)
+      .then((data) => {
+        if (active) setRows(data);
+      })
+      .catch(() => {
+        if (active) setRows([]);
+      });
     return () => {
       active = false;
     };

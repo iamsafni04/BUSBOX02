@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, QrCode, Send, Settings, User } from "lucide-react";
-import { KpiCard, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
+import { PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -21,229 +22,243 @@ import { IncomingBusDetailsPage } from "./pages/IncomingBusDetailsPage";
 import { OutgoingBusDetailsPage } from "./pages/OutgoingBusDetailsPage";
 import { AssignedParcelRoutePage } from "./pages/AssignedParcelRoutePage";
 
-export function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [authView, setAuthView] = useState<"login" | "forgot">("login");
-  const [activePage, setActivePage] = useState<string>("dashboard");
-  const [detailSource, setDetailSource] = useState<"customer" | "conductor">("customer");
+const PAGE_META: Record<string, { title: string; subtitle: string }> = {
+  "/dashboard": { title: "Hub Operations Dashboard", subtitle: "Hub Portal / Dashboard" },
+  "/parcels/accept": { title: "Accept Parcel", subtitle: "Hub Portal / Incoming / Accept Parcel" },
+  "/parcels/received/customer": { title: "Customer Drop-offs", subtitle: "Hub Portal / Incoming Parcels / Customer Drop-offs" },
+  "/parcels/received/conductor": { title: "Conductor Handovers", subtitle: "Hub Portal / Incoming Parcels / Conductor Handovers" },
+  "/parcels/sent/receiver": { title: "Receiver Collection", subtitle: "Hub Portal / Outgoing Parcels / Receiver Collection" },
+  "/parcels/sent/conductor": { title: "Bus Dispatches", subtitle: "Hub Portal / Outgoing Parcels / Bus Dispatches" },
+  "/parcels/tracking": { title: "Track Parcel", subtitle: "Hub Portal / Track Parcel" },
+  "/parcels/details": { title: "Parcel Details", subtitle: "Hub Portal / Parcels / Parcel Details" },
+  "/parcels/collection": { title: "Receiver Collection — Ready", subtitle: "Hub Portal / Parcels / Receiver Collection" },
+  "/parcels/handover": { title: "Conductor Handover — Received", subtitle: "Hub Portal / Parcels / Conductor Handover" },
+  "/parcels/route": { title: "Assigned Parcel Route", subtitle: "Hub Portal / Parcels / Assigned Parcel Route" },
+  "/buses/incoming": { title: "Incoming Buses", subtitle: "Hub Portal / Bus Management / Incoming Buses" },
+  "/buses/incoming/details": { title: "Incoming Bus Details", subtitle: "Hub Portal / Bus Management / Incoming Details" },
+  "/buses/outgoing": { title: "Outgoing Buses", subtitle: "Hub Portal / Bus Management / Outgoing Buses" },
+  "/buses/outgoing/details": { title: "Outgoing Bus Details", subtitle: "Hub Portal / Bus Management / Outgoing Details" },
+  "/complaints": { title: "Support & Issues", subtitle: "Hub Portal / Support & Issues" },
+  "/complaints/report": { title: "Report a Complaint", subtitle: "Hub Portal / Support / Report a Complaint" },
+  "/notifications": { title: "Notifications", subtitle: "Hub Portal / Notifications" },
+  "/profile": { title: "Profile", subtitle: "Hub Portal / Profile" },
+  "/settings": { title: "Settings", subtitle: "Hub Portal / Settings" },
+};
+
+function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [openReceived, setOpenReceived] = useState(true);
   const [openSent, setOpenSent] = useState(true);
+  const [detailSource, setDetailSource] = useState<"customer" | "conductor">("customer");
+  const [selectedParcelId, setSelectedParcelId] = useState<string>("BBX-90421");
 
-  if (!isLoggedIn) {
-    if (authView === "forgot") {
-      return <ForgotPasswordPage onBackToLogin={() => setAuthView("login")} />;
-    }
-    return (
-      <HubLoginPage
-        onLoginSuccess={() => setIsLoggedIn(true)}
-        onForgotPassword={() => setAuthView("forgot")}
-      />
-    );
-  }
+  const path = location.pathname;
+  const meta = PAGE_META[path] ?? PAGE_META["/dashboard"];
 
   const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: activePage === "dashboard", onClick: () => setActivePage("dashboard") },
+    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: path === "/dashboard", onClick: () => navigate("/dashboard") },
     {
       id: "received",
-      label: openReceived ? "Received Parcels ▾" : "Received Parcels ▸",
+      label: openReceived ? "Incoming Parcels ▾" : "Incoming Parcels ▸",
       icon: <Package className="h-5 w-5" />,
-      active: activePage === "received-customer" || activePage === "received-conductor",
+      active: path.startsWith("/parcels/received"),
       onClick: () => setOpenReceived(!openReceived),
     },
     ...(openReceived
       ? [
-          { id: "received-customer", label: "   From Customer", icon: <span className="w-5" />, active: activePage === "received-customer", onClick: () => setActivePage("received-customer") },
-          { id: "received-conductor", label: "   From Conductor", icon: <span className="w-5" />, active: activePage === "received-conductor", onClick: () => setActivePage("received-conductor") },
+          { id: "received-customer", label: "   Customer Drop-offs", icon: <span className="w-5" />, active: path === "/parcels/received/customer", onClick: () => navigate("/parcels/received/customer") },
+          { id: "received-conductor", label: "   Conductor Handovers", icon: <span className="w-5" />, active: path === "/parcels/received/conductor", onClick: () => navigate("/parcels/received/conductor") },
         ]
       : []),
-    { id: "receive", label: "Receive New Parcel", icon: <QrCode className="h-5 w-5" />, active: activePage === "receive", onClick: () => setActivePage("receive") },
+    { id: "receive", label: "Accept Parcel", icon: <QrCode className="h-5 w-5" />, active: path === "/parcels/accept", onClick: () => navigate("/parcels/accept") },
     {
       id: "sent",
-      label: openSent ? "Sent Parcels ▾" : "Sent Parcels ▸",
+      label: openSent ? "Outgoing Parcels ▾" : "Outgoing Parcels ▸",
       icon: <Send className="h-5 w-5" />,
-      active: activePage === "sent-receiver" || activePage === "sent-conductor",
+      active: path.startsWith("/parcels/sent"),
       onClick: () => setOpenSent(!openSent),
     },
     ...(openSent
       ? [
-          { id: "sent-receiver", label: "   Dispatched to Receiver", icon: <span className="w-5" />, active: activePage === "sent-receiver", onClick: () => setActivePage("sent-receiver") },
-          { id: "sent-conductor", label: "   Handed Over to Conductor", icon: <span className="w-5" />, active: activePage === "sent-conductor", onClick: () => setActivePage("sent-conductor") },
+          { id: "sent-receiver", label: "   Receiver Collection", icon: <span className="w-5" />, active: path === "/parcels/sent/receiver", onClick: () => navigate("/parcels/sent/receiver") },
+          { id: "sent-conductor", label: "   Bus Dispatches", icon: <span className="w-5" />, active: path === "/parcels/sent/conductor", onClick: () => navigate("/parcels/sent/conductor") },
         ]
       : []),
-    { id: "incoming", label: "Incoming Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "incoming", onClick: () => setActivePage("incoming") },
-    { id: "outgoing", label: "Outgoing Buses", icon: <Bus className="h-5 w-5" />, active: activePage === "outgoing", onClick: () => setActivePage("outgoing") },
-    { id: "tracking", label: "Parcel Tracking", icon: <MapPin className="h-5 w-5" />, active: activePage === "tracking", onClick: () => setActivePage("tracking") },
-    { id: "complaints", label: "Complaints", icon: <MessageSquareWarning className="h-5 w-5" />, active: activePage === "complaints", onClick: () => setActivePage("complaints") },
-    { id: "notifications", label: "Notifications", icon: <Bell className="h-5 w-5" />, active: activePage === "notifications", onClick: () => setActivePage("notifications") },
-    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
+    { id: "incoming", label: "Incoming Buses", icon: <Bus className="h-5 w-5" />, active: path === "/buses/incoming", onClick: () => navigate("/buses/incoming") },
+    { id: "outgoing", label: "Outgoing Buses", icon: <Bus className="h-5 w-5" />, active: path === "/buses/outgoing", onClick: () => navigate("/buses/outgoing") },
+    { id: "tracking", label: "Track Parcel", icon: <MapPin className="h-5 w-5" />, active: path === "/parcels/tracking", onClick: () => navigate("/parcels/tracking") },
+    { id: "complaints", label: "Support & Issues", icon: <MessageSquareWarning className="h-5 w-5" />, active: path === "/complaints", onClick: () => navigate("/complaints") },
+    { id: "notifications", label: "Notifications", icon: <Bell className="h-5 w-5" />, active: path === "/notifications", onClick: () => navigate("/notifications") },
+    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: path === "/settings", onClick: () => navigate("/settings") },
   ];
 
   const quickActions: TopbarQuickAction[] = [
-    { id: "dispatch", label: "Dispatch", icon: <Bus className="h-3.5 w-3.5" />, onClick: () => setActivePage("outgoing") },
-    { id: "receive", label: "+ Receive", icon: <Package className="h-3.5 w-3.5" />, primary: true, onClick: () => setActivePage("receive") },
+    { id: "dispatch", label: "Dispatch", icon: <Bus className="h-3.5 w-3.5" />, onClick: () => navigate("/buses/outgoing") },
+    { id: "receive", label: "+ Receive", icon: <Package className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate("/parcels/accept") },
   ];
-
-  const pageTitle =
-    activePage === "receive"
-      ? "Receive New Parcel"
-      : activePage === "received-customer"
-      ? "Received from Customer"
-      : activePage === "received-conductor"
-      ? "Received from Conductor"
-      : activePage === "sent-receiver"
-      ? "Dispatched to Receiver"
-      : activePage === "sent-conductor"
-      ? "Handed Over to Conductor"
-      : activePage === "incoming"
-      ? "Incoming Buses"
-      : activePage === "outgoing"
-      ? "Outgoing Buses"
-      : activePage === "tracking"
-      ? "Parcel Tracking"
-      : activePage === "complaints"
-      ? "Complaints"
-      : activePage === "report-complaint"
-      ? "Report a Complaint"
-      : activePage === "notifications"
-      ? "Notifications"
-      : activePage === "profile"
-      ? "Profile"
-      : activePage === "settings"
-      ? "Settings"
-      : activePage === "parcel-details"
-      ? "Parcel Details"
-      : activePage === "receiver-collection"
-      ? "Receiver Collection — Ready"
-      : activePage === "conductor-handover"
-      ? "Conductor Handover — Received"
-      : activePage === "incoming-details"
-      ? "Incoming Bus Details"
-      : activePage === "outgoing-details"
-      ? "Outgoing Bus Details"
-      : activePage === "assigned-route"
-      ? "Assigned Parcel Route"
-      : "Hub Operations Dashboard";
-  const pageSubtitle =
-    activePage === "receive"
-      ? "Hub Portal / Parcels / Receive New Parcel"
-      : activePage === "received-customer"
-      ? "Hub Portal / Parcels / Received from Customer"
-      : activePage === "received-conductor"
-      ? "Hub Portal / Parcels / Received from Conductor"
-      : activePage === "sent-receiver"
-      ? "Hub Portal / Parcels / Dispatched to Receiver"
-      : activePage === "sent-conductor"
-      ? "Hub Portal / Parcels / Handed Over to Conductor"
-      : activePage === "incoming"
-      ? "Hub Portal / Bus Management / Incoming Buses"
-      : activePage === "outgoing"
-      ? "Hub Portal / Bus Management / Outgoing Buses"
-      : activePage === "tracking"
-      ? "Hub Portal / Parcels / Parcel Tracking"
-      : activePage === "complaints"
-      ? "Hub Portal / Support / Complaints"
-      : activePage === "report-complaint"
-      ? "Hub Portal / Support / Report a Complaint"
-      : activePage === "notifications"
-      ? "Hub Portal / Notifications"
-      : activePage === "profile"
-      ? "Hub Portal / Profile"
-      : activePage === "settings"
-      ? "Hub Portal / Settings"
-      : activePage === "parcel-details"
-      ? "Hub Portal / Parcels / Parcel Details"
-      : activePage === "receiver-collection"
-      ? "Hub Portal / Parcels / Receiver Collection"
-      : activePage === "conductor-handover"
-      ? "Hub Portal / Parcels / Conductor Handover"
-      : activePage === "incoming-details"
-      ? "Hub Portal / Bus Management / Incoming Details"
-      : activePage === "outgoing-details"
-      ? "Hub Portal / Bus Management / Outgoing Details"
-      : activePage === "assigned-route"
-      ? "Hub Portal / Parcels / Assigned Parcel Route"
-      : "Hub Portal / Dashboard";
 
   return (
     <PortalLayout
       portalName="Hub Portal"
-      pageTitle={pageTitle}
-      pageSubtitle={pageSubtitle}
+      pageTitle={meta.title}
+      pageSubtitle={meta.subtitle}
       navItems={navItems}
       quickActions={quickActions}
       userName="Amna"
-      userRole="Colombo Central Hub (CMB-01)"
+      userRole="Colombo Central Hub"
+      onNotificationsClick={() => navigate("/notifications")}
+      onComplaintsClick={() => navigate("/complaints")}
+      onCustomerCareClick={onOpenCare}
     >
-      {activePage === "receive" ? (
-        <ReceiveNewParcelPage />
-      ) : activePage === "received-customer" ? (
-        <ReceivedParcelsPage
-          mode="customer"
-          onViewDetails={() => {
-            setDetailSource("customer");
-            setActivePage("parcel-details");
-          }}
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route
+          path="/dashboard"
+          element={
+            <DashboardPage
+              onFindParcel={(id) => {
+                setSelectedParcelId(id);
+                setDetailSource("customer");
+                navigate("/parcels/details");
+              }}
+            />
+          }
         />
-      ) : activePage === "received-conductor" ? (
-        <ReceivedParcelsPage
-          mode="conductor"
-          onViewDetails={() => {
-            setDetailSource("conductor");
-            setActivePage("parcel-details");
-          }}
+        <Route path="/parcels/accept" element={<ReceiveNewParcelPage />} />
+        <Route
+          path="/parcels/received/customer"
+          element={
+            <ReceivedParcelsPage
+              mode="customer"
+              onViewDetails={(id) => {
+                setSelectedParcelId(id);
+                setDetailSource("customer");
+                navigate("/parcels/details");
+              }}
+            />
+          }
         />
-      ) : activePage === "sent-receiver" ? (
-        <SentParcelsPage
-          mode="receiver"
-          onVerifyOtp={() => setActivePage("receiver-collection")}
-          onViewDetails={() => {
-            setDetailSource("customer");
-            setActivePage("parcel-details");
-          }}
+        <Route
+          path="/parcels/received/conductor"
+          element={
+            <ReceivedParcelsPage
+              mode="conductor"
+              onViewDetails={(id) => {
+                setSelectedParcelId(id);
+                setDetailSource("conductor");
+                navigate("/parcels/details");
+              }}
+            />
+          }
         />
-      ) : activePage === "sent-conductor" ? (
-        <SentParcelsPage
-          mode="conductor"
-          onViewDetails={() => {
-            setDetailSource("conductor");
-            setActivePage("parcel-details");
-          }}
+        <Route
+          path="/parcels/sent/receiver"
+          element={
+            <SentParcelsPage
+              mode="receiver"
+              onVerifyOtp={() => navigate("/parcels/collection")}
+              onViewDetails={(id) => {
+                setSelectedParcelId(id);
+                setDetailSource("customer");
+                navigate("/parcels/details");
+              }}
+            />
+          }
         />
-      ) : activePage === "incoming" ? (
-        <BusesPage mode="incoming" />
-      ) : activePage === "outgoing" ? (
-        <BusesPage mode="outgoing" />
-      ) : activePage === "tracking" ? (
-        <ParcelTrackingPage />
-      ) : activePage === "complaints" ? (
-        <ComplaintsPage onReportComplaint={() => setActivePage("report-complaint")} />
-      ) : activePage === "report-complaint" ? (
-        <ReportComplaintPage onBack={() => setActivePage("complaints")} />
-      ) : activePage === "notifications" ? (
-        <NotificationsPage />
-      ) : activePage === "profile" ? (
-        <ProfilePage />
-      ) : activePage === "settings" ? (
-        <SettingsPage />
-      ) : activePage === "parcel-details" ? (
-        <ParcelDetailsPage
-          source={detailSource}
-          onBack={() => setActivePage(detailSource === "conductor" ? "received-conductor" : "received-customer")}
-          onViewRoute={() => setActivePage("assigned-route")}
+        <Route
+          path="/parcels/sent/conductor"
+          element={
+            <SentParcelsPage
+              mode="conductor"
+              onViewDetails={(id) => {
+                setSelectedParcelId(id);
+                setDetailSource("conductor");
+                navigate("/parcels/details");
+              }}
+            />
+          }
         />
-      ) : activePage === "receiver-collection" ? (
-        <ReceiverCollectionPage onBack={() => setActivePage("sent-receiver")} />
-      ) : activePage === "conductor-handover" ? (
-        <ConductorHandoverPage onBack={() => setActivePage("sent-conductor")} />
-      ) : activePage === "incoming-details" ? (
-        <IncomingBusDetailsPage onBack={() => setActivePage("incoming")} />
-      ) : activePage === "outgoing-details" ? (
-        <OutgoingBusDetailsPage onBack={() => setActivePage("outgoing")} />
-      ) : activePage === "assigned-route" ? (
-        <AssignedParcelRoutePage onBack={() => setActivePage("parcel-details")} />
-      ) : (
-        <DashboardPage />
-      )}
+        <Route path="/parcels/tracking" element={<ParcelTrackingPage />} />
+        <Route
+          path="/parcels/details"
+          element={
+            <ParcelDetailsPage
+              parcelId={selectedParcelId}
+              source={detailSource}
+              onBack={() => navigate(detailSource === "conductor" ? "/parcels/received/conductor" : "/parcels/received/customer")}
+              onViewRoute={() => navigate("/parcels/route")}
+            />
+          }
+        />
+        <Route path="/parcels/collection" element={<ReceiverCollectionPage onBack={() => navigate("/parcels/sent/receiver")} />} />
+        <Route path="/parcels/handover" element={<ConductorHandoverPage onBack={() => navigate("/parcels/sent/conductor")} />} />
+        <Route path="/parcels/route" element={<AssignedParcelRoutePage onBack={() => navigate("/parcels/details")} />} />
+        <Route path="/buses/incoming" element={<BusesPage mode="incoming" />} />
+        <Route path="/buses/incoming/details" element={<IncomingBusDetailsPage onBack={() => navigate("/buses/incoming")} />} />
+        <Route path="/buses/outgoing" element={<BusesPage mode="outgoing" />} />
+        <Route path="/buses/outgoing/details" element={<OutgoingBusDetailsPage onBack={() => navigate("/buses/outgoing")} />} />
+        <Route path="/complaints" element={<ComplaintsPage onReportComplaint={() => navigate("/complaints/report")} />} />
+        <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      
+      </Routes>
     </PortalLayout>
+  );
+}
+
+export function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [careOpen, setCareOpen] = useState(false);
+
+  return (
+    <BrowserRouter>
+      {!isLoggedIn ? (
+        <Routes>
+          <Route path="/forgot-password" element={<ForgotPasswordPage onBackToLogin={() => (window.location.href = "/login")} />} />
+          <Route
+            path="*"
+            element={
+              <HubLoginPage
+                onLoginSuccess={() => setIsLoggedIn(true)}
+                onForgotPassword={() => (window.location.href = "/forgot-password")}
+              />
+            }
+          />
+        </Routes>
+      ) : (
+        <HubPortalRoutes onOpenCare={() => setCareOpen(true)} />
+      )}
+
+      {careOpen && (
+        <div className="fixed right-6 bottom-20 z-50 w-80 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#111827]">BusBox Customer Care</h3>
+              <p className="text-xs text-emerald-600">Online · Avg reply under 2 mins</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCareOpen(false)}
+              className="cursor-pointer rounded-lg p-1 text-[#6B7280] hover:bg-gray-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-3 space-y-3 text-xs text-[#6B7280]">
+            <p className="rounded-xl bg-[#FEF2F2] p-3 text-[#111827]">
+              Hi! Need help signing in or tracking a parcel? Call our 24/7 hotline below.
+            </p>
+            <div className="flex items-center gap-2 font-semibold text-[#DC2626]">
+              <Phone className="h-4 w-4" />
+              <span>+94 123456789</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </BrowserRouter>
   );
 }

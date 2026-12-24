@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { CheckCircle2, Printer, QrCode, Search } from "lucide-react";
+import { CheckCircle2, Printer, QrCode, Search, X } from "lucide-react";
 
 export function ReceiveNewParcelPage() {
   const [bookingInput, setBookingInput] = useState("BB-2026-0501");
   const [showDetails, setShowDetails] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
 
   return (
@@ -31,6 +32,7 @@ export function ReceiveNewParcelPage() {
           </button>
           <button
             type="button"
+            onClick={() => setShowScanner(true)}
             className="inline-flex items-center gap-2 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] px-5 py-2.5 text-sm font-bold text-[#DC2626] transition hover:bg-[#FEE2E2]"
           >
             <QrCode className="h-4 w-4" />
@@ -115,6 +117,53 @@ export function ReceiveNewParcelPage() {
           </button>
         </div>
       </div>
+      )}
+
+      {/* QR Scanning Portal Modal */}
+      {showScanner && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <QrCode className="h-5 w-5 text-[#DC2626]" />
+                <h3 className="text-base font-bold text-[#111827]">Scan Booking QR</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowScanner(false)}
+                className="rounded-lg p-1 text-[#6B7280] hover:bg-[#F3F4F6]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DC2626]/40 bg-[#111827] py-12 text-white">
+              <QrCode className="h-16 w-16 text-white/80" />
+              <p className="mt-3 text-xs font-medium text-white/75">Align customer booking QR code inside frame</p>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowScanner(false)}
+                className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#F9FAFB]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingInput("BB-2026-0501");
+                  setShowScanner(false);
+                  setShowDetails(true);
+                }}
+                className="rounded-xl bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#B91C1C]"
+              >
+                Simulate Scan (BB-2026-0501)
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

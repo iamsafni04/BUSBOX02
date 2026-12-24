@@ -1,6 +1,8 @@
 // In-memory mock backend service for BusBox Hub Management.
 // Later, replace the body of each function with Supabase queries.
 
+import { supabase } from "./supabaseClient";
+
 export interface HubUser {
   id: string;
   name: string;
@@ -40,34 +42,131 @@ const receivedConductorTransitStore: ParcelRecord[] = [
 ];
 
 export const hubApi = {
-  async login(email: string): Promise<HubUser> {
-    await delay();
+  async checkConnection(): Promise<{ connected: boolean; error?: string }> {
+    const { error } = await supabase.auth.getSession();
+    return error ? { connected: false, error: error.message } : { connected: true };
+  },
+
+  async login(email: string, password: string): Promise<HubUser> {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(error.message);
     return {
-      id: "hub-op-01",
-      name: "Amna",
-      email: email || "amna@busbox.lk",
-      hubCode: "CMB-01",
-      hubName: "Colombo Central Hub",
+      id: data.user?.id ?? "hub-op-01",
+      name: data.user?.user_metadata?.name ?? "Amna",
+      email: data.user?.email ?? email,
+      hubCode: data.user?.user_metadata?.hubCode ?? "CMB-01",
+      hubName: data.user?.user_metadata?.hubName ?? "Colombo Central Hub",
     };
   },
 
+  async resetPassword(email: string): Promise<void> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if (error) throw new Error(error.message);
+  },
+
   async getReceivedParcels(source: "customer" | "conductor", list: "hub" | "conductor" = "hub"): Promise<ParcelRecord[]> {
-    await delay();
-    if (source === "customer") return [...receivedCustomerStore];
-    return list === "hub" ? [...receivedConductorHubStore] : [...receivedConductorTransitStore];
+    let query = supabase
+      .from("parcels")
+      .select("*")
+      .eq("source", source);
+
+    if (source === "conductor") {
+      query = query.eq("list_type", list);
+    }
+
+    const { data, error } = await query.order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      sender: row.sender_name,
+      receiver: row.receiver_name,
+      origin: row.origin_hub,
+      destination: row.destination_hub,
+      bus: row.bus_number ?? "—",
+      handoverStatus: row.handover_status,
+      parcelStatus: row.parcel_status,
+      timestamp: new Date(row.created_at).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    }));
   },
 
   async findParcelById(parcelId: string): Promise<ParcelRecord | null> {
-    await delay();
-    const all = [...receivedCustomerStore, ...receivedConductorHubStore, ...receivedConductorTransitStore];
-    return all.find((p) => p.id.toLowerCase() === parcelId.trim().toLowerCase()) ?? null;
+    const { data, error } = await supabase
+      .from("parcels")
+      .select("*")
+      .ilike("id", parcelId.trim())
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      sender: data.sender_name,
+      receiver: data.receiver_name,
+      origin: data.origin_hub,
+      destination: data.destination_hub,
+      bus: data.bus_number ?? "—",
+      handoverStatus: data.handover_status,
+      parcelStatus: data.parcel_status,
+      timestamp: new Date(data.created_at).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
   },
 
   async verifyReceiverOtp(parcelId: string, otp: string): Promise<{ success: boolean; message: string }> {
-    await delay();
     if (otp.trim().length < 4) {
       return { success: false, message: "Invalid OTP. Please enter a valid code." };
     }
     return { success: true, message: `Parcel ${parcelId} verified and marked as Collected.` };
+  },
+
+  async getParcelEvents(parcelId: string) {
+    const { data, error } = await supabase
+      .from("parcel_events")
+      .select("*")
+      .eq("parcel_id", parcelId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+
+  async getComplaints() {
+    const { data, error } = await supabase
+      .from("complaints")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+
+  async submitComplaint(payload: {
+    parcelId?: string;
+    complaintType: string;
+    stopOrHub: string;
+    description: string;
+  }) {
+    const id = `CP-${Date.now().toString().slice(-6)}`;
+    const { error } = await supabase.from("complaints").insert({
+      id,
+      parcel_id: payload.parcelId || null,
+      complaint_type: payload.complaintType,
+      stop_or_hub: payload.stopOrHub,
+      description: payload.description,
+      status: "Submitted",
+    });
+    if (error) throw new Error(error.message);
+    return { id };
   },
 };

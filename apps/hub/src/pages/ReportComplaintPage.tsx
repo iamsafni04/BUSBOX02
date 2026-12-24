@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, Paperclip } from "lucide-react";
+import { hubApi } from "../services/hubApi";
 
 interface ReportComplaintPageProps {
   onBack?: () => void;
@@ -13,6 +14,10 @@ const MY_COMPLAINTS = [
 
 export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [complaintType, setComplaintType] = useState("");
+  const [parcelId, setParcelId] = useState("");
+  const [stopOrHub, setStopOrHub] = useState("");
+  const [description, setDescription] = useState("");
 
   return (
     <div className="space-y-4">
@@ -37,8 +42,14 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
+                await hubApi.submitComplaint({
+                  parcelId,
+                  complaintType,
+                  stopOrHub,
+                  description,
+                });
                 setSubmitted(true);
               }}
               className="mt-5 space-y-4"
@@ -48,16 +59,17 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
                   <label className="block text-xs font-semibold text-[#111827]">Complaint type *</label>
                   <select
                     required
-                    defaultValue=""
+                    value={complaintType}
+                    onChange={(e) => setComplaintType(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#374151] focus:border-[#DC2626] focus:outline-none"
                   >
                     <option value="" disabled>
                       Select complaint type
                     </option>
-                    <option value="damaged">Parcel damaged</option>
-                    <option value="dispatch">Dispatch issue</option>
-                    <option value="label">Missing parcel label</option>
-                    <option value="delay">Delayed arrival</option>
+                    <option value="Parcel damaged">Parcel damaged</option>
+                    <option value="Dispatch issue">Dispatch issue</option>
+                    <option value="Missing parcel label">Missing parcel label</option>
+                    <option value="Delayed arrival">Delayed arrival</option>
                   </select>
                 </div>
 
@@ -65,7 +77,9 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
                   <label className="block text-xs font-semibold text-[#111827]">Parcel reference no. (if applicable)</label>
                   <input
                     type="text"
-                    placeholder="e.g. BB-2026-8412"
+                    value={parcelId}
+                    onChange={(e) => setParcelId(e.target.value)}
+                    placeholder="e.g. BBX-90421"
                     className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
                   />
                 </div>
@@ -75,7 +89,9 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Dambulla"
+                    value={stopOrHub}
+                    onChange={(e) => setStopOrHub(e.target.value)}
+                    placeholder="e.g. CMB-01"
                     className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
                   />
                 </div>
@@ -96,6 +112,8 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
                 <textarea
                   required
                   rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe the issue and action taken."
                   className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
                 />

@@ -9,18 +9,22 @@ const RECENT_ACTIVITY = [
   { id: "BBX-10463", route: "From Kurunegala", activity: "Collected", time: "09:56 AM", badgeClass: "bg-[#F3F4F6] text-[#4B5563]" },
 ];
 
-export function DashboardPage() {
+export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: string) => void }) {
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
 
   const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = parcelId.trim() || "BBX-90421";
-    const result = await hubApi.findParcelById(target);
-    if (result) {
-      setFoundParcel(`${result.id} — ${result.parcelStatus} (${result.origin} → ${result.destination})`);
-    } else {
+    const found = await hubApi.findParcelById(target);
+    if (!found) {
       setFoundParcel(`No parcel found with ID "${target}".`);
+      return;
+    }
+    if (onFindParcel) {
+      onFindParcel(found.id);
+    } else {
+      setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
     }
   };
 
