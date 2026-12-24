@@ -1,5 +1,5 @@
-// Notifications page
-import { useState } from "react";
+// Notifications page: shows parcel and complaint updates grouped by Today and Earlier.
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckCheck,
@@ -11,87 +11,18 @@ import {
   Truck,
 } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
+import { useAuth } from "../context/AuthContext";
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationIconType,
+  type NotificationItem,
+} from "../services/portalService";
 
 type Props = {
   onCustomerCareClick?: () => void;
 };
-
-type NotificationIconType = "transit" | "complaint" | "qr" | "delivered" | "hub";
-
-type NotificationItem = {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  group: "Today" | "Earlier";
-  unread: boolean;
-  icon: NotificationIconType;
-  targetPath: string;
-};
-
-// Sample notifications shown in the list.
-const initialNotifications: NotificationItem[] = [
-  {
-    id: "notif-1",
-    title: "Parcel in transit",
-    message: "BB-2026-8412 · Moratuwa → Jaffna",
-    time: "18 min ago",
-    group: "Today",
-    unread: true,
-    icon: "transit",
-    targetPath: "/live-tracking",
-  },
-  {
-    id: "notif-2",
-    title: "Complaint under review",
-    message: "CB-1042 · Delivery delay for parcel BB-2026-8412",
-    time: "1 hr ago",
-    group: "Today",
-    unread: true,
-    icon: "complaint",
-    targetPath: "/complaints",
-  },
-  {
-    id: "notif-3",
-    title: "QR label ready",
-    message: "BB-2026-8411 · QR label is ready at Colombo Hub.",
-    time: "3 hr ago",
-    group: "Today",
-    unread: false,
-    icon: "qr",
-    targetPath: "/booking-confirmation",
-  },
-  {
-    id: "notif-4",
-    title: "Parcel delivered",
-    message: "BB-2026-8410 · Roadside handover verified.",
-    time: "Yesterday",
-    group: "Earlier",
-    unread: false,
-    icon: "delivered",
-    targetPath: "/history",
-  },
-  {
-    id: "notif-5",
-    title: "Parcel arrived at hub",
-    message: "BB-2026-8408 · Arrived at Matara Southern Hub.",
-    time: "Yesterday",
-    group: "Earlier",
-    unread: false,
-    icon: "hub",
-    targetPath: "/my-parcels",
-  },
-  {
-    id: "notif-6",
-    title: "Complaint resolved",
-    message: "CB-1040 · Receipt issue for parcel BB-2026-8410",
-    time: "2 days ago",
-    group: "Earlier",
-    unread: false,
-    icon: "complaint",
-    targetPath: "/complaints",
-  },
-];
 
 // Picks an icon for each notification type.
 function renderNotificationIcon(type: NotificationIconType) {
@@ -102,11 +33,53 @@ function renderNotificationIcon(type: NotificationIconType) {
   return <MapPin className="h-[18px] w-[18px]" />;
 }
 
+// Check whether a timestamp falls on today's calendar date.
+function isToday(iso: string): boolean {
+  const d = new Date(iso);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+// Format a friendly relative time label (e.g. "Just now", "15 min ago", "Yesterday").
+function formatTimeAgo(iso: string): string {
+  const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hr ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "Yesterday";
+  return `${diffDay} days ago`;
+}
+
 // Shows the Notifications page with All/Unread tabs and Mark all as read.
 export function NotificationsPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const { customer } = useAuth();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  // Fetch customer notifications on load.
+  useEffect(() => {
+    if (!customer) return;
+    let active = true;
+    setLoading(true);
+    getNotifications(customer.id)
+      .then((data) => {
+        if (active) setNotifications(data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer]);
 
   // Count how many notifications are unread.
   const unreadCount = notifications.filter((item) => item.unread).length;
@@ -117,19 +90,24 @@ export function NotificationsPage({ onCustomerCareClick }: Props) {
   );
 
   // Group notifications into Today and Earlier.
-  const todayItems = visibleItems.filter((item) => item.group === "Today");
-  const earlierItems = visibleItems.filter((item) => item.group === "Earlier");
+  const todayItems = visibleItems.filter((item) => isToday(item.createdAt));
+  const earlierItems = visibleItems.filter((item) => !isToday(item.createdAt));
 
   // Mark every notification as read.
-  function handleMarkAllAsRead() {
+  async function handleMarkAllAsRead() {
+    if (!customer) return;
+    await markAllNotificationsRead(customer.id);
     setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
   }
 
   // Mark a clicked notification as read and open its page.
-  function handleOpenNotification(item: NotificationItem) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
-    );
+  async function handleOpenNotification(item: NotificationItem) {
+    if (customer && item.unread) {
+      await markNotificationRead(customer.id, item.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
+      );
+    }
     navigate(item.targetPath);
   }
 
@@ -175,7 +153,9 @@ export function NotificationsPage({ onCustomerCareClick }: Props) {
 
               {/* Time, red unread dot, and arrow */}
               <span className="flex w-36 shrink-0 items-center justify-end gap-3">
-                <span className="text-xs font-medium text-[#6B7280]">{item.time}</span>
+                <span className="text-xs font-medium text-[#6B7280]">
+                  {formatTimeAgo(item.createdAt)}
+                </span>
                 {item.unread ? (
                   <span
                     aria-label="Unread"
@@ -259,16 +239,22 @@ export function NotificationsPage({ onCustomerCareClick }: Props) {
           </div>
 
           {/* Notification rows, or empty message if none */}
-          {visibleItems.length > 0 ? (
+          {loading ? (
+            <p className="py-10 text-center text-sm text-[#6B7280]">
+              Loading notifications...
+            </p>
+          ) : visibleItems.length > 0 ? (
             <div>
               {renderGroup("Today", todayItems)}
               {renderGroup("Earlier", earlierItems)}
             </div>
           ) : (
             <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-[#111827]">No unread notifications</p>
+              <p className="text-sm font-semibold text-[#111827]">
+                {filter === "unread" ? "No unread notifications" : "No notifications yet"}
+              </p>
               <p className="mt-1 text-xs text-[#6B7280]">
-                You are all caught up on your shipments and support cases.
+                Updates from your parcel bookings and complaints will appear here.
               </p>
             </div>
           )}

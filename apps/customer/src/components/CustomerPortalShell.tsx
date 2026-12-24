@@ -17,7 +17,7 @@ import {
   Settings,
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
-import { CUSTOMER_PROFILE } from "../services/customerData";
+import { useAuth } from "../context/AuthContext";
 
 type Props = {
   title: string;
@@ -49,8 +49,14 @@ export function CustomerPortalShell({
   // Check the current page URL to highlight the active link.
   const location = useLocation();
   const navigate = useNavigate();
+  const { customer, signOut } = useAuth();
   const isProfilePage = location.pathname === "/profile";
   const isNotificationsPage = location.pathname === "/notifications";
+
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login");
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F9FAFB] text-[#111827]">
@@ -109,24 +115,24 @@ export function CustomerPortalShell({
                 : "border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]"
             }`}
           >
-            <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link to={customer ? "/profile" : "/login"} className="flex min-w-0 flex-1 items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
-                {CUSTOMER_PROFILE.initials}
+                {customer ? customer.initials : "GT"}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#111827]">
-                  {CUSTOMER_PROFILE.name}
+                  {customer ? customer.fullName : "Guest Receiver"}
                 </p>
                 <p className="truncate text-[11px] text-[#6B7280]">
-                  {CUSTOMER_PROFILE.role}
+                  {customer ? customer.roleLabel : "Sign in to manage parcels"}
                 </p>
               </div>
             </Link>
 
             <button
               type="button"
-              onClick={() => navigate("/login")}
-              title="Sign out"
+              onClick={handleSignOut}
+              title={customer ? "Sign out" : "Go to login"}
               className="cursor-pointer rounded-lg p-1.5 text-[#9CA3AF] hover:bg-gray-100 hover:text-[#DC2626]"
             >
               <LogOut className="h-4 w-4" />

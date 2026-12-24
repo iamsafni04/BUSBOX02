@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { AuthCardFooter } from "../../components/auth/AuthCardFooter";
+import { useAuth } from "../../context/AuthContext";
 import businessImg from "../../assets/auth/illustration-business-account-lg.svg";
 import checkIcon from "../../assets/auth/icon-check.svg";
 import arrowLeftIcon from "../../assets/auth/icon-arrow-left-red.svg";
@@ -15,21 +16,32 @@ type Props = {
 // ShowsCorporate B2B login form with left panel
 export function CorporateLoginPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  const { signInCorporate } = useAuth();
   //  for business email/phone, password, remember-me toggle, and validation error.
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   // Validate required credentials before goingthe Customer Dashboard.
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
       setError("Please enter your phone number or business email and password.");
       return;
     }
+
     setError("");
-    navigate("/dashboard");
+    setSubmitting(true);
+    try {
+      await signInCorporate(identifier, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -121,9 +133,10 @@ export function CorporateLoginPage({ onCustomerCareClick }: Props) {
 
           <button
             type="submit"
-            className="h-13 flex-1 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C]"
+            disabled={submitting}
+            className="h-13 flex-1 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
           >
-            Sign in
+            {submitting ? "Signing in..." : "Sign in"}
           </button>
         </div>
 

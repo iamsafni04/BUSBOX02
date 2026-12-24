@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BackIconButton, PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
+import { requestPasswordReset } from "../../services/authService";
 import lockImg from "../../assets/auth/illustration-secure-access.svg";
 
 
@@ -18,16 +19,17 @@ export function ForgotPasswordPage({ onCustomerCareClick }: Props) {
   // Tracks if the reset link has been sent.
   const [sent, setSent] = useState(false);
 
-  // Check that an email or phone was entered, then show the confirmation message.
-  function handleReset(e: React.FormEvent) {
+  // Check that an email or phone was entered, then send the reset request.
+  async function handleReset(e: React.FormEvent) {
     e.preventDefault();
-    if (!contact.trim()) {
-      setError("Please enter your phone number or business email.");
+    try {
+      await requestPasswordReset(contact);
+      setError("");
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send reset request.");
       setSent(false);
-      return;
     }
-    setError("");
-    setSent(true);
   }
 
   return (

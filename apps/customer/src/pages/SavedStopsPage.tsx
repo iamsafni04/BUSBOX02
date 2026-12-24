@@ -1,60 +1,23 @@
-// Saved Stops & Hubs page
-import { useState } from "react";
+// Saved Stops & Hubs page: lets users view, filter, and add favorite hubs and bus stops.
+import { useEffect, useState } from "react";
 import { ChevronRight, Info, MapPin, Plus, Search, Warehouse } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
+import { useAuth } from "../context/AuthContext";
+import {
+  addSavedLocation,
+  getSavedLocations,
+  type SavedLocation,
+} from "../services/portalService";
 
 type Props = {
   onCustomerCareClick?: () => void;
 };
 
-type SavedLocation = {
-  id: string;
-  name: string;
-  subtitle: string;
-  type: "Hub" | "Stop";
-  note: string;
-  details: string;
-};
-
-// Sample saved hubs and bus stops.
-const initialLocations: SavedLocation[] = [
-  {
-    id: "1",
-    name: "Colombo Hub",
-    subtitle: "Colombo",
-    type: "Hub",
-    note: "Parcel drop-off and collection",
-    details: "Bastian Mawatha, Pettah · Open daily 6:00 AM – 10:00 PM",
-  },
-  {
-    id: "2",
-    name: "Matara Southern Hub",
-    subtitle: "Matara",
-    type: "Hub",
-    note: "Parcel drop-off and collection",
-    details: "Matara Central Bus Stand · Open daily 6:30 AM – 9:30 PM",
-  },
-  {
-    id: "3",
-    name: "Kadawatha",
-    subtitle: "Roadside stop",
-    type: "Stop",
-    note: "Roadside handoff",
-    details: "Kadawatha Highway Interchange Bus Stop · Route 01 / 17",
-  },
-  {
-    id: "4",
-    name: "Kurunegala",
-    subtitle: "Roadside stop",
-    type: "Stop",
-    note: "Roadside handoff",
-    details: "Kurunegala Town Main Bus Halt · Colombo – Jaffna Corridor",
-  },
-];
-
 // Shows saved hubs and stops with search, filter tabs, and an Add location form.
 export function SavedStopsPage({ onCustomerCareClick }: Props) {
-  const [locations, setLocations] = useState<SavedLocation[]>(initialLocations);
+  const { customer } = useAuth();
+  const [locations, setLocations] = useState<SavedLocation[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "Stop" | "Hub">("ALL");
   const [search, setSearch] = useState("");
   // Stores which location card is expanded to show extra details.
@@ -63,6 +26,24 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<"Hub" | "Stop">("Stop");
+  const [saving, setSaving] = useState(false);
+
+  // Fetch saved stops and hubs for the signed-in customer.
+  useEffect(() => {
+    if (!customer) return;
+    let active = true;
+    setLoading(true);
+    getSavedLocations(customer.id)
+      .then((data) => {
+        if (active) setLocations(data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer]);
 
   // Count how many Stops and Hubs are saved.
   const stopCount = locations.filter((l) => l.type === "Stop").length;
@@ -77,23 +58,23 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
     return matchesType && matchesSearch;
   });
 
-  // Save a new stop or hub to the top of the list.
-  function handleAddLocation(e: React.FormEvent) {
+  // Save a new stop or hub through portalService.
+  async function handleAddLocation(e: React.FormEvent) {
     e.preventDefault();
-    if (!newName.trim()) return;
+    if (!customer || !newName.trim()) return;
 
-    const created: SavedLocation = {
-      id: String(Date.now()),
-      name: newName.trim(),
-      subtitle: newType === "Hub" ? "Regional Hub" : "Roadside stop",
-      type: newType,
-      note: newType === "Hub" ? "Parcel drop-off and collection" : "Roadside handoff",
-      details: "Saved custom BusBox customer location.",
-    };
-
-    setLocations([created, ...locations]);
-    setNewName("");
-    setAdding(false);
+    setSaving(true);
+    try {
+      const created = await addSavedLocation(customer.id, {
+        name: newName,
+        type: newType,
+      });
+      setLocations((prev) => [created, ...prev]);
+      setNewName("");
+      setAdding(false);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -145,9 +126,10 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
             </select>
             <button
               type="submit"
-              className="h-10 cursor-pointer rounded-xl bg-[#DC2626] px-4 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+              disabled={saving}
+              className="h-10 cursor-pointer rounded-xl bg-[#DC2626] px-4 text-xs font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
             >
-              Save
+              {saving ? "Saving..." : "Save"}
             </button>
           </form>
         )}
@@ -198,55 +180,68 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
           </div>
 
           {/* Grid of saved hub and stop cards */}
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {visibleLocations.map((loc) => {
-              const isOpen = openId === loc.id;
-              return (
-                <div
-                  key={loc.id}
-                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition hover:border-[#FECACA]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
-                        {loc.type === "Hub" ? (
-                          <Warehouse className="h-4.5 w-4.5" />
-                        ) : (
-                          <MapPin className="h-4.5 w-4.5" />
-                        )}
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-[#111827]">{loc.name}</p>
-                        <p className="text-xs text-[#6B7280]">{loc.subtitle}</p>
+          {loading ? (
+            <p className="py-10 text-center text-sm text-[#6B7280]">
+              Loading saved locations...
+            </p>
+          ) : visibleLocations.length === 0 ? (
+            <div className="py-10 text-center">
+              <p className="text-sm font-semibold text-[#111827]">No saved locations yet</p>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                Click "+ Add location" above to save your favorite BusBox hubs or roadside bus stops.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {visibleLocations.map((loc) => {
+                const isOpen = openId === loc.id;
+                return (
+                  <div
+                    key={loc.id}
+                    className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition hover:border-[#FECACA]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
+                          {loc.type === "Hub" ? (
+                            <Warehouse className="h-4.5 w-4.5" />
+                          ) : (
+                            <MapPin className="h-4.5 w-4.5" />
+                          )}
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold text-[#111827]">{loc.name}</p>
+                          <p className="text-xs text-[#6B7280]">{loc.subtitle}</p>
+                        </div>
                       </div>
+
+                      <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B7280]">
+                        {loc.type}
+                      </span>
                     </div>
 
-                    <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B7280]">
-                      {loc.type}
-                    </span>
-                  </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs">
+                      <span className="text-[#6B7280]">{loc.note}</span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(isOpen ? null : loc.id)}
+                        className="flex cursor-pointer items-center gap-1 font-semibold text-[#DC2626] hover:underline"
+                      >
+                        <span>{isOpen ? "Hide details" : "View details"}</span>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs">
-                    <span className="text-[#6B7280]">{loc.note}</span>
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(isOpen ? null : loc.id)}
-                      className="flex cursor-pointer items-center gap-1 font-semibold text-[#DC2626] hover:underline"
-                    >
-                      <span>{isOpen ? "Hide details" : "View details"}</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                    {isOpen && (
+                      <p className="mt-3 rounded-lg bg-[#F9FAFB] px-3 py-2 text-xs text-[#4B5563]">
+                        {loc.details}
+                      </p>
+                    )}
                   </div>
-
-                  {isOpen && (
-                    <p className="mt-3 rounded-lg bg-[#F9FAFB] px-3 py-2 text-xs text-[#4B5563]">
-                      {loc.details}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Info tip at the bottom */}
