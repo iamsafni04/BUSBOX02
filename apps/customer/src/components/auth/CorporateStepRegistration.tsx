@@ -1,10 +1,12 @@
-// Corporate signup
+// Corporate sign-up - business registration document and selfie upload
 import { useState } from "react";
 import { BackIconButton } from "@busbox/ui";
+import { SelfieCameraModal } from "./SelfieCameraModal";
 import verifiedRegImg from "../../assets/auth/illustration-verified-registration.svg";
 import uploadIcon from "../../assets/auth/icon-upload.svg";
 import cameraIcon from "../../assets/auth/icon-camera.svg";
 
+// Form fields for business registration step.
 export type CorporateRegistrationData = {
   registrationNumber: string;
   docFrontName: string;
@@ -19,18 +21,22 @@ type Props = {
   onNext: () => void;
 };
 
+//  verification form with BR document and selfie upload boxes.
 export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Props) {
   const [error, setError] = useState("");
+  // Controls if the selfie camera popup is open.
+  const [selfieModalOpen, setSelfieModalOpen] = useState(false);
 
   // store selected file name to show upload feedback
   function pickFile(
-    field: "docFrontName" | "docBackName" | "selfieName",
+    field: "docFrontName" | "docBackName",
     e: React.ChangeEvent<HTMLInputElement>
   ) {
     const file = e.target.files?.[0];
     if (file) onChange(field, file.name);
   }
 
+  // Make sure a business registration number is entered before moving on.
   function handleNext(e: React.FormEvent) {
     e.preventDefault();
     if (!data.registrationNumber.trim()) {
@@ -42,7 +48,8 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
   }
 
   return (
-    <form onSubmit={handleNext} className="space-y-5">
+    <>
+      <form onSubmit={handleNext} className="space-y-5">
       <div className="relative space-y-1.5 pr-20">
         <p className="text-[11px] font-bold tracking-wide text-[#B91C1C]">
           03 . BUSINESS REGISTRATION
@@ -72,7 +79,7 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
           />
         </div>
 
-        {/*  document uploads */}
+        {/* Front and back business registration document uploads */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#111827]">
             Business registration document photos
@@ -120,29 +127,28 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
           </div>
         </div>
 
-        {/* Selfie upload */}
+        {/* Live selfie camera capture button */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-[#111827]">Photo of yourself</p>
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 hover:border-[#FECACA] hover:bg-[#FEF2F2]">
+          <p className="text-xs font-semibold text-[#111827]">Photo of yourself (Live Camera)</p>
+          <button
+            type="button"
+            onClick={() => setSelfieModalOpen(true)}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 text-left hover:border-[#FECACA] hover:bg-[#FEF2F2]"
+          >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF2F2]">
               <img src={cameraIcon} alt="" className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-bold text-[#111827]">
-                {data.selfieName || "Upload a selfie"}
+                {data.selfieName || "Take a live selfie"}
               </span>
               {data.selfieName && (
-                <span className="block text-[11px] text-emerald-600">Selfie selected</span>
+                <span className="block text-[11px] text-emerald-600">
+                  Selfie captured · Click to retake
+                </span>
               )}
             </span>
-            <input
-              type="file"
-              accept="image/*"
-              capture="user"
-              onChange={(e) => pickFile("selfieName", e)}
-              className="hidden"
-            />
-          </label>
+          </button>
         </div>
       </div>
 
@@ -161,6 +167,18 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
           Next
         </button>
       </div>
-    </form>
+      </form>
+
+      {/* Live selfie verification modal */}
+      <SelfieCameraModal
+        open={selfieModalOpen}
+        mode="selfie"
+        onCancel={() => setSelfieModalOpen(false)}
+        onConfirm={(fileName) => {
+          onChange("selfieName", fileName);
+          setSelfieModalOpen(false);
+        }}
+      />
+    </>
   );
 }

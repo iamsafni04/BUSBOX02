@@ -1,4 +1,4 @@
-// history page
+//  Shipment History
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, Search } from "lucide-react";
@@ -18,6 +18,7 @@ type HistoryRow = {
   actionPath: string;
 };
 
+// Sample past shipments, newest first.
 const historyRows: HistoryRow[] = [
   {
     bookingId: "BB-2026-8412",
@@ -68,18 +69,20 @@ const historyRows: HistoryRow[] = [
 
 const tabs = ["All activity", "Delivered", "In transit", "At hub"];
 
+//show pill colors matching each shipment status.
 function getStatusBadge(status: HistoryRow["status"]) {
   if (status === "In Transit") return "bg-[#FEF2F2] text-[#DC2626]";
   if (status === "Delivered") return "bg-emerald-50 text-emerald-700";
   return "bg-amber-50 text-amber-700";
 }
 
+// Shows the Shipment History page with search and filter tabs. 
 export function HistoryPage({ onCustomerCareClick }: Props) {
   const [selectedTab, setSelectedTab] = useState("All activity");
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState("all");
 
-
+  // Filter the table by search text and selected status tab.
   const visibleRows = historyRows.filter((row) => {
     const matchesSearch = row.bookingId.toLowerCase().includes(search.trim().toLowerCase());
     if (!matchesSearch) return false;
@@ -97,6 +100,7 @@ export function HistoryPage({ onCustomerCareClick }: Props) {
     >
       <div className="space-y-5">
 
+        {/* Page heading and subtitle */}
         <div>
           <h2 className="text-2xl font-extrabold text-[#111827]">Shipment history</h2>
           <p className="mt-1 text-sm text-[#6B7280]">
@@ -104,7 +108,7 @@ export function HistoryPage({ onCustomerCareClick }: Props) {
           </p>
         </div>
 
-    
+        {/* Main Shipment activity card */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -112,7 +116,7 @@ export function HistoryPage({ onCustomerCareClick }: Props) {
               <p className="text-xs text-[#6B7280]">Most recent activity first</p>
             </div>
 
-        
+            {/* search bar and date filter*/}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 focus-within:border-[#DC2626]">
                 <Search className="h-4 w-4 text-[#9CA3AF]" />
@@ -140,6 +144,7 @@ export function HistoryPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
+          {/* Status filter buttons */}
           <div className="mt-4 flex flex-wrap gap-2">
             {tabs.map((tab) => {
               const active = selectedTab === tab;
@@ -160,7 +165,7 @@ export function HistoryPage({ onCustomerCareClick }: Props) {
             })}
           </div>
 
-        
+          {/* Shipment activity table */}
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>

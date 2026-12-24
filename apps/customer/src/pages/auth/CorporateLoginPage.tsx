@@ -1,4 +1,4 @@
-// business login page
+//  Corporate Business Login
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
@@ -12,13 +12,16 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// ShowsCorporate B2B login form with left panel
 export function CorporateLoginPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  //  for business email/phone, password, remember-me toggle, and validation error.
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
 
+  // Validate required credentials before goingthe Customer Dashboard.
   function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {

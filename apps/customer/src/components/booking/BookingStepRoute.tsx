@@ -1,9 +1,10 @@
-//  choose service type
+// Booking step 2: pick delivery service type and pickup/drop-off options.
 import { BackIconButton } from "@busbox/ui";
 import hubImg from "../../assets/portal/illustration-hub.svg";
 import doorstepImg from "../../assets/booking/illustration-doorstep.svg";
 import roadsideImg from "../../assets/booking/illustration-roadside.svg";
 
+// Selected service type and pickup/drop-off options.
 export type RouteSelection = {
   serviceType: "hub-roadside" | "door-to-door";
   originMethod: "nearest-hub" | "roadside";
@@ -18,6 +19,7 @@ type Props = {
 };
 
 
+// Clickable option card with a radio button and picture.
 function RadioTile({
   selected,
   label,
@@ -60,6 +62,7 @@ function RadioTile({
   );
 }
 
+// Shows the service type, origin, and destination option cards.
 export function BookingStepRoute({ route, onChange, onBack, onNext }: Props) {
   return (
     <div className="space-y-5">
@@ -82,7 +85,7 @@ export function BookingStepRoute({ route, onChange, onBack, onNext }: Props) {
         </div>
       </div>
 
-      {/* Origin and Destination  */}
+      {/* Origin and destination handoff options */}
       <div className="grid grid-cols-1 gap-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 md:grid-cols-2">
         <div className="space-y-3">
           <div>

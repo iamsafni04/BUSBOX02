@@ -1,4 +1,4 @@
-// Live bus tracking 
+// Live Bus Tracking page.
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { LiveBusMarker } from "@busbox/ui";
@@ -9,15 +9,17 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Shows the live bus location and handover OTP for a searched Booking ID.
 export function LiveTrackingPage({ onCustomerCareClick }: Props) {
   const [query, setQuery] = useState("BB-2026-8412");
 
-  // Moratuwa -> Jaffna parcel
+  // Find the parcel that matches the typed Booking ID (or show the first parcel if not found).
   const activeParcel =
     CUSTOMER_SHIPMENTS.find(
       (p) => p.bookingId.toLowerCase() === query.trim().toLowerCase()
     ) || CUSTOMER_SHIPMENTS[0];
 
+  // Pick the demo bus currently carrying this parcel.
   const activeBus = DEMO_LIVE_BUSES[2];
 
   return (
@@ -27,7 +29,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
       <div className="space-y-5">
-        {/* search bar */}
+        {/* Search bar for Booking ID */}
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4">
           <div className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 focus-within:border-[#DC2626] focus-within:bg-white">
             <Search className="h-4 w-4 text-[#6B7280]" />
@@ -44,9 +46,9 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
           </span>
         </div>
 
-      
+        {/* Left: live bus map | Right: OTP and bus details */}
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        
+          {/* Left card: bus route and map */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
             <div className="flex items-center justify-between">
               <div>
@@ -62,7 +64,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
               </span>
             </div>
 
-          
+            {/* Map box showing destination, bus icon, and past stops */}
             <div className="relative mt-5 flex h-80 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-6">
               <div className="flex items-center justify-between text-xs font-bold text-[#6B7280]">
                 <span>Jaffna North Hub</span>
@@ -71,7 +73,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
                 </span>
               </div>
 
-              
+              {/* 3D bus icon turned to match the bus direction */}
               <div className="my-auto flex flex-col items-center gap-3">
                 <LiveBusMarker
                   headingDeg={activeBus.headingDeg}
@@ -92,7 +94,7 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Bus details */}
+          {/* Right card: OTP code and bus details */}
           <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <h3 className="text-base font-bold text-[#111827]">Handover &amp; OTP</h3>
 

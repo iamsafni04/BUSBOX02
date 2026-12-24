@@ -1,15 +1,17 @@
-//step progress bar
+// 3-step progress bar shown at the top of New Parcel Booking.
 
 type Props = {
   currentStep: 1 | 2 | 3;
 };
 
+// Step titles for the 3 booking steps.
 const steps = [
   { num: 1, label: "Sender & receiver" },
   { num: 2, label: "Route" },
   { num: 3, label: "Parcel specifications" },
 ];
 
+// Shows which booking step is done, active, or coming up.
 export function BookingStepper({ currentStep }: Props) {
   return (
     <div className="grid grid-cols-1 gap-2 rounded-2xl border border-[#E5E7EB] bg-white p-2 sm:grid-cols-3">

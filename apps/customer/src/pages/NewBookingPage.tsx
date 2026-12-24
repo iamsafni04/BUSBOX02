@@ -1,4 +1,4 @@
-// new booking 
+// New Parcel Booking page
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
@@ -12,10 +12,13 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Stores all booking details here so clicking Back keeps what the user typed.
 export function NewBookingPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  // Current step number (1: Sender/Receiver, 2: Route, 3: Specs, 4: Payment).
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
+  // Form data for each booking step.
   const [sender, setSender] = useState<PartyDetails>({
     name: "",
     phone: "",
@@ -56,7 +59,7 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
       <div className="space-y-5">
-        {/* Show horizontal 1-2-3 stepper on booking steps, hide on payment screen */}
+        {/* Show the 1-2-3 step bar on steps 1 to 3, and hide it on payment */}
         {step !== 4 && <BookingStepper currentStep={step} />}
 
         {step === 1 && (

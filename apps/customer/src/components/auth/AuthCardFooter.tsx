@@ -1,11 +1,12 @@
-// bottom part of login pages
+// Reusable footer displayed at the bottom
 import { Link } from "react-router-dom";
 import mapPinIcon from "../../assets/auth/icon-map-pin.svg";
 
+// shortcut for parcel receivers and create a new account.
 export function AuthCardFooter() {
   return (
     <div className="space-y-5">
-      {/* shortcut for parcel receivers */}
+      {/*  parcel receivers who don't need to sign in */}
       <div className="flex items-center justify-between rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] px-3.5 py-3">
         <div className="flex items-center gap-2">
           <img src={mapPinIcon} alt="" className="h-4 w-4 shrink-0" />

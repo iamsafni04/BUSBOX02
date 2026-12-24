@@ -1,4 +1,4 @@
-// Customer complaints page 
+// Complaints: track submitted shipment issues and file new complaint cases.
 import { useState } from "react";
 import { ChevronRight, MessageSquare } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
@@ -16,6 +16,7 @@ type ComplaintCase = {
   status: "Under review" | "Submitted" | "Resolved";
 };
 
+// Sample complaints shown in the list.
 const initialComplaints: ComplaintCase[] = [
   {
     caseId: "CB-1042",
@@ -40,6 +41,7 @@ const initialComplaints: ComplaintCase[] = [
   },
 ];
 
+// Issue options for the category dropdown.
 const categories = [
   "Delivery delay",
   "Handover location query",
@@ -48,27 +50,32 @@ const categories = [
   "OTP verification issue",
 ];
 
+// Picks badge colors for each complaint status.
 function getCaseBadge(status: ComplaintCase["status"]) {
   if (status === "Under review") return "bg-amber-50 text-amber-700";
   if (status === "Submitted") return "bg-[#FEF2F2] text-[#DC2626]";
   return "bg-emerald-50 text-emerald-700";
 }
 
+// shows the two-column Complaints page: submitted cases list( left)and Report an Issue form ( right.)
 export function ComplaintsPage({ onCustomerCareClick }: Props) {
   const [cases, setCases] = useState<ComplaintCase[]>(initialComplaints);
   const [filter, setFilter] = useState<"All cases" | "Open" | "Resolved">("All cases");
+  // Form values for submitting a new complaint.
   const [bookingId, setBookingId] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [submittedMsg, setSubmittedMsg] = useState("");
 
+  // Filter complaints by the selected tab.
   const visibleCases = cases.filter((c) => {
     if (filter === "Open") return c.status !== "Resolved";
     if (filter === "Resolved") return c.status === "Resolved";
     return true;
   });
 
+  // Check the form fields and add the new complaint to the top of the list.
   function handleSubmitComplaint(e: React.FormEvent) {
     e.preventDefault();
     if (!bookingId || !category || !description.trim()) {
@@ -107,14 +114,14 @@ export function ComplaintsPage({ onCustomerCareClick }: Props) {
           </p>
         </div>
 
-    
+        {/* Left: complaint list | Right: new complaint form */}
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
           {/* Left card: My complaints */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
             <h3 className="text-base font-bold text-[#111827]">My complaints</h3>
             <p className="text-xs text-[#6B7280]">Track your submitted cases</p>
 
-    
+            {/* Filter buttons */}
             <div className="mt-4 flex gap-2">
               {(["All cases", "Open", "Resolved"] as const).map((tab) => {
                 const active = filter === tab;
@@ -135,7 +142,7 @@ export function ComplaintsPage({ onCustomerCareClick }: Props) {
               })}
             </div>
 
-        
+            {/* Complaint list */}
             <div className="mt-4 divide-y divide-[#F3F4F6]">
               {visibleCases.map((item) => (
                 <div
@@ -171,7 +178,7 @@ export function ComplaintsPage({ onCustomerCareClick }: Props) {
             </p>
           </div>
 
-          {/*issue form */}
+          {/* Right card: Report an issue form */}
           <form
             onSubmit={handleSubmitComplaint}
             className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6"

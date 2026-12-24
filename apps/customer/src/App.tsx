@@ -1,4 +1,4 @@
-// Root router for the BusBox Customer & Live Tracking Portal.
+// Main router that connects all Customer Portal pages and URLs.
 import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Phone, X } from "lucide-react";
@@ -18,15 +18,18 @@ import { LiveTrackingPage } from "./pages/LiveTrackingPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { SavedStopsPage } from "./pages/SavedStopsPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 
+// Sets up all page routes and the Customer Care popup.
 export function App() {
+  // Controls if the Customer Care popup is open.
   const [careOpen, setCareOpen] = useState(false);
   const openCare = () => setCareOpen(true);
 
   return (
     <BrowserRouter>
       <Routes>
-        {/* Auth & Sign-Up */}
+        {/* Login and Sign-Up pages */}
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<CustomerLoginPage onCustomerCareClick={openCare} />} />
         <Route path="/login/individual" element={<IndividualLoginPage onCustomerCareClick={openCare} />} />
@@ -36,7 +39,7 @@ export function App() {
         <Route path="/signup/individual" element={<IndividualSignUpPage onCustomerCareClick={openCare} />} />
         <Route path="/signup/corporate" element={<CorporateSignUpPage onCustomerCareClick={openCare} />} />
 
-        {/* Logged-in Customer Portal */}
+        {/* Main Customer Portal pages */}
         <Route path="/dashboard" element={<DashboardPage onCustomerCareClick={openCare} />} />
         <Route path="/new-booking" element={<NewBookingPage onCustomerCareClick={openCare} />} />
         <Route path="/booking-confirmation" element={<BookingConfirmationPage onCustomerCareClick={openCare} />} />
@@ -45,10 +48,11 @@ export function App() {
         <Route path="/saved-stops" element={<SavedStopsPage onCustomerCareClick={openCare} />} />
         <Route path="/history" element={<HistoryPage onCustomerCareClick={openCare} />} />
         <Route path="/complaints" element={<ComplaintsPage onCustomerCareClick={openCare} />} />
+        <Route path="/notifications" element={<NotificationsPage onCustomerCareClick={openCare} />} />
         <Route path="/profile" element={<CustomerProfilePage onCustomerCareClick={openCare} />} />
       </Routes>
 
-      {/* Customer Care support popup */}
+      {/* Customer Care popup box */}
       {careOpen && (
         <div className="fixed right-6 bottom-20 z-50 w-80 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">

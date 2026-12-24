@@ -1,4 +1,4 @@
-// My Parcels
+// My Parcels page: summary cards and parcel list table.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Filter } from "lucide-react";
@@ -13,6 +13,7 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Top 4 summary numbers shown above the table.
 const kpiCards = [
   { label: "Total Bookings", value: "160", img: parcelKpiImg },
   { label: "Awaiting QR Label", value: "4", img: hubKpiImg },
@@ -20,6 +21,7 @@ const kpiCards = [
   { label: "Delivered", value: "149", img: historyKpiImg },
 ];
 
+// Filter buttons for parcel statuses.
 const filterTabs = [
   { id: "ALL", label: "All Parcels (160)" },
   { id: "Booked", label: "Booked (4)" },
@@ -29,16 +31,18 @@ const filterTabs = [
   { id: "Delivered", label: "Delivered (149)" },
 ];
 
+// Picks badge colors based on the parcel status.
 function getStatusBadge(label: string) {
   if (label === "In Transit") return "bg-[#FEF2F2] text-[#DC2626]";
   if (label === "QR Labeled" || label === "At Hub") return "bg-amber-50 text-amber-700";
   return "bg-emerald-50 text-emerald-700";
 }
 
+// Shows the My Parcels page with status filter buttons and the parcels table.
 export function MyParcelsPage({ onCustomerCareClick }: Props) {
   const [selectedTab, setSelectedTab] = useState("ALL");
 
-  //
+  // Show all parcels, or only parcels matching the selected tab.
   const filteredShipments =
     selectedTab === "ALL"
       ? CUSTOMER_SHIPMENTS
@@ -51,6 +55,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
 
+      {/* Top 4 summary cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => (
           <div
@@ -66,7 +71,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
         ))}
       </div>
 
-      {/* My Shipment*/}
+      {/* Main parcel table card */}
       <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[#111827]">My Shipment Ledger</h2>
@@ -80,7 +85,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
           </button>
         </div>
 
-        
+        {/* Filter tabs and total count */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {filterTabs.map((tab) => {
@@ -107,7 +112,7 @@ export function MyParcelsPage({ onCustomerCareClick }: Props) {
           </span>
         </div>
 
-        {/* Shipments table */}
+        {/* Table of parcels */}
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>

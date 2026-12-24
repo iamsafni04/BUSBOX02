@@ -1,4 +1,4 @@
-// Individual signup 
+//Individual Customer Sign-Up (Personal details, ID, Password, OTP).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { INDIVIDUAL_SIGNUP_STEPS, SignUpLayout } from "../../components/auth/SignUpLayout";
@@ -11,11 +11,13 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Keeps all signup form data here so going Back does not clear it.
 export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  // tracks current signup step
   const [step, setStep] = useState(2);
 
-  
+  //store form data in signup for the next steps
   const [personal, setPersonal] = useState<PersonalDetailsData>({
     firstName: "",
     lastName: "",
@@ -40,7 +42,7 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
     acceptedTerms: false,
   });
 
-  // sidebar 
+  // Pick the left sidebar heading and text for the current step.
   let guideTitle = "Start with your details.";
   let guideSubtitle: string | undefined = "Contact & pickup address";
 

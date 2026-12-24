@@ -1,4 +1,4 @@
-// Saved stops 
+// Saved Stops & Hubs page
 import { useState } from "react";
 import { ChevronRight, Info, MapPin, Plus, Search, Warehouse } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
@@ -16,6 +16,7 @@ type SavedLocation = {
   details: string;
 };
 
+// Sample saved hubs and bus stops.
 const initialLocations: SavedLocation[] = [
   {
     id: "1",
@@ -51,18 +52,23 @@ const initialLocations: SavedLocation[] = [
   },
 ];
 
+// Shows saved hubs and stops with search, filter tabs, and an Add location form.
 export function SavedStopsPage({ onCustomerCareClick }: Props) {
   const [locations, setLocations] = useState<SavedLocation[]>(initialLocations);
   const [filter, setFilter] = useState<"ALL" | "Stop" | "Hub">("ALL");
   const [search, setSearch] = useState("");
+  // Stores which location card is expanded to show extra details.
   const [openId, setOpenId] = useState<string | null>(null);
+  // State for the "+ Add location" form.
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<"Hub" | "Stop">("Stop");
 
+  // Count how many Stops and Hubs are saved.
   const stopCount = locations.filter((l) => l.type === "Stop").length;
   const hubCount = locations.filter((l) => l.type === "Hub").length;
 
+  // Filter locations by selected tab and search box text.
   const visibleLocations = locations.filter((loc) => {
     const matchesType = filter === "ALL" || loc.type === filter;
     const matchesSearch =
@@ -71,6 +77,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
     return matchesType && matchesSearch;
   });
 
+  // Save a new stop or hub to the top of the list.
   function handleAddLocation(e: React.FormEvent) {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -96,7 +103,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
       onCustomerCareClick={onCustomerCareClick}
     >
       <div className="space-y-5">
-        {/*  Add location button */}
+        {/* Page heading and Add location button */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold text-[#111827]">Saved Stops &amp; Hubs</h2>
@@ -115,7 +122,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
           </button>
         </div>
 
-        {/*  add-location form when  */}
+        {/* Small form shown when clicking Add location */}
         {adding && (
           <form
             onSubmit={handleAddLocation}
@@ -145,7 +152,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
           </form>
         )}
 
-        {/* Saved locations card */}
+        {/* Main saved locations card */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -165,7 +172,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          
+          {/* Filter buttons: All, Stops, Hubs */}
           <div className="mt-4 flex flex-wrap gap-2">
             {[
               { id: "ALL", label: `All locations (${locations.length})` },
@@ -190,7 +197,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
             })}
           </div>
 
-          {/* saved location cards */}
+          {/* Grid of saved hub and stop cards */}
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             {visibleLocations.map((loc) => {
               const isOpen = openId === loc.id;
@@ -242,7 +249,7 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
           </div>
         </div>
 
-        {/* Bottom info banner */}
+        {/* Info tip at the bottom */}
         <div className="flex items-center gap-2.5 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#111827]">
           <Info className="h-4 w-4 shrink-0 text-[#DC2626]" />
           <span>Choose a hub for counter service or a stop for a roadside handoff.</span>

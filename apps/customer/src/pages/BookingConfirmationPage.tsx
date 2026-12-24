@@ -1,4 +1,4 @@
-// Booking confirmation page 
+//  Booking Confirmation & Box Label
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bus, CheckCircle2, MapPin, QrCode } from "lucide-react";
@@ -9,9 +9,12 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Shows the confirmed booking label, delivery steps, and Print / Copy buttons.
 export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
+  // Shows "Copied!" briefly after copying the tracking link.
   const [copied, setCopied] = useState(false);
 
+  // Copy the tracking link to the clipboard.
   function copyTrackingLink() {
     navigator.clipboard?.writeText(`${window.location.origin}/live-tracking?id=BB-2026-8412`);
     setCopied(true);
@@ -30,9 +33,9 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
           <span>Parcel Booking Created Successfully!</span>
         </div>
 
-      
+        {/* Left: box label and roadmap | Right: bus info and summary */}
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
-        
+          {/* Left card: box label and shipment steps */}
           <div className="space-y-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 xl:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-[#111827]">
@@ -41,7 +44,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
               <img src={boxLabelImg} alt="" className="h-9 w-9 object-contain" />
             </div>
 
-        
+            {/* Dashed red  box label showing Booking Number, route, weight, and OTP */}
             <div className="rounded-2xl border-2 border-dashed border-[#DC2626] bg-[#FEF2F2] px-6 py-8 text-center">
               <p className="text-[11px] font-bold tracking-wider text-[#DC2626] uppercase">
                 BusBox Booking Number
@@ -67,7 +70,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-[#111827]">Shipment roadmap</h3>
 
-              {/* Road map*/}
+              {/* Dotted progress bar across the 3 steps */}
               <div className="relative mx-auto flex max-w-md items-center justify-between py-2">
                 <div className="absolute right-6 left-6 h-3 rounded-full bg-[#111827]">
                   <div className="mt-[5px] border-t-2 border-dashed border-white/70" />
@@ -102,7 +105,7 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          
+          {/* Right card: next bus info, booking summary, and buttons */}
           <div className="space-y-5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <div>
               <h3 className="text-sm font-bold text-[#111827]">Next First-Mile Bus (Bus A)</h3>

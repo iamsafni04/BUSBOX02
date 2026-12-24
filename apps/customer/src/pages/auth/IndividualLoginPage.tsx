@@ -1,4 +1,4 @@
-// Individual login
+//  Individual Login
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
@@ -12,13 +12,16 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// showss the Individual customer login form and navigates to /dashboard
 export function IndividualLoginPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  // stores what user types in login form
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
 
+  // Check that phone and password are entered before going to the dashboard.
   function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!phone.trim() || !password.trim()) {
@@ -46,7 +49,7 @@ export function IndividualLoginPage({ onCustomerCareClick }: Props) {
         </div>
 
         <div className="space-y-4">
-          {/* +94 phone input */}
+          {/* +94 phone number input area*/}
           <div className="space-y-1.5">
             <label htmlFor="ind-phone" className="block text-xs font-semibold text-[#111827]">
               Phone number

@@ -1,4 +1,4 @@
-// business signup
+//  Corporate Business sign up
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CORPORATE_SIGNUP_STEPS, SignUpLayout } from "../../components/auth/SignUpLayout";
@@ -12,8 +12,10 @@ type Props = {
     onCustomerCareClick?: () => void;
 };
 
+//shows Corporate Sign-Up Steps  and savess form state when navigating backward.
 export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
     const navigate = useNavigate();
+    // Starts at Step 2 because Step 1 was choosing Account Type on /signup.
     const [step, setStep] = useState(2);
 
     const [details, setDetails] = useState<CorporateDetailsData>({
@@ -40,7 +42,7 @@ export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
         acceptedTerms: false,
     });
 
-    // sidebar
+    // Pick the left sidebar title for the current step.
     let guideTitle = "Tell us about your business.";
     if (step === 3) guideTitle = "Verify your business.";
     else if (step === 4) guideTitle = "Protect your account.";

@@ -1,6 +1,7 @@
-// Demo customer shipments, profile, and points data matching the BusBox Figma screens.
+// Sample data for the Customer Portal (will connect to the backend API later).
 import { DEMO_HUBS, DEMO_LIVE_BUSES, type ParcelStatus } from "@busbox/database";
 
+// Data format for one parcel shipment.
 export type CustomerShipment = {
   bookingId: string;
   receiver: string;
@@ -14,6 +15,7 @@ export type CustomerShipment = {
   actionLabel: "Track Live" | "Receipt" | "View Hub";
 };
 
+// Data format for one loyalty points history row.
 export type PointsActivityItem = {
   id: string;
   type: "earned" | "used";
@@ -22,7 +24,7 @@ export type PointsActivityItem = {
   points: string;
 };
 
-// Exact sample shipments shown on Dashboard and My Parcels in Figma
+// Sample parcels used across the Customer Portal.
 export const CUSTOMER_SHIPMENTS: CustomerShipment[] = [
   {
     bookingId: "BB-2026-8412",
@@ -86,7 +88,7 @@ export const CUSTOMER_SHIPMENTS: CustomerShipment[] = [
   },
 ];
 
-// Customer profile & loyalty points shown on 07 — Customer Profile
+// Signed-in customer profile details and points summary.
 export const CUSTOMER_PROFILE = {
   initials: "CM",
   name: "Customer Name",
@@ -101,6 +103,7 @@ export const CUSTOMER_PROFILE = {
   pointsUsed: 260,
 };
 
+// Sample loyalty points history rows.
 export const POINTS_ACTIVITY: PointsActivityItem[] = [
   { id: "1", type: "earned", label: "Points earned", date: "15 Dec 2026", points: "+450" },
   { id: "2", type: "used", label: "Points used", date: "12 Dec 2026", points: "-160" },
@@ -109,4 +112,5 @@ export const POINTS_ACTIVITY: PointsActivityItem[] = [
   { id: "5", type: "earned", label: "Points earned", date: "01 Dec 2026", points: "+550" },
 ];
 
+// Share hub and live bus data from @busbox/database.
 export { DEMO_HUBS, DEMO_LIVE_BUSES };

@@ -1,4 +1,4 @@
-// Password reset 
+//  Forgot Password-reset password
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BackIconButton, PortalLogo } from "@busbox/ui";
@@ -10,12 +10,15 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Renders the password recovery card 
 export function ForgotPasswordPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
   const [contact, setContact] = useState("");
   const [error, setError] = useState("");
+  // Tracks if the reset link has been sent.
   const [sent, setSent] = useState(false);
 
+  // Check that an email or phone was entered, then show the confirmation message.
   function handleReset(e: React.FormEvent) {
     e.preventDefault();
     if (!contact.trim()) {

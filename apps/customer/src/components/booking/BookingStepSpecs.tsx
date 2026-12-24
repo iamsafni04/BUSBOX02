@@ -1,9 +1,10 @@
-// parcel specification
+// Booking step 3: parcel weight, size, category, and optional photo.
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BackIconButton } from "@busbox/ui";
 import specsImg from "../../assets/booking/illustration-specifications.svg";
 
+// Parcel weight, size, category, and photo fields.
 export type ParcelSpecsData = {
   weight: string;
   unit: "kg" | "lb";
@@ -21,12 +22,15 @@ type Props = {
   onGenerate: () => void;
 };
 
+// Shows parcel detail inputs and buttons to save draft or generate booking.
 export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props) {
+  // Shows a confirmation message when the user saves as draft.
   const [draftSaved, setDraftSaved] = useState(false);
 
   const inputStyle =
     "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]";
 
+  // Save the uploaded photo's file name.
   function handlePhotoPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) onChange({ ...specs, photoName: file.name });
@@ -40,7 +44,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
           <img src={specsImg} alt="" className="h-10 w-10 object-contain" />
         </div>
 
-        {/* Weight toggle */}
+        {/* Weight input with kg / lb toggle */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
           <div className="space-y-1.5 sm:col-span-5">
             <label className="block text-xs font-semibold text-[#111827]">
@@ -132,7 +136,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
           />
         </div>
 
-        {/* Parcel photo */}
+        {/* Optional parcel photo upload box */}
         <div className="space-y-1.5">
           <span className="block text-xs font-semibold text-[#111827]">Parcel photo</span>
           <label className="flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] text-xs font-semibold text-[#DC2626] hover:border-[#DC2626] hover:bg-[#FEF2F2]">
@@ -154,7 +158,7 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
         )}
       </div>
 
-      {/* Footer*/}
+      {/* Back, Save Draft, and Generate Booking buttons */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-2">
           <BackIconButton onClick={onBack} ariaLabel="Back to route" />

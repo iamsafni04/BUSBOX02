@@ -1,10 +1,10 @@
-// Sign-Up layout 
+// Shared multi-step Sign-Up layout -red-5 steps
 import type { ReactNode } from "react";
 import { CustomerCareButton } from "@busbox/ui";
 import busboxLogoBadge from "../../assets/auth/busbox-logo-badge.png";
 import iconStepCheck from "../../assets/auth/icon-step-check.svg";
 
-/**  Individual Sign-Up. */
+// Step names for Individual sign-up.
 export const INDIVIDUAL_SIGNUP_STEPS = [
   "Account type",
   "Personal details",
@@ -13,7 +13,7 @@ export const INDIVIDUAL_SIGNUP_STEPS = [
   "Phone verification",
 ];
 
-/** Corporate Sign-U */
+// Step names for Corporate sign-up.
 export const CORPORATE_SIGNUP_STEPS = [
   "Account type",
   "Corporate details",
@@ -22,20 +22,17 @@ export const CORPORATE_SIGNUP_STEPS = [
   "Email verification",
 ];
 
+// inputs or content needed by signup layout(current step,sidebar,form)
 interface SignUpLayoutProps {
-
   currentStep: number;
   steps?: string[];
-  
   guideTitle: string;
-
   guideSubtitle?: string;
   children: ReactNode;
   onCustomerCareClick?: () => void;
 }
 
-/**
- */
+// Renders the red step-tracker sidebar on the left and signup card onright
 export function SignUpLayout({
   currentStep,
   steps = INDIVIDUAL_SIGNUP_STEPS,
@@ -46,7 +43,7 @@ export function SignUpLayout({
 }: SignUpLayoutProps) {
   return (
     <div className="flex min-h-screen w-full bg-[#F9FAFB]">
-      {/*  Sidebar */}
+      {/* Left red Sign-Up guide sidebar  and step progress */}
       <aside className="hidden w-[484px] shrink-0 flex-col justify-between bg-[#DC2626] px-[52px] py-12 text-white lg:flex">
         
         <div className="flex items-center gap-2.5">
@@ -62,7 +59,7 @@ export function SignUpLayout({
           </span>
         </div>
 
-        {/*  vertical progress list */}
+        {/* Step heading and 5-step list */}
         <div className="my-auto flex flex-col gap-8 py-6">
           <div className="flex flex-col gap-3">
             <span className="text-[12px] leading-[18px] font-bold tracking-wide text-white uppercase">
@@ -78,7 +75,7 @@ export function SignUpLayout({
             ) : null}
           </div>
 
-          {/* progress tracker */}
+          {/* Shows completed, current, and upcoming steps */}
           <ol className="flex flex-col gap-2">
             {steps.map((label, index) => {
               const stepNumber = index + 1;
@@ -92,7 +89,7 @@ export function SignUpLayout({
                     isActive ? "bg-white" : ""
                   }`}
                 >
-                  {/* Step circle */}
+                  {/* Circle shows a check if done, or the step number */}
                   <span
                     className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                       isActive
@@ -126,20 +123,20 @@ export function SignUpLayout({
           </ol>
         </div>
 
-      
+        {/* Bottom copyright text */}
         <p className="text-[12px] leading-[18px] font-medium text-white">
           © 2026 BusBox Sri Lanka
         </p>
       </aside>
 
-      {/*  Signup Card */}
+      {/* Rightt canvas  white signup card */}
       <main className="flex flex-1 items-center justify-center bg-[#F9FAFB] p-6 sm:p-10">
         <div className="w-full max-w-[600px] rounded-[16px] border border-[#E5E7EB] bg-white p-8 shadow-[0_12px_32px_0_rgba(15,23,38,0.06)]">
           {children}
         </div>
       </main>
 
-      {/* Customer Care */}
+      {/*  Customer Care button*/}
       <CustomerCareButton onClick={onCustomerCareClick} />
     </div>
   );
