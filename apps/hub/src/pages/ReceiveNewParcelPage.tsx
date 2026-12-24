@@ -1,11 +1,20 @@
 import { useState } from "react";
 import { CheckCircle2, Printer, QrCode, Search, X } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 export function ReceiveNewParcelPage() {
   const [bookingInput, setBookingInput] = useState("BB-2026-0501");
+  const [bookingParcel, setBookingParcel] = useState<ParcelRecord | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
+
+  const handleLookup = async (bookingNo: string) => {
+    const found = await hubApi.lookupBooking(bookingNo);
+    setBookingParcel(found);
+    setShowDetails(true);
+    setQrGenerated(false);
+  };
 
   return (
     <div className="space-y-6">
@@ -25,7 +34,7 @@ export function ReceiveNewParcelPage() {
           </div>
           <button
             type="button"
-            onClick={() => setShowDetails(true)}
+            onClick={() => handleLookup(bookingInput)}
             className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
           >
             Search Booking
@@ -83,7 +92,12 @@ export function ReceiveNewParcelPage() {
           <div className="mt-5">
             <button
               type="button"
-              onClick={() => setQrGenerated(true)}
+              onClick={async () => {
+                if (bookingParcel) {
+                  await hubApi.acceptParcel(bookingParcel.id);
+                }
+                setQrGenerated(true);
+              }}
               className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
             >
               {qrGenerated ? "QR Label Generated" : "Generate QR Label"}
@@ -155,7 +169,7 @@ export function ReceiveNewParcelPage() {
                 onClick={() => {
                   setBookingInput("BB-2026-0501");
                   setShowScanner(false);
-                  setShowDetails(true);
+                  handleLookup("BB-2026-0501");
                 }}
                 className="rounded-xl bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#B91C1C]"
               >

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Minus, Plus, Search } from "lucide-react";
+import { hubApi } from "../services/hubApi";
 
 const EVENTS = [
   {
@@ -34,6 +35,32 @@ const EVENTS = [
 
 export function ParcelTrackingPage() {
   const [parcelId, setParcelId] = useState("BBX-90418");
+  const [events, setEvents] = useState(EVENTS);
+
+  useEffect(() => {
+    let active = true;
+    const id = parcelId.trim() || "BBX-90418";
+    hubApi
+      .getParcelEvents(id)
+      .then((data) => {
+        if (!active || data.length === 0) return;
+        setEvents(
+          data.map((ev: Record<string, unknown>) => ({
+            title: String(ev.title ?? "Event"),
+            meta: `${new Date(String(ev.created_at)).toLocaleString()} · ${String(ev.hub_code ?? "CMB-01")}`,
+            status: String(ev.status ?? "Completed"),
+            dotClass: ev.status === "Completed" ? "bg-[#059669]" : "bg-[#DC2626]",
+            badgeClass: ev.status === "Completed" ? "bg-[#ECFDF5] text-[#059669]" : "bg-[#FEF3C7] text-[#D97706]",
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setEvents(EVENTS);
+      });
+    return () => {
+      active = false;
+    };
+  }, [parcelId]);
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
@@ -110,7 +137,7 @@ export function ParcelTrackingPage() {
       {/* Tracking events */}
       <h3 className="mt-6 text-base font-bold text-[#111827]">Tracking events</h3>
       <div className="mt-3 space-y-3">
-        {EVENTS.map((ev) => (
+        {events.map((ev) => (
           <div
             key={ev.title}
             className="flex items-center justify-between gap-4 rounded-xl bg-[#F9FAFB] px-4 py-3.5"

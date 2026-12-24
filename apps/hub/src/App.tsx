@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
 import { PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -51,7 +52,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
   const [openReceived, setOpenReceived] = useState(true);
   const [openSent, setOpenSent] = useState(true);
   const [detailSource, setDetailSource] = useState<"customer" | "conductor">("customer");
-  const [selectedParcelId, setSelectedParcelId] = useState<string>("BBX-90421");
+  const [selectedParcelId, setSelectedParcelId] = useState<string>(DEFAULT_IDS.parcelId);
 
   const path = location.pathname;
   const meta = PAGE_META[path] ?? PAGE_META["/dashboard"];
@@ -100,13 +101,13 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
 
   return (
     <PortalLayout
-      portalName="Hub Portal"
+      portalName={HUB_CONFIG.portalName}
       pageTitle={meta.title}
       pageSubtitle={meta.subtitle}
       navItems={navItems}
       quickActions={quickActions}
-      userName="Amna"
-      userRole="Colombo Central Hub"
+      userName={HUB_CONFIG.operatorName}
+      userRole={HUB_CONFIG.hubName}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
       onCustomerCareClick={onOpenCare}
@@ -254,7 +255,7 @@ export function App() {
             </p>
             <div className="flex items-center gap-2 font-semibold text-[#DC2626]">
               <Phone className="h-4 w-4" />
-              <span>+94 123456789</span>
+              <span>{HUB_CONFIG.supportPhone}</span>
             </div>
           </div>
         </div>

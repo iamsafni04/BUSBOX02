@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, Bus, KeyRound, Search } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface SentParcel {
   id: string;
@@ -47,13 +48,33 @@ export function SentParcelsPage({
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
   const [otpInput, setOtpInput] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
+  const [rows, setRows] = useState<SentParcel[]>([]);
 
-  const rows =
-    mode === "receiver"
-      ? DISPATCHED_TO_RECEIVER
-      : subTab === "hub"
-      ? HANDED_OVER_HUB_LIST
-      : HANDED_OVER_CONDUCTOR_LIST;
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getSentParcels(mode, subTab)
+      .then((data: ParcelRecord[]) => {
+        if (!active) return;
+        setRows(
+          data.map((d) => ({
+            id: d.id,
+            destinationHub: d.destination,
+            bus: d.bus,
+            route: `${d.origin} → ${d.destination}`,
+            assignedDate: d.timestamp,
+            handoverStatus: d.handoverStatus,
+            confirmedAt: d.handoverStatus === "Received by Conductor" ? d.timestamp : "—",
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setRows([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, subTab]);
 
   const filtered = rows.filter(
     (r) =>

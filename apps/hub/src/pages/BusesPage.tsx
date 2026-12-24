@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Bus } from "lucide-react";
+import { hubApi } from "../services/hubApi";
 
 interface BusItem {
   busNumber: string;
@@ -10,26 +11,39 @@ interface BusItem {
   status: "Arriving" | "Arrived" | "Boarding" | "Departed";
 }
 
-const INCOMING_BUSES: BusItem[] = [
-  { busNumber: "SP-8820", route: "Galle → Colombo", time: "ETA 10:45", parcels: 14, conductor: "S. Kumara", status: "Arriving" },
-  { busNumber: "NB-4412", route: "Kurunegala → Colombo", time: "Arrived 09:30", parcels: 9, conductor: "R. Bandara", status: "Arrived" },
-];
-
-const OUTGOING_BUSES: BusItem[] = [
-  { busNumber: "CP-3310", route: "Colombo → Kandy", time: "Departs 11:15", parcels: 18, conductor: "A. Perera", status: "Boarding" },
-  { busNumber: "WP-7731", route: "Colombo → Jaffna", time: "Departed 08:30", parcels: 24, conductor: "K. Silva", status: "Departed" },
-];
-
-const ASSIGNED_PARCELS = [
-  { id: "BBX-90621", description: "Printed documents", destination: "Jaffna Hub", assignedAt: "15:40", status: "Received by Conductor", confirmedAt: "16:25" },
-  { id: "BBX-90622", description: "Padded book parcel", destination: "Jaffna Hub", assignedAt: "15:40", status: "Received by Conductor", confirmedAt: "16:25" },
-  { id: "BBX-90623", description: "Household linen", destination: "Jaffna Hub", assignedAt: "15:40", status: "Received by Conductor", confirmedAt: "16:26" },
-  { id: "BBX-90624", description: "Sealed stationery carton", destination: "Jaffna Hub", assignedAt: "15:41", status: "Received by Conductor", confirmedAt: "16:26" },
-];
-
 export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
   const [selectedBus, setSelectedBus] = useState<BusItem | null>(null);
-  const buses = mode === "incoming" ? INCOMING_BUSES : OUTGOING_BUSES;
+  const [buses, setBuses] = useState<BusItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getTrips()
+      .then((data) => {
+        if (!active) return;
+        setBuses(
+          data.map((t: Record<string, unknown>) => {
+            const assign = Array.isArray(t.trip_assignments) ? t.trip_assignments[0] : t.trip_assignments;
+            const busObj = assign && typeof assign === "object" ? (assign as Record<string, unknown>).buses : null;
+            const profObj = assign && typeof assign === "object" ? (assign as Record<string, unknown>).profiles : null;
+            return {
+              busNumber: String((busObj && (busObj as Record<string, string>).plate_number) || t.trip_number || "BUS"),
+              route: String(t.trip_number ?? "Route"),
+              time: String(t.departure_at ?? "").slice(11, 16) || "Scheduled",
+              parcels: 0,
+              conductor: String((profObj && (profObj as Record<string, string>).display_name) || "Assigned"),
+              status: (mode === "incoming" ? "Arriving" : "Boarding") as BusItem["status"],
+            };
+          })
+        );
+      })
+      .catch(() => {
+        if (active) setBuses([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   if (selectedBus) {
     return (
@@ -71,20 +85,11 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
-                {ASSIGNED_PARCELS.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F9FAFB]">
-                    <td className="px-6 py-3.5 font-bold text-[#111827]">{p.id}</td>
-                    <td className="px-4 py-3.5 text-[#374151]">{p.description}</td>
-                    <td className="px-4 py-3.5 text-[#374151]">{p.destination}</td>
-                    <td className="px-4 py-3.5 text-[#6B7280]">{p.assignedAt}</td>
-                    <td className="px-4 py-3.5">
-                      <span className="inline-flex rounded-full bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#059669]">
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-[#6B7280]">{p.confirmedAt}</td>
-                  </tr>
-                ))}
+                <tr>
+                  <td colSpan={6} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    No assigned parcels loaded for {selectedBus.busNumber}.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
