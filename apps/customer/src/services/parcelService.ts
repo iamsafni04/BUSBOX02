@@ -68,6 +68,7 @@ export type CreateBookingInput = {
   weightKg: number;
   dimensionsCm: string;
   category: string;
+  photoFile?: File | null;
 };
 
 type HubRow = {
@@ -471,7 +472,20 @@ export async function createParcelBooking(
     status: "BOOKED",
   });
 
-  // 5. Notify the customer in public.notifications.
+  // 5. Upload optional parcel photo into the private parcel-photos bucket.
+  if (input.photoFile) {
+    const ext = input.photoFile.name.split(".").pop()?.toLowerCase() || "jpg";
+    const filePath = `${customerId}/${bookingId}.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from("parcel-photos")
+      .upload(filePath, input.photoFile, { upsert: true });
+
+    if (uploadError) {
+      throw new Error(`Booking saved, but parcel photo upload failed: ${uploadError.message}`);
+    }
+  }
+
+  // 6. Notify the customer in public.notifications.
   await addNotification(customerId, {
     title: "Booking confirmed",
     message: `${bookingId} · ${originHub.name} → ${destinationHub.name}`,

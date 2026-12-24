@@ -79,6 +79,7 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
       weightKg,
       dimensionsCm: `${specs.lengthCm}x${specs.widthCm}x${specs.heightCm} cm`,
       category: specs.category,
+      photoFile: specs.photoFile,
     });
 
     return created.bookingId;

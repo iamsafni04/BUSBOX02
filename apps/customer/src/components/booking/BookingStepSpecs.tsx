@@ -13,6 +13,7 @@ export type ParcelSpecsData = {
   lengthCm: string;
   category: string;
   photoName: string;
+  photoFile?: File | null;
 };
 
 type Props = {
@@ -30,10 +31,10 @@ export function BookingStepSpecs({ specs, onChange, onBack, onGenerate }: Props)
   const inputStyle =
     "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]";
 
-  // Save the uploaded photo's file name.
+  // Save the uploaded photo's file name and real File for Supabase Storage.
   function handlePhotoPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) onChange({ ...specs, photoName: file.name });
+    if (file) onChange({ ...specs, photoName: file.name, photoFile: file });
   }
 
   return (
