@@ -44,22 +44,66 @@ import {
 import {
   loadConductorAccount, saveConductorAccount, showsBellAlert,
 } from "./services/conductorAccountService";
-import { clearDemoSession, createDemoRecoveryCode, hasDemoSession, isDemoAuthEnabled, startDemoSession } from "./services/demoAuth";
+import { preparePreview, clearSession, restoreSession, revoke, sessionKey, type ConductorSession } from "./services/conductorAuth";
 import "./pages/TripPages.css";
 
 const hubDropStops = [...new Set(hubBatch.parcels.map(({ dropLocation }) => dropLocation))];
 
-/** Routes to the dashboard only during an active development preview. */
+/** Validate saved sessions before rendering any protected route. */
 export function App() {
-  // Read the stored demo session once so refreshing a signed-in tab keeps it open.
-  const [signedIn, setSignedIn] = useState(hasDemoSession);
+  const [session, setSession] = useState<ConductorSession | null | undefined>(undefined);
+
+  // Discard late responses when React remounts or another tab changes its login.
+  useEffect(() => {
+    let version = 0;
+    function restore() {
+      const request = ++version;
+      setSession(undefined);
+      restoreSession().catch(() => null).then((value) => {
+        if (request !== version) return;
+        if (value) preparePreview(value.id);
+        setSession(value);
+      });
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === sessionKey || event.key === null) restore();
+    }
+    restore();
+    window.addEventListener("storage", onStorage);
+    return () => { version++; window.removeEventListener("storage", onStorage); };
+  }, []);
+
+  // Expire the UI with the server-issued token, including after sleep.
+  useEffect(() => {
+    if (!session) return;
+    const expire = () => {
+      if (Date.now() >= session.expiresAt) setSession(null);
+    };
+    const timer = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()));
+    window.addEventListener("focus", expire);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", expire); };
+  }, [session]);
+
+  if (session === undefined) return <p role="status">Checking session...</p>;
+  return <Portal key={session?.id ?? "guest"} session={session} setSession={setSession} />;
+}
+
+/** Keep the local trip preview separate from the authenticated identity. */
+function Portal({ session, setSession }: {
+  session: ConductorSession | null;
+  setSession: (session: ConductorSession | null) => void;
+}) {
+  const signedIn = Boolean(session);
   const [pickups, setPickups] = useState(loadCustomerPickups);
   const [hubReceipt] = useState(loadHubBatchReceipt);
   const [dispatchReceipts, setDispatchReceipts] = useState(loadCustomerDispatches);
   const [hubDispatchReceipts] = useState(loadHubDispatches);
   const [support, setSupport] = useState(loadConductorSupport);
-  const [account, setAccount] = useState(loadConductorAccount);
-  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [account, setAccount] = useState(() => {
+    const saved = loadConductorAccount();
+    return session ? { ...saved, profile: { ...saved.profile, displayName: session.name } } : saved;
+  });
+  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
   const batch = getHubBatch(hubReceipt);
   const inventory = getOnboardParcels(pickups, batch.received);
   const completedDispatches = getCompletedCustomerDispatches(dispatchReceipts, inventory);
@@ -83,16 +127,11 @@ export function App() {
     }
   }, [account, dispatchReceipts, pickups, signedIn, support]);
 
-  /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
-  function handleSignIn(remember: boolean) {
-    if (startDemoSession(remember)) setSignedIn(true);
-  }
-
-  /** Clears the demo session and returns the user to the sign-in screen. */
+  /** Close local access immediately, even if the server is offline. */
   function handleSignOut() {
-    clearDemoSession();
-    setRecoveryCode(null);
-    setSignedIn(false);
+    clearSession();
+    setSession(null);
+    if (session) void revoke(session.token);
   }
 
   /** Updates the shared receipt list so history and bus capacity stay in sync. */
@@ -124,14 +163,10 @@ export function App() {
       <Routes>
         <Route
           path="/sign-in"
-          element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={handleSignIn} />}
+          element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={(user) => { preparePreview(user.id); setSession(user); }} />}
         />
-        {isDemoAuthEnabled && (
-          <>
-            <Route path="/forgot-password" element={<ForgotPasswordPage onRequest={() => setRecoveryCode(createDemoRecoveryCode())} />} />
-            <Route path="/reset-password" element={<ResetPasswordPage code={recoveryCode} onClear={() => setRecoveryCode(null)} />} />
-          </>
-        )}
+        <Route path="/forgot-password" element={<ForgotPasswordPage onRequest={setRecoveryEmail} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage email={recoveryEmail} onClear={() => setRecoveryEmail(null)} onSuccess={handleSignOut} />} />
         <Route element={signedIn
           ? <ConductorLayout trip={trip} displayName={account.profile.displayName}
             hasUnreadNotifications={notifications.some((notification) => showsBellAlert(notification, account.preferences))} onSignOut={handleSignOut} />
@@ -165,7 +200,7 @@ export function App() {
             <SettingsPage preferences={account.preferences} onSave={(preferences) => setAccount((current) => ({ ...current, preferences }))} />
           } />
           <Route path="/account" element={
-            <AccountPage profile={account.profile} deliveryCount={trip.parcelsDelivered} complaintCount={complaints.length}
+            <AccountPage email={session?.email} profile={account.profile} deliveryCount={trip.parcelsDelivered} complaintCount={complaints.length}
               netRevenueLkr={revenue.netRevenueLkr} onSave={(profile) => setAccount((current) => ({ ...current, profile }))}
               onSignOut={handleSignOut} />
           } />

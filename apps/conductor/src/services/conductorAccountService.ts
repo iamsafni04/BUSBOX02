@@ -18,7 +18,6 @@ interface ConductorAccount {
 }
 
 const STORAGE_KEY = "busbox.conductor.account";
-export const DEMO_ACCOUNT_EMAIL = "conductor@example.invalid";
 export const DEMO_MISSING_DELIVERY_COUNT = 2;
 
 const defaultAccount: ConductorAccount = {

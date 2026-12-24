@@ -1,62 +1,73 @@
-// Previews password recovery without sending email or saving any passwords.
+// Requests an emailed recovery code and exchanges it for a password update.
 import { useState, type FormEvent } from "react";
 import { BackIconButton, Button } from "@busbox/ui";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { DEMO_ACCOUNT_EMAIL } from "../services/conductorAccountService";
+import { requestRecovery, resetPassword } from "../services/conductorAuth";
 import { ConductorAuthLayout } from "./ConductorAuthLayout";
 
-/** Starts a local recovery request using the sample account email. */
-export function ForgotPasswordPage({ onRequest }: { onRequest: () => void }) {
+/** Request recovery without revealing whether the email is registered. */
+export function ForgotPasswordPage({ onRequest }: { onRequest: (email: string) => void }) {
   const navigate = useNavigate();
   const { state } = useLocation();
   const returnTo = state?.returnTo === "/account" ? "/account" : "/sign-in";
 
-  /** Opens the reset step with a new in-memory demo code. */
-  function requestRecovery(event: FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  /** Keep the destination email in memory, never in the URL. */
+  async function sendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onRequest();
-    navigate("/reset-password", { state: { returnTo } });
+    if (busy) return;
+    const email = String(new FormData(event.currentTarget).get("email")).trim();
+    setBusy(true);
+    try {
+      await requestRecovery(email);
+      onRequest(email);
+      navigate("/reset-password", { state: { returnTo } });
+    } catch {
+      setError("Could not request a code. Please try again later.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <ConductorAuthLayout
       recoveryStep="forgot" title="Forgot password?"
       brandHeadline="Conductor account recovery"
-      brandDescription="Preview the BusBox password recovery flow."
-      highlights={["1. Enter the conductor email", "2. Verify with a six-digit recovery code", "3. Choose a test password"]}
+      brandDescription="Recover access to your BusBox account."
+      highlights={["1. Enter the conductor email", "2. Check your email for a code", "3. Choose a new password"]}
     >
-      <p className="sign-in-notice">The recovery code appears in this browser.</p>
-      <form className="recovery-form" onSubmit={requestRecovery}>
+      <p className="sign-in-notice">If your account exists, you will receive an email.</p>
+      <form className="recovery-form" onSubmit={sendCode}>
         <div className="recovery-field">
           <label htmlFor="recovery-email">Conductor email</label>
-          <input id="recovery-email" type="email" defaultValue={DEMO_ACCOUNT_EMAIL} autoComplete="off" required />
+          <input id="recovery-email" type="email" name="email" autoComplete="email" required />
         </div>
+        {error && <p role="alert" className="recovery-error">{error}</p>}
         <div className="recovery-actions">
           <BackIconButton ariaLabel={returnTo === "/account" ? "Back to account" : "Back to sign in"} onClick={() => navigate(returnTo)} />
-          <Button className="sign-in-submit" type="submit">Generate recovery code</Button>
+          <Button className="sign-in-submit" type="submit" disabled={busy}>Send recovery code</Button>
         </div>
       </form>
     </ConductorAuthLayout>
   );
 }
 
-/** Validates a single demo reset attempt and discards the sample password. */
-export function ResetPasswordPage({ code, onClear }: { code: string | null; onClear: () => void }) {
+/** Supabase verifies the code before the password is updated. */
+export function ResetPasswordPage({ email, onClear, onSuccess }: { email: string | null; onClear: () => void; onSuccess: () => void }) {
   const [error, setError] = useState("");
-  const [completed, setCompleted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const { state } = useLocation();
   const returnTo = state?.returnTo === "/account" ? "/account" : "/sign-in";
   const backLabel = returnTo === "/account" ? "Back to account" : "Back to sign in";
 
-  /** Confirms the current recovery code and sample passwords without retaining them. */
-  function resetSamplePassword(event: FormEvent<HTMLFormElement>) {
+  /** Only submit matching passwords and a server-issued email code. */
+  async function submitReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!email || busy) return;
     const fields = new FormData(event.currentTarget);
-    if (fields.get("code") !== code) {
-      setError("Enter the six-digit code shown above.");
-      return;
-    }
     const password = String(fields.get("password") ?? "");
     if (password.length < 8 || !password.trim()) {
       setError("Use at least eight characters.");
@@ -66,54 +77,51 @@ export function ResetPasswordPage({ code, onClear }: { code: string | null; onCl
       setError("The passwords must match.");
       return;
     }
-    event.currentTarget.reset();
-    setCompleted(true);
-    onClear();
+    setBusy(true);
+    try {
+      await resetPassword(email, String(fields.get("code")), password);
+      // Replace the reset route before clearing the session remounts the router.
+      window.location.replace("/sign-in?passwordChanged=1");
+      onSuccess();
+    } catch {
+      setError("Reset failed. Check the code, password and account access, or request another code.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (!code && !completed) return <Navigate replace to="/forgot-password" state={{ returnTo }} />;
+  if (!email) return <Navigate replace to="/forgot-password" state={{ returnTo }} />;
 
   return (
     <ConductorAuthLayout
       recoveryStep="reset" title="Reset password"
       brandHeadline="Reset your conductor password"
-      brandDescription="Use the recovery code shown on this page."
-      highlights={["1. Enter the six-digit recovery code", "2. Choose a test password", "3. Confirm the password"]}
+      brandDescription="Use the recovery code sent to your email."
+      highlights={["1. Enter the emailed recovery code", "2. Choose a new password", "3. Confirm the password"]}
     >
-      {completed ? (
-        <div className="recovery-form">
-          <p className="recovery-success" role="status">Recovery preview complete. The password was discarded.</p>
-          <Link className="sign-in-link recovery-return" to={returnTo} replace>{backLabel}</Link>
+      <form className="recovery-form" autoComplete="off" onSubmit={submitReset} onChange={() => setError("")}>
+        <div className="recovery-field">
+          <label htmlFor="reset-code">Verification code</label>
+          <input id="reset-code" name="code" inputMode="numeric" pattern="[0-9]{6,10}" maxLength={10} autoComplete="one-time-code" placeholder="Enter email code" required />
         </div>
-      ) : (
-        <>
-          <p className="sign-in-notice">Use a test password for this preview.</p>
-          <p className="recovery-code">Recovery code <output id="recovery-demo-code">{code}</output></p>
-          <form className="recovery-form" autoComplete="off" onSubmit={resetSamplePassword} onChange={() => setError("")}>
-            <div className="recovery-field">
-              <label htmlFor="reset-code">Verification code</label>
-              <input id="reset-code" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Enter six-digit code" required />
-            </div>
-            <div className="recovery-field">
-              <label htmlFor="reset-password">New password</label>
-              <input id="reset-password" name="password" type="password" minLength={8} maxLength={128} required />
-            </div>
-            <div className="recovery-field">
-              <label htmlFor="reset-confirm">Confirm password</label>
-              <input id="reset-confirm" name="confirmPassword" type="password" minLength={8} maxLength={128} required />
-            </div>
-            {error && <p className="recovery-error" role="alert">{error}</p>}
-            <div className="recovery-actions">
-              <BackIconButton ariaLabel="Back to forgot password" onClick={() => {
-                onClear();
-                navigate("/forgot-password", { state: { returnTo } });
-              }} />
-              <Button className="sign-in-submit" type="submit">Reset password</Button>
-            </div>
-            <Link className="sign-in-link recovery-return" to={returnTo} onClick={onClear}>{backLabel}</Link>
-          </form>
-        </>
-      )}
+        <div className="recovery-field">
+          <label htmlFor="reset-password">New password</label>
+          <input id="reset-password" name="password" type="password" minLength={8} maxLength={128} required />
+        </div>
+        <div className="recovery-field">
+          <label htmlFor="reset-confirm">Confirm password</label>
+          <input id="reset-confirm" name="confirmPassword" type="password" minLength={8} maxLength={128} required />
+        </div>
+        {error && <p className="recovery-error" role="alert">{error}</p>}
+        <div className="recovery-actions">
+          <BackIconButton ariaLabel="Back to forgot password" onClick={() => {
+            onClear();
+            navigate("/forgot-password", { state: { returnTo } });
+          }} />
+          <Button className="sign-in-submit" type="submit" disabled={busy}>Reset password</Button>
+        </div>
+        <Link className="sign-in-link recovery-return" to={returnTo} onClick={onClear}>{backLabel}</Link>
+      </form>
     </ConductorAuthLayout>
   );
 }

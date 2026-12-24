@@ -24,6 +24,8 @@
 9. Breakdown Reporting, Complaints, Notifications, Settings & Account
 
 ## Shared Requests for Lead (Ahamed)
+- Phase 03 needs a Supabase Auth test user with an active CONDUCTOR profile (id = Auth user ID), authenticated SELECT on the user's own profile, and a recovery email template containing {{ .Token }}. Confirm these on staging before live testing.
+- Review [the shared schema proposal](apps/conductor/sql/shared-schema-proposal.sql) against the intended staging project and any non-public schemas. Adopt through the shared migration history after review. Confirm profile provisioning, trusted API grants, hub-only writes, and scoped portal access before integration.
 - Enforce hub-only additions to the bus manifest in the shared API. Conductors should have read-only access on Receive by Hub.
 - Authorize only assigned hub staff to confirm hub dispatches in the shared API and coordinate the Hub Portal action with Amna.
 
@@ -39,3 +41,8 @@
 - `#009` — Made Dispatch by Hub read-only too. Retained manifest history and customer dispatch.
 - `#010` — Moved delivery revenue, penalties and net revenue into separate cards above the successful deliveries table.
 - `#011` — Removed “Ongoing” from the dashboard location label.
+- `#012` — Added a development-only Supabase Auth connectivity check using the local publishable key. Sign-in and parcel data remain in preview mode.
+- `#013` — Tested the read-only Phase 02 schema inventory on local PostgreSQL fixtures. Shared schema verification awaits signed-in SQL Editor access.
+- `#014` — Hamsa reported zero visible public base tables. Tested a 22-table proposal on isolated PostgreSQL with simulated Auth roles. All tables enabled RLS, and the test user could see only its own profile. No staging changes applied.
+- `#015` — Replaced preview login with Supabase Auth REST sign-in, active conductor profile verification, short-lived sessions, logout and emailed-code password recovery. Type check and build passed. Mock browser tests covered protected routes, wrong role, inactive account, valid login, reload, sign-out and recovery. Staging verification is pending; operational data is still simulated.
+- `#016` — Fixed the password reset redirect and checked recovery from guest and account pages with simulated responses. All 16 protected pages loaded in the mock session. Live Auth health returned 200, but the profiles endpoint returned PGRST205; real login remains blocked.
