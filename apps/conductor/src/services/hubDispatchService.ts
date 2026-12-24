@@ -1,4 +1,4 @@
-// Transfers parcels already on the assigned bus into the demo receiving hub's custody.
+// Reads the manifest and handover history for the demo receiving hub.
 import type { OnboardParcel } from "./onboardParcelService";
 
 export const RECEIVING_HUB = "Batticaloa Transfer Hub";
@@ -45,22 +45,6 @@ export function getHubDispatchBatch(inventory: OnboardParcel[], receipts: HubDis
   return { waiting, received };
 }
 
-/** Confirms the current manifest once, only after scanning every assigned parcel. */
-export function recordHubDispatch(
-  receipts: HubDispatchReceipt[],
-  inventory: OnboardParcel[],
-  scanned: readonly string[],
-  handedOverAt: string,
-) {
-  const { waiting } = getHubDispatchBatch(inventory, receipts);
-  const scannedLabels = new Set(scanned);
-  if (waiting.length === 0 || scanned.length !== waiting.length
-    || !waiting.every(({ reference }) => scannedLabels.has(reference))) {
-    return receipts;
-  }
-  return [...receipts, ...waiting.map(({ reference }) => ({ reference, handedOverAt }))];
-}
-
 /** Restores the confirmed handovers from this tab, skipping malformed session data. */
 export function loadHubDispatches(): HubDispatchReceipt[] {
   try {
@@ -76,14 +60,5 @@ export function loadHubDispatches(): HubDispatchReceipt[] {
     return [...receipts.values()];
   } catch {
     return [];
-  }
-}
-
-/** Persists completed handovers without retaining draft scans. */
-export function saveHubDispatches(receipts: HubDispatchReceipt[]) {
-  try {
-    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(receipts));
-  } catch {
-    // The demo remains usable with in-memory data if storage is blocked.
   }
 }

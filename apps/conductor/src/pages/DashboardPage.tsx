@@ -30,7 +30,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           <img className="trip-assignment-bus" src={bus} alt="" />
           <div className="trip-card-heading trip-assignment-route">
             <p className="trip-route-name">{trip.title}</p>
-            <span className="trip-location">Ongoing · Near {trip.currentLocation}</span>
+            <span className="trip-location">Near {trip.currentLocation}</span>
           </div>
           <p className="trip-muted">Bus {trip.busRegistration} · Trip {trip.tripNumber}</p>
           <TripTimeline trip={trip} />
@@ -40,7 +40,6 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           </dl>
           <div className="trip-assignment-actions">
             <Link className="trip-stops-link" to="/trip/stops">View stops</Link>
-            <Link className="onboard-value-link" to="/breakdown">Report breakdown</Link>
           </div>
         </section>
 
@@ -69,10 +68,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
             <h2 id="capacity-title">Bus loading status</h2>
             <p className="trip-muted">{trip.busRegistration}</p>
           </div>
-          <div className="trip-card-heading">
-            <Link className="onboard-value-link" to="/onboard">View onboard parcels</Link>
-            <StatusBadge label={trip.parcelSpacesLeft > 0 ? "Not fully loaded" : "Fully loaded"} tone="amber" />
-          </div>
+          <StatusBadge label={trip.parcelSpacesLeft > 0 ? "Not fully loaded" : "Fully loaded"} tone="amber" />
         </div>
         <dl className="trip-capacity-grid">
           <div><dt>Parcels on board</dt><dd>{parcelCount}</dd></div>

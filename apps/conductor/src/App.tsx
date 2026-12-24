@@ -31,10 +31,10 @@ import breakdownActionIcon from "./assets/support/breakdown-action.svg";
 import signOutIcon from "./assets/account/sign-out.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
-import { confirmHubBatch, getHubBatch, hubBatch, loadHubBatchReceipt, saveHubBatchReceipt } from "./services/hubBatchService";
+import { getHubBatch, hubBatch, loadHubBatchReceipt } from "./services/hubBatchService";
 import { getOnboardParcels } from "./services/onboardParcelService";
 import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustomerDispatches, recordCustomerDispatch, saveCustomerDispatches } from "./services/customerDispatchService";
-import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB, recordHubDispatch, saveHubDispatches } from "./services/hubDispatchService";
+import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB } from "./services/hubDispatchService";
 import { getDeliveredHistory } from "./services/deliveryHistoryService";
 import { getTripRevenue } from "./services/revenueService";
 import {
@@ -54,9 +54,9 @@ export function App() {
   // Read the stored demo session once so refreshing a signed-in tab keeps it open.
   const [signedIn, setSignedIn] = useState(hasDemoSession);
   const [pickups, setPickups] = useState(loadCustomerPickups);
-  const [hubReceipt, setHubReceipt] = useState(loadHubBatchReceipt);
+  const [hubReceipt] = useState(loadHubBatchReceipt);
   const [dispatchReceipts, setDispatchReceipts] = useState(loadCustomerDispatches);
-  const [hubDispatchReceipts, setHubDispatchReceipts] = useState(loadHubDispatches);
+  const [hubDispatchReceipts] = useState(loadHubDispatches);
   const [support, setSupport] = useState(loadConductorSupport);
   const [account, setAccount] = useState(loadConductorAccount);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
@@ -77,13 +77,11 @@ export function App() {
   useEffect(() => {
     if (signedIn) {
       saveCustomerPickups(pickups);
-      if (hubReceipt) saveHubBatchReceipt(hubReceipt);
       saveCustomerDispatches(dispatchReceipts);
-      saveHubDispatches(hubDispatchReceipts);
       saveConductorSupport(support);
       saveConductorAccount(account);
     }
-  }, [account, dispatchReceipts, hubDispatchReceipts, hubReceipt, pickups, signedIn, support]);
+  }, [account, dispatchReceipts, pickups, signedIn, support]);
 
   /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
   function handleSignIn(remember: boolean) {
@@ -103,22 +101,10 @@ export function App() {
     setPickups((current) => recordCustomerPickup(current, bookingNumber, receivedAt));
   }
 
-  /** Accepts a complete hub batch once and updates the dashboard through the shared trip. */
-  function handleConfirmHubBatch(scanned: readonly string[]) {
-    const receivedAt = new Date().toISOString();
-    setHubReceipt((current) => current ?? confirmHubBatch(scanned, receivedAt));
-  }
-
   /** Applies the verified customer handover once and keeps the inventory totals in sync. */
   function handleCustomerDispatch(reference: string) {
     const deliveredAt = new Date().toISOString();
     setDispatchReceipts((current) => recordCustomerDispatch(current, parcels, reference, deliveredAt));
-  }
-
-  /** Transfers the confirmed hub manifest and updates the shared onboard inventory. */
-  function handleHubDispatch(scanned: readonly string[]) {
-    const handedOverAt = new Date().toISOString();
-    setHubDispatchReceipts((current) => recordHubDispatch(current, inventory, scanned, handedOverAt));
   }
 
   /** Records the saved incident and makes its notification available in the portal. */
@@ -155,8 +141,7 @@ export function App() {
           <Route path="/receive/customer" element={<ReceiveByCustomerPage pickups={pickups} onReceive={handleReceive} />} />
           <Route path="/receive/hub" element={
             <HubHandoverPage key="receive-hub" trip={trip} direction="receive"
-              batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops, newlyTransferredCount: batch.newlyReceivedCount }}
-              onConfirm={handleConfirmHubBatch} />
+              batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops }} />
           } />
           <Route path="/onboard" element={<OnboardParcelsPage trip={trip} parcels={parcels} />} />
           <Route path="/onboard/value" element={<OnboardParcelValuePage trip={trip} parcels={parcels} />} />
@@ -166,8 +151,7 @@ export function App() {
           />
           <Route path="/dispatch/hub" element={
             <HubHandoverPage key="dispatch-hub" trip={trip} direction="dispatch"
-              batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops, newlyTransferredCount: hubDispatch.received.length }}
-              onConfirm={handleHubDispatch} />
+              batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops }} />
           } />
           <Route path="/delivered" element={<DeliveredHistoryPage deliveries={deliveryHistory} />} />
           <Route path="/revenue" element={<RevenuePage revenue={revenue} />} />
@@ -245,9 +229,8 @@ function ConductorLayout({
 
   /** Opens the scanner for the current handover, defaulting to customer pickup. */
   function openQrScanner() {
-    const scannerPath = isHubDispatch ? "/dispatch/hub"
-      : isCustomerDispatch ? "/dispatch/customer"
-      : isHubReceive ? "/receive/hub" : "/receive/customer";
+    const scannerPath = isCustomerDispatch ? "/dispatch/customer"
+      : "/receive/customer";
     navigate(`${scannerPath}?scan=1`);
   }
 
@@ -272,7 +255,8 @@ function ConductorLayout({
   const quickActions: TopbarQuickAction[] = [
     { id: "pickup", label: "Pickup", icon: <Package className="h-3.5 w-3.5" />, onClick: () => navigate("/receive/customer") },
     { id: "dispatch", label: "Dispatch", icon: <CheckCircle2 className="h-3.5 w-3.5" />, onClick: openCustomerDispatch },
-    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: openQrScanner },
+    isHubReceive || isHubDispatch ? { id: "onboard", label: "Onboard parcels", icon: <Package className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate("/onboard") }
+      : { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: openQrScanner },
   ];
 
   const { busRegistration, title: tripTitle } = trip;

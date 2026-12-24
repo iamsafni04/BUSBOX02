@@ -64,19 +64,11 @@
   white-space: nowrap;
 }
 
-.hub-parcel-table time,
-.hub-scan-label {
+.hub-parcel-table time {
   display: block;
   font-size: 12px;
   font-weight: 500;
-}
-
-.hub-parcel-table time {
   color: var(--busbox-muted);
-}
-
-.hub-scan-label {
-  color: #047857;
 }
 
 .hub-transfer-arrow {
@@ -86,32 +78,6 @@
   place-items: center;
   border-radius: 50%;
   background: var(--busbox-red-soft);
-}
-
-.hub-scan-form,
-.hub-confirm {
-  display: grid;
-  gap: 10px;
-}
-
-.hub-scan-form label {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.hub-scan-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.hub-confirm {
-  margin-top: auto;
-}
-
-.hub-parcel-card > .receive-feedback {
-  margin-top: auto;
 }
 
 @media (max-width: 1199px) {
