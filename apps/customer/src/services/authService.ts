@@ -29,6 +29,9 @@ export type IndividualSignUpPayload = {
   district: string;
   province: string;
   nicNumber: string;
+  nicFrontFile?: File | null;
+  nicBackFile?: File | null;
+  selfieFile?: File | null;
   password: string;
 };
 
@@ -42,6 +45,9 @@ export type CorporateSignUpPayload = {
   district: string;
   province: string;
   registrationNumber: string;
+  docFrontFile?: File | null;
+  docBackFile?: File | null;
+  selfieFile?: File | null;
   password: string;
 };
 
@@ -143,6 +149,25 @@ export async function getCurrentCustomer(): Promise<CustomerAccount | null> {
   return fetchFullCustomerAccount(data.user);
 }
 
+// Upload one KYC file (NIC, selfie, or BR doc) into the private kyc-documents bucket.
+async function uploadKycFile(
+  userId: string,
+  slot: string,
+  file?: File | null
+): Promise<string | null> {
+  if (!file) return null;
+
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const filePath = `${userId}/${slot}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from("kyc-documents")
+    .upload(filePath, file, { upsert: true });
+
+  if (error) throw new Error(`Could not upload ${slot}: ${error.message}`);
+  return filePath;
+}
+
 // Register a new Individual customer in Supabase Auth, public.profiles, and public.customer_profiles.
 export async function registerIndividual(
   payload: IndividualSignUpPayload
@@ -180,7 +205,14 @@ export async function registerIndividual(
   });
   if (profileError) throw new Error(profileError.message);
 
-  // 2. Insert Individual customer details in public.customer_profiles.
+  // 2. Upload live-captured NIC and selfie photos into private Supabase Storage.
+  const [nicFrontPath, nicBackPath, selfiePath] = await Promise.all([
+    uploadKycFile(data.user.id, "nic-front", payload.nicFrontFile),
+    uploadKycFile(data.user.id, "nic-back", payload.nicBackFile),
+    uploadKycFile(data.user.id, "selfie", payload.selfieFile),
+  ]);
+
+  // 3. Insert Individual customer details + photo paths in public.customer_profiles.
   const { data: detailsRow, error: detailsError } = await supabase
     .from("customer_profiles")
     .upsert({
@@ -193,6 +225,9 @@ export async function registerIndividual(
       nearest_hub: nearestHub,
       nic_number: payload.nicNumber.trim(),
       br_number: null,
+      nic_front_path: nicFrontPath,
+      nic_back_path: nicBackPath,
+      selfie_path: selfiePath,
     })
     .select()
     .single();
@@ -236,7 +271,14 @@ export async function registerCorporate(
   });
   if (profileError) throw new Error(profileError.message);
 
-  // 2. Insert Corporate customer details in public.customer_profiles.
+  // 2. Upload BR documents and live selfie into private Supabase Storage.
+  const [brFrontPath, brBackPath, selfiePath] = await Promise.all([
+    uploadKycFile(data.user.id, "br-front", payload.docFrontFile),
+    uploadKycFile(data.user.id, "br-back", payload.docBackFile),
+    uploadKycFile(data.user.id, "selfie", payload.selfieFile),
+  ]);
+
+  // 3. Insert Corporate customer details + document paths in public.customer_profiles.
   const { data: detailsRow, error: detailsError } = await supabase
     .from("customer_profiles")
     .upsert({
@@ -249,6 +291,9 @@ export async function registerCorporate(
       nearest_hub: nearestHub,
       nic_number: null,
       br_number: payload.registrationNumber.trim(),
+      br_front_path: brFrontPath,
+      br_back_path: brBackPath,
+      selfie_path: selfiePath,
     })
     .select()
     .single();

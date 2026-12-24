@@ -58,6 +58,9 @@ export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
             await signUpCorporate({
                 ...details,
                 registrationNumber: registration.registrationNumber,
+                docFrontFile: registration.docFrontFile,
+                docBackFile: registration.docBackFile,
+                selfieFile: registration.selfieFile,
                 password: security.password,
             });
             navigate("/dashboard");
@@ -91,7 +94,8 @@ export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
             {step === 3 && (
                 <CorporateStepRegistration
                     data={registration}
-                    onChange={(field, value) => setRegistration({ ...registration, [field]: value })}
+                    onChange={(field, value) => setRegistration((prev) => ({ ...prev, [field]: value }))}
+                    onFileChange={(field, file) => setRegistration((prev) => ({ ...prev, [field]: file }))}
                     onBack={() => setStep(2)}
                     onNext={() => setStep(4)}
                 />

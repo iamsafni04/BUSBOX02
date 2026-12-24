@@ -67,6 +67,9 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
       await signUpIndividual({
         ...personal,
         nicNumber: identity.nicNumber,
+        nicFrontFile: identity.nicFrontFile,
+        nicBackFile: identity.nicBackFile,
+        selfieFile: identity.selfieFile,
         password: security.password,
       });
       navigate("/dashboard");
@@ -101,7 +104,8 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
       {step === 3 && (
         <IndividualStepIdentity
           data={identity}
-          onChange={(field, value) => setIdentity({ ...identity, [field]: value })}
+          onChange={(field, value) => setIdentity((prev) => ({ ...prev, [field]: value }))}
+          onFileChange={(field, file) => setIdentity((prev) => ({ ...prev, [field]: file }))}
           onBack={() => setStep(2)}
           onNext={() => setStep(4)}
         />

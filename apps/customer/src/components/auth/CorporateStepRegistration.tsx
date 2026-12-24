@@ -12,28 +12,47 @@ export type CorporateRegistrationData = {
   docFrontName: string;
   docBackName: string;
   selfieName: string;
+  docFrontFile?: File | null;
+  docBackFile?: File | null;
+  selfieFile?: File | null;
 };
 
 type Props = {
   data: CorporateRegistrationData;
-  onChange: (field: keyof CorporateRegistrationData, value: string) => void;
+  onChange: (
+    field: "registrationNumber" | "docFrontName" | "docBackName" | "selfieName",
+    value: string
+  ) => void;
+  onFileChange: (
+    field: "docFrontFile" | "docBackFile" | "selfieFile",
+    file: File | null
+  ) => void;
   onBack: () => void;
   onNext: () => void;
 };
 
 //  verification form with BR document and selfie upload boxes.
-export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Props) {
+export function CorporateStepRegistration({
+  data,
+  onChange,
+  onFileChange,
+  onBack,
+  onNext,
+}: Props) {
   const [error, setError] = useState("");
   // Controls if the selfie camera popup is open.
   const [selfieModalOpen, setSelfieModalOpen] = useState(false);
 
-  // store selected file name to show upload feedback
+  // store selected file name and real File so it can be uploaded on signup
   function pickFile(
     field: "docFrontName" | "docBackName",
     e: React.ChangeEvent<HTMLInputElement>
   ) {
     const file = e.target.files?.[0];
-    if (file) onChange(field, file.name);
+    if (file) {
+      onChange(field, file.name);
+      onFileChange(field === "docFrontName" ? "docFrontFile" : "docBackFile", file);
+    }
   }
 
   // Make sure a business registration number is entered before moving on.
@@ -174,8 +193,9 @@ export function CorporateStepRegistration({ data, onChange, onBack, onNext }: Pr
         open={selfieModalOpen}
         mode="selfie"
         onCancel={() => setSelfieModalOpen(false)}
-        onConfirm={(fileName) => {
+        onConfirm={(fileName, file) => {
           onChange("selfieName", fileName);
+          onFileChange("selfieFile", file);
           setSelfieModalOpen(false);
         }}
       />

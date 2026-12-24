@@ -12,7 +12,7 @@ type Props = {
   open: boolean;
   mode?: CameraCaptureMode;
   onCancel: () => void;
-  onConfirm: (fileName: string) => void;
+  onConfirm: (fileName: string, file: File | null) => void;
 };
 
 // Title, instructions, and output filename for each capture mode.
@@ -83,10 +83,19 @@ export function SelfieCameraModal({
       }
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: mode === "selfie" ? "user" : "environment" },
-          audio: false,
-        });
+        // Prefer front camera for selfie and rear camera on phones for NIC, falling back to any laptop webcam.
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: mode === "selfie" ? "user" : "environment" } },
+            audio: false,
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
 
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
@@ -96,10 +105,20 @@ export function SelfieCameraModal({
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setCameraError("Camera permission blocked or unavailable — using preview mode.");
+          const name = err instanceof DOMException ? err.name : "";
+          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+            setCameraError(
+              "Camera blocked by browser — click the site settings icon next to localhost:3002 in the address bar and set Camera to Allow."
+            );
+          } else {
+            setCameraError(
+              "No webcam detected or camera is in use by another app — using preview mode."
+            );
+          }
         }
       }
     }
@@ -142,6 +161,22 @@ export function SelfieCameraModal({
     // stop running without webcam
     setPhotoUrl(cameraFeedImg);
     stopCamera();
+  }
+
+  // Convert the captured preview URL into a real File and send it back to the form.
+  async function handleConfirmPhoto() {
+    if (!photoUrl) return;
+    const confirmedName = config.fileName;
+    let file: File | null = null;
+    try {
+      const res = await fetch(photoUrl);
+      const blob = await res.blob();
+      file = new File([blob], confirmedName, { type: blob.type || "image/jpeg" });
+    } catch {
+      file = null;
+    }
+    setPhotoUrl(null);
+    onConfirm(confirmedName, file);
   }
 
   return (
@@ -246,9 +281,7 @@ export function SelfieCameraModal({
               if (!isCaptured) {
                 handleTakePhoto();
               } else {
-                const confirmedName = config.fileName;
-                setPhotoUrl(null);
-                onConfirm(confirmedName);
+                void handleConfirmPhoto();
               }
             }}
             className="h-12 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C]"

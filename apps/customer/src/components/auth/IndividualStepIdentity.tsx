@@ -11,11 +11,21 @@ export interface IdentityVerificationData {
   nicFrontName: string;
   nicBackName: string;
   selfieName: string;
+  nicFrontFile?: File | null;
+  nicBackFile?: File | null;
+  selfieFile?: File | null;
 }
 
 interface IndividualStepIdentityProps {
   data: IdentityVerificationData;
-  onChange: (field: keyof IdentityVerificationData, value: string) => void;
+  onChange: (
+    field: "nicNumber" | "nicFrontName" | "nicBackName" | "selfieName",
+    value: string
+  ) => void;
+  onFileChange: (
+    field: "nicFrontFile" | "nicBackFile" | "selfieFile",
+    file: File | null
+  ) => void;
   onBack: () => void;
   onNext: () => void;
 }
@@ -24,6 +34,7 @@ interface IndividualStepIdentityProps {
 export function IndividualStepIdentity({
   data,
   onChange,
+  onFileChange,
   onBack,
   onNext,
 }: IndividualStepIdentityProps) {
@@ -31,11 +42,18 @@ export function IndividualStepIdentity({
   // Stores which camera popup is open (or null when closed).
   const [cameraMode, setCameraMode] = useState<CameraCaptureMode | null>(null);
 
-  // Save the photo name to the right field after taking a picture.
-  function handleCameraConfirm(fileName: string) {
-    if (cameraMode === "nic-front") onChange("nicFrontName", fileName);
-    else if (cameraMode === "nic-back") onChange("nicBackName", fileName);
-    else if (cameraMode === "selfie") onChange("selfieName", fileName);
+  // Save both the photo name and real JPEG file after taking a picture.
+  function handleCameraConfirm(fileName: string, file: File | null) {
+    if (cameraMode === "nic-front") {
+      onChange("nicFrontName", fileName);
+      onFileChange("nicFrontFile", file);
+    } else if (cameraMode === "nic-back") {
+      onChange("nicBackName", fileName);
+      onFileChange("nicBackFile", file);
+    } else if (cameraMode === "selfie") {
+      onChange("selfieName", fileName);
+      onFileChange("selfieFile", file);
+    }
     setCameraMode(null);
   }
 
