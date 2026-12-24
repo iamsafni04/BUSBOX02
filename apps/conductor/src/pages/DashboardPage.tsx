@@ -16,7 +16,7 @@ import type { AssignedTrip } from "../services/assignedTripService";
 export function DashboardPage({ trip }: { trip: AssignedTrip }) {
   const { state } = useLocation();
   const parcelCount = String(trip.parcelsOnBoard).padStart(2, "0");
-  const parcelValue = `LKR ${trip.totalParcelValueLkr.toLocaleString("en-LK")}`;
+  const parcelValue = `LKR ${trip.totalParcelValueLkr.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <div className="conductor-dashboard">
@@ -30,7 +30,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           <img className="trip-assignment-bus" src={bus} alt="" />
           <div className="trip-card-heading trip-assignment-route">
             <p className="trip-route-name">{trip.title}</p>
-            <span className="trip-location">Near {trip.currentLocation}</span>
+            {trip.currentLocation && <span className="trip-location">Near {trip.currentLocation}</span>}
           </div>
           <p className="trip-muted">Bus {trip.busRegistration} · Trip {trip.tripNumber}</p>
           <TripTimeline trip={trip} />
@@ -47,7 +47,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           <KpiCard
             label="Parcels on board"
             value={parcelCount}
-            helper={`${trip.handoversAtNextHub} handovers at the next hub`}
+            helper={`${trip.handoversAtNextHub} ${trip.handoversAtNextHub === 1 ? "handover" : "handovers"} at the next hub`}
             icon={<img src={parcel} alt="" />}
           />
           <Link className="trip-delivered-link" to="/delivered">
@@ -82,10 +82,11 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
 
 /** Maps the route landmarks and highlights the part of the route already traveled. */
 function TripTimeline({ trip }: { trip: AssignedTrip }) {
-  const passedIndex = trip.route.findIndex((point) => point.name === trip.currentLocation);
+  const scheduledOnly = trip.route.length === trip.stops.length;
+  const passedIndex = scheduledOnly ? trip.departedCount - 1 : trip.route.findIndex(point => point.name === trip.currentLocation);
   const timelineStyle = {
     "--trip-point-count": trip.route.length,
-    "--trip-progress": `${(passedIndex / (trip.route.length - 1)) * 100}%`,
+    "--trip-progress": `${(Math.max(0, passedIndex) / (trip.route.length - 1)) * 100}%`,
   } as CSSProperties;
 
   return (
@@ -94,13 +95,13 @@ function TripTimeline({ trip }: { trip: AssignedTrip }) {
         {trip.route.map((point, index) => {
           const isRoad = point.label === "road";
           const passed = index <= passedIndex;
-          const isNext = point.name === trip.nextStop.place;
+          const isNext = scheduledOnly ? index === trip.nextStopIndex : point.name === trip.nextStop.place;
           const icon = isNext ? nextHub : isRoad
             ? (passed ? departedRoad : upcomingRoad)
             : (passed ? departedHub : upcomingHub);
 
           return (
-            <li key={point.name} data-label={point.label} data-passed={passed} aria-current={isNext ? "step" : undefined}>
+            <li key={index} data-label={point.label} data-passed={passed} aria-current={isNext ? "step" : undefined}>
               <img src={icon} alt="" />
               <span>{point.name}</span>
             </li>

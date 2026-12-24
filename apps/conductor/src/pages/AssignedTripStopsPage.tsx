@@ -38,7 +38,7 @@ export function AssignedTripStopsPage({ trip }: { trip: AssignedTrip }) {
                   const tone = isNext ? "red" : stop.actualTime ? "green" : "gray";
 
                   return (
-                    <tr key={stop.name} data-next={isNext}>
+                    <tr key={index} data-next={isNext}>
                       <td>{String(index + 1).padStart(2, "0")}</td>
                       <th scope="row">
                         <div className="trip-stop-name">
@@ -65,7 +65,7 @@ export function AssignedTripStopsPage({ trip }: { trip: AssignedTrip }) {
           <p className="trip-muted">{trip.nextStop.type} · Stop {trip.nextStopIndex + 1} of {trip.stops.length}</p>
           <dl className="trip-facts">
             <div><dt>Estimated arrival</dt><dd>{trip.nextStop.plannedTime}</dd></div>
-            <div><dt>Previous stop</dt><dd>{trip.previousStop.place}</dd></div>
+            <div><dt>Previous stop</dt><dd>{trip.previousStop?.place ?? "Not departed"}</dd></div>
             <div><dt>Stops departed</dt><dd>{trip.departedCount} of {trip.stops.length}</dd></div>
           </dl>
         </section>

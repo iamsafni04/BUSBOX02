@@ -10,9 +10,10 @@ import { BreakdownPage } from "./pages/BreakdownPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
 import { CustomerCarePanel, type CustomerCareView } from "./pages/CustomerCarePanel";
 import { DashboardPage } from "./pages/DashboardPage";
+import { loadCurrentTrip, previewTrip } from "./services/dashboardService";
 import { DeliveredHistoryPage } from "./pages/DeliveredHistoryPage";
 import { DispatchByCustomerPage } from "./pages/DispatchByCustomerPage";
-import { OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
+import { CurrentOnboard, OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
 import { ReceiveByCustomerPage } from "./pages/ReceiveByCustomerPage";
 import { HubHandoverPage } from "./pages/HubHandoverPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -32,6 +33,7 @@ import signOutIcon from "./assets/account/sign-out.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
 import { getHubBatch, hubBatch, loadHubBatchReceipt } from "./services/hubBatchService";
+import { CurrentHubReceive } from "./pages/CurrentHubReceive";
 import { getOnboardParcels } from "./services/onboardParcelService";
 import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustomerDispatches, recordCustomerDispatch, saveCustomerDispatches } from "./services/customerDispatchService";
 import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB } from "./services/hubDispatchService";
@@ -171,15 +173,18 @@ function Portal({ session, setSession }: {
           ? <ConductorLayout trip={trip} displayName={account.profile.displayName}
             hasUnreadNotifications={notifications.some((notification) => showsBellAlert(notification, account.preferences))} onSignOut={handleSignOut} />
           : <Navigate replace to="/sign-in" />}>
-          <Route path="/dashboard" element={<DashboardPage trip={trip} />} />
-          <Route path="/trip/stops" element={<AssignedTripStopsPage trip={trip} />} />
-          <Route path="/receive/customer" element={<ReceiveByCustomerPage pickups={pickups} onReceive={handleReceive} />} />
+          <Route path="/dashboard" element={session && <CurrentTripPage session={session} sample={trip} />} />
+          <Route path="/trip/stops" element={session && <CurrentTripPage session={session} sample={trip} schedule />} />
+          <Route path="/receive/customer" element={session && <ReceiveByCustomerPage session={session} pickups={pickups} onReceive={handleReceive} />} />
           <Route path="/receive/hub" element={
+            !previewTrip ? session && <CurrentHubReceive session={session} /> :
             <HubHandoverPage key="receive-hub" trip={trip} direction="receive"
               batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops }} />
           } />
-          <Route path="/onboard" element={<OnboardParcelsPage trip={trip} parcels={parcels} />} />
-          <Route path="/onboard/value" element={<OnboardParcelValuePage trip={trip} parcels={parcels} />} />
+          <Route path="/onboard" element={previewTrip ? <OnboardParcelsPage trip={trip} parcels={parcels} />
+            : session && <CurrentOnboard session={session} />} />
+          <Route path="/onboard/value" element={previewTrip ? <OnboardParcelValuePage trip={trip} parcels={parcels} />
+            : session && <CurrentOnboard session={session} values />} />
           <Route
             path="/dispatch/customer"
             element={<DispatchByCustomerPage parcels={parcels} history={customerDispatchHistory} onDispatch={handleCustomerDispatch} />}
@@ -209,6 +214,43 @@ function Portal({ session, setSession }: {
       </Routes>
     </BrowserRouter>
   );
+}
+
+/** Both trip views use the same service and never substitute sample data on failure. */
+function CurrentTripPage({ session, sample, schedule = false }: {
+  session: ConductorSession;
+  sample: AssignedTrip;
+  schedule?: boolean;
+}) {
+  const [result, setResult] = useState<AssignedTrip | null | string>();
+  const [attempt, setAttempt] = useState(0);
+
+  // Cancel requests when leaving the screen or switching accounts.
+  useEffect(() => {
+    if (previewTrip) return;
+    const controller = new AbortController();
+    setResult(undefined);
+    loadCurrentTrip(session.token, session.id, controller.signal).then(trip => {
+      if (!controller.signal.aborted) setResult(trip);
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult(error.message === "Access denied"
+        ? "Assignment access denied. Sign in again or contact your administrator."
+        : "Could not load your assignment. Check the connection and try again.");
+    });
+    return () => controller.abort();
+  }, [session, attempt, schedule]);
+
+  const trip = previewTrip ? sample : result;
+  if (trip === undefined) return <p role="status">Loading your assignment…</p>;
+  if (trip === null || typeof trip === "string") {
+    return (
+      <section className="trip-card">
+        <p role="status">{trip ?? "No current trip assigned."}</p>
+        <Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Refresh assignment</Button>
+      </section>
+    );
+  }
+  return schedule ? <AssignedTripStopsPage trip={trip} /> : <DashboardPage trip={trip} />;
 }
 
 /** Reuses the portal chrome and gives stops a full-width schedule. */
@@ -311,8 +353,8 @@ function ConductorLayout({
   else if (isNotificationsPage) pageTitle = "Notifications";
   else if (isSettingsPage) pageTitle = "Settings";
   else if (isAccountPage) pageTitle = "Account";
-  const pageSubtitle = isHubReceive ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}`
-    : isCustomerReceive ? `${busRegistration} · Receive parcels`
+  const pageSubtitle = isHubReceive ? (previewTrip ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}` : "Current trip · Hub handover")
+    : isCustomerReceive ? "Receive parcels"
     : isOnboardPage ? "Onboard load & free slots"
     : isDispatchPage || isBreakdownPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}`
     : isDeliveredPage ? "Completed deliveries"
@@ -334,6 +376,9 @@ function ConductorLayout({
         onComplaintsClick={() => navigate("/complaints")}
         onCustomerCareClick={() => setCustomerCareView((current) => current ? null : "chat")}
       >
+        {(previewTrip || (!isDashboard && !isStopsPage && !isReceivePage && !isOnboardPage && !isParcelValuePage)) && (
+          <p className="trip-muted" role="note">Preview: trip and parcel records on this page are examples.</p>
+        )}
         <Outlet />
         {isDashboard && (
           <div className="dashboard-session-actions">

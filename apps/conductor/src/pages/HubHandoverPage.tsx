@@ -11,10 +11,11 @@ interface HubParcel {
   dropLocation: string;
   deliveryMethod: string;
   receivedAt?: string;
+  condition?: string;
 }
 
 interface HubHandoverPageProps {
-  trip: AssignedTrip;
+  trip: Pick<AssignedTrip, "busRegistration" | "tripNumber" | "title">;
   batch: {
     hubName: string;
     conductor: string;
@@ -48,7 +49,7 @@ export function HubHandoverPage({ trip, direction, batch }: HubHandoverPageProps
       </div>
       <dl className="trip-card hub-assignment">
         <div><dt>Conductor</dt><dd>{batch.conductor}</dd></div>
-        <div><dt>Bus route</dt><dd>{trip.title} via {batch.via}</dd></div>
+        <div><dt>Bus route</dt><dd>{trip.title}{batch.via && " via " + batch.via}</dd></div>
         <div><dt>Parcel drop stops</dt><dd>{batch.dropStops.map((stop) => <span key={stop}>{stop}</span>)}</dd></div>
       </dl>
 
@@ -109,7 +110,7 @@ function HubParcelTable({
                 {parcel.reference}
                 {parcel.receivedAt && <time dateTime={parcel.receivedAt}>{timeFormat.format(new Date(parcel.receivedAt))}</time>}
               </th>
-              <td>{parcel.description}<span>Condition: Intact</span></td>
+              <td>{parcel.description}{parcel.condition && <span>Condition: {parcel.condition}</span>}</td>
               <td>{parcel.dropLocation}<span>{parcel.deliveryMethod}</span></td>
             </tr>
           ))}
