@@ -1,6 +1,6 @@
-// Async authentication and customer account service.
-// Replace the inside of these functions with Supabase Auth once the team database tables are ready.
-import { readStore, removeStore, writeStore } from "./storageHelper";
+// Authentication and customer profile service connected to Supabase Auth, public.profiles, and public.customer_profiles.
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
 
 // Logged-in customer profile returned to the UI.
 export type CustomerAccount = {
@@ -17,11 +17,6 @@ export type CustomerAccount = {
   nicNumber?: string;
   brNumber?: string;
   createdAt: string;
-};
-
-// Internal account record including password for local sign-in checks before Supabase Auth is wired.
-type StoredAccount = CustomerAccount & {
-  password: string;
 };
 
 export type IndividualSignUpPayload = {
@@ -50,188 +45,6 @@ export type CorporateSignUpPayload = {
   password: string;
 };
 
-const ACCOUNTS_KEY = "busbox_customer_accounts";
-const SESSION_KEY = "busbox_customer_session_id";
-
-// Build 2-letter initials from a person's full name (e.g. "Zuha Maryam" -> "ZM").
-function makeInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "CU";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-// Strip passwords before returning a customer object to React components.
-function toPublicAccount(record: StoredAccount): CustomerAccount {
-  const { password: _password, ...publicData } = record;
-  return publicData;
-}
-
-// Normalize phone strings so "+94 77 123 4567" and "771234567" match cleanly.
-function normalizePhone(phone: string): string {
-  return phone.replace(/\s+/g, "").replace(/^\+94/, "").replace(/^0/, "");
-}
-
-// Get the currently signed-in customer session (or null if signed out).
-export async function getCurrentCustomer(): Promise<CustomerAccount | null> {
-  const sessionId = readStore<string | null>(SESSION_KEY, null);
-  if (!sessionId) return null;
-
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const found = accounts.find((acc) => acc.id === sessionId);
-  return found ? toPublicAccount(found) : null;
-}
-
-// Register a new Individual customer account and start a signed-in session.
-export async function registerIndividual(
-  payload: IndividualSignUpPayload
-): Promise<CustomerAccount> {
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const normalizedPhone = normalizePhone(payload.phone);
-
-  const duplicate = accounts.find(
-    (acc) => acc.phone && normalizePhone(acc.phone) === normalizedPhone
-  );
-  if (duplicate) {
-    throw new Error("An account with this phone number already exists.");
-  }
-
-  const fullName = `${payload.firstName} ${payload.lastName}`.trim();
-  const formattedAddress = [
-    payload.address,
-    payload.town,
-    payload.district,
-    payload.province,
-    payload.postalCode,
-  ]
-    .filter((part) => part.trim().length > 0)
-    .join(", ");
-
-  const newAccount: StoredAccount = {
-    id: `cust_${Date.now()}`,
-    accountType: "INDIVIDUAL",
-    initials: makeInitials(fullName),
-    fullName,
-    roleLabel: "Individual Customer",
-    companyName: "Personal Account",
-    email: "Not provided",
-    phone: payload.phone.startsWith("+94") ? payload.phone : `+94 ${payload.phone.trim()}`,
-    address: formattedAddress || "Not provided",
-    nearestHub: payload.district.trim() ? `${payload.district.trim()} Hub` : "Colombo Central",
-    nicNumber: payload.nicNumber.trim(),
-    password: payload.password,
-    createdAt: new Date().toISOString(),
-  };
-
-  writeStore(ACCOUNTS_KEY, [newAccount, ...accounts]);
-  writeStore(SESSION_KEY, newAccount.id);
-  return toPublicAccount(newAccount);
-}
-
-// Register a new Corporate customer account and start a signed-in session.
-export async function registerCorporate(
-  payload: CorporateSignUpPayload
-): Promise<CustomerAccount> {
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const cleanEmail = payload.businessEmail.trim().toLowerCase();
-
-  const duplicate = accounts.find(
-    (acc) => acc.email.toLowerCase() === cleanEmail
-  );
-  if (duplicate) {
-    throw new Error("An account with this business email already exists.");
-  }
-
-  const fullName = `${payload.fullName} ${payload.lastName}`.trim();
-  const formattedAddress = [
-    payload.address,
-    payload.district,
-    payload.province,
-    payload.postalCode,
-  ]
-    .filter((part) => part.trim().length > 0)
-    .join(", ");
-
-  const newAccount: StoredAccount = {
-    id: `corp_${Date.now()}`,
-    accountType: "CORPORATE",
-    initials: makeInitials(fullName || payload.companyName),
-    fullName: fullName || payload.companyName.trim(),
-    roleLabel: "B2B Customer",
-    companyName: payload.companyName.trim(),
-    email: cleanEmail,
-    phone: "Not provided",
-    address: formattedAddress || "Not provided",
-    nearestHub: payload.district.trim() ? `${payload.district.trim()} Hub` : "Colombo Central",
-    brNumber: payload.registrationNumber.trim(),
-    password: payload.password,
-    createdAt: new Date().toISOString(),
-  };
-
-  writeStore(ACCOUNTS_KEY, [newAccount, ...accounts]);
-  writeStore(SESSION_KEY, newAccount.id);
-  return toPublicAccount(newAccount);
-}
-
-// Sign in an Individual customer with phone number and password.
-export async function loginIndividual(
-  phone: string,
-  password: string
-): Promise<CustomerAccount> {
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const target = normalizePhone(phone);
-
-  const match = accounts.find(
-    (acc) => acc.phone && normalizePhone(acc.phone) === target
-  );
-  if (!match) {
-    throw new Error("No account found for this phone number. Please sign up first.");
-  }
-  if (match.password !== password) {
-    throw new Error("Incorrect password. Please try again.");
-  }
-
-  writeStore(SESSION_KEY, match.id);
-  return toPublicAccount(match);
-}
-
-// Sign in a Corporate customer with business email or phone number and password.
-export async function loginCorporate(
-  identifier: string,
-  password: string
-): Promise<CustomerAccount> {
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const cleanId = identifier.trim().toLowerCase();
-  const normalizedPhone = normalizePhone(identifier);
-
-  const match = accounts.find(
-    (acc) =>
-      acc.email.toLowerCase() === cleanId ||
-      (acc.phone && normalizePhone(acc.phone) === normalizedPhone)
-  );
-  if (!match) {
-    throw new Error("No corporate account found for those details. Please sign up first.");
-  }
-  if (match.password !== password) {
-    throw new Error("Incorrect password. Please try again.");
-  }
-
-  writeStore(SESSION_KEY, match.id);
-  return toPublicAccount(match);
-}
-
-// Send a password reset request for an email or phone number.
-export async function requestPasswordReset(contact: string): Promise<void> {
-  if (!contact.trim()) {
-    throw new Error("Please enter your phone number or business email.");
-  }
-}
-
-// Sign out the current customer session.
-export async function logoutCustomer(): Promise<void> {
-  removeStore(SESSION_KEY);
-}
-
 export type UpdateProfilePayload = {
   fullName: string;
   companyName: string;
@@ -241,31 +54,298 @@ export type UpdateProfilePayload = {
   nearestHub: string;
 };
 
-// Update the signed-in customer's profile details and return the updated account.
+type CustomerProfileRow = {
+  id: string;
+  account_type: "INDIVIDUAL" | "CORPORATE";
+  company_name: string;
+  email: string;
+  phone: string;
+  address: string;
+  nearest_hub: string;
+  nic_number: string | null;
+  br_number: string | null;
+  created_at: string;
+};
+
+// Build 2-letter initials from a person's full name (e.g. "Zuha Maryam" -> "ZM").
+function makeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "CU";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+// Convert a Sri Lankan phone number into an internal email for Supabase Auth.
+function phoneToAuthEmail(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const clean = digits.startsWith("94")
+    ? digits
+    : digits.startsWith("0")
+      ? `94${digits.slice(1)}`
+      : `94${digits}`;
+  return `${clean}@phone.busbox.lk`;
+}
+
+// Combine Auth user + public.profiles + public.customer_profiles into the CustomerAccount object.
+function buildCustomerAccount(
+  user: User,
+  displayName?: string,
+  details?: CustomerProfileRow | null
+): CustomerAccount {
+  const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
+  const accountType =
+    details?.account_type ??
+    (meta.accountType === "CORPORATE" ? "CORPORATE" : "INDIVIDUAL");
+  const fullName = displayName || meta.fullName || user.email || "Customer";
+  const isSyntheticEmail = (user.email ?? "").endsWith("@phone.busbox.lk");
+
+  return {
+    id: user.id,
+    accountType,
+    initials: makeInitials(fullName),
+    fullName,
+    roleLabel: accountType === "CORPORATE" ? "B2B Customer" : "Individual Customer",
+    companyName:
+      details?.company_name ||
+      meta.companyName ||
+      (accountType === "CORPORATE" ? "Corporate Account" : "Personal Account"),
+    email:
+      details?.email ||
+      meta.contactEmail ||
+      (isSyntheticEmail ? "Not provided" : (user.email ?? "Not provided")),
+    phone: details?.phone || meta.phone || "Not provided",
+    address: details?.address || meta.address || "Not provided",
+    nearestHub: details?.nearest_hub || meta.nearestHub || "Colombo Central",
+    nicNumber: details?.nic_number ?? meta.nicNumber,
+    brNumber: details?.br_number ?? meta.brNumber,
+    createdAt: details?.created_at ?? user.created_at,
+  };
+}
+
+// Fetch the customer's public.profiles and public.customer_profiles rows together.
+async function fetchFullCustomerAccount(user: User): Promise<CustomerAccount> {
+  const [profileRes, detailsRes] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.from("customer_profiles").select("*").eq("id", user.id).maybeSingle(),
+  ]);
+
+  return buildCustomerAccount(
+    user,
+    profileRes.data?.display_name ?? undefined,
+    (detailsRes.data as CustomerProfileRow | null) ?? null
+  );
+}
+
+// Get the currently signed-in customer session (or null if signed out).
+export async function getCurrentCustomer(): Promise<CustomerAccount | null> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  return fetchFullCustomerAccount(data.user);
+}
+
+// Register a new Individual customer in Supabase Auth, public.profiles, and public.customer_profiles.
+export async function registerIndividual(
+  payload: IndividualSignUpPayload
+): Promise<CustomerAccount> {
+  const fullName = `${payload.firstName} ${payload.lastName}`.trim();
+  const formattedPhone = payload.phone.startsWith("+94")
+    ? payload.phone.trim()
+    : `+94 ${payload.phone.trim()}`;
+  const formattedAddress =
+    [payload.address, payload.town, payload.district, payload.province, payload.postalCode]
+      .filter((part) => part.trim().length > 0)
+      .join(", ") || "Not provided";
+  const nearestHub = payload.district.trim()
+    ? `${payload.district.trim()} Hub`
+    : "Colombo Central";
+  const authEmail = phoneToAuthEmail(payload.phone);
+
+  const { data, error } = await supabase.auth.signUp({
+    email: authEmail,
+    password: payload.password,
+    options: {
+      data: { accountType: "INDIVIDUAL", fullName },
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data.user) throw new Error("Sign-up failed. Please try again.");
+
+  // 1. Insert shared role row in public.profiles.
+  const { error: profileError } = await supabase.from("profiles").upsert({
+    id: data.user.id,
+    display_name: fullName,
+    role: "CUSTOMER",
+    active: true,
+  });
+  if (profileError) throw new Error(profileError.message);
+
+  // 2. Insert Individual customer details in public.customer_profiles.
+  const { data: detailsRow, error: detailsError } = await supabase
+    .from("customer_profiles")
+    .upsert({
+      id: data.user.id,
+      account_type: "INDIVIDUAL",
+      company_name: "Personal Account",
+      email: "Not provided",
+      phone: formattedPhone,
+      address: formattedAddress,
+      nearest_hub: nearestHub,
+      nic_number: payload.nicNumber.trim(),
+      br_number: null,
+    })
+    .select()
+    .single();
+
+  if (detailsError) throw new Error(detailsError.message);
+  return buildCustomerAccount(data.user, fullName, detailsRow as CustomerProfileRow);
+}
+
+// Register a new Corporate customer in Supabase Auth, public.profiles, and public.customer_profiles.
+export async function registerCorporate(
+  payload: CorporateSignUpPayload
+): Promise<CustomerAccount> {
+  const fullName =
+    `${payload.fullName} ${payload.lastName}`.trim() || payload.companyName.trim();
+  const cleanEmail = payload.businessEmail.trim().toLowerCase();
+  const formattedAddress =
+    [payload.address, payload.district, payload.province, payload.postalCode]
+      .filter((part) => part.trim().length > 0)
+      .join(", ") || "Not provided";
+  const nearestHub = payload.district.trim()
+    ? `${payload.district.trim()} Hub`
+    : "Colombo Central";
+
+  const { data, error } = await supabase.auth.signUp({
+    email: cleanEmail,
+    password: payload.password,
+    options: {
+      data: { accountType: "CORPORATE", fullName },
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data.user) throw new Error("Corporate sign-up failed. Please try again.");
+
+  // 1. Insert shared role row in public.profiles.
+  const { error: profileError } = await supabase.from("profiles").upsert({
+    id: data.user.id,
+    display_name: fullName,
+    role: "CUSTOMER",
+    active: true,
+  });
+  if (profileError) throw new Error(profileError.message);
+
+  // 2. Insert Corporate customer details in public.customer_profiles.
+  const { data: detailsRow, error: detailsError } = await supabase
+    .from("customer_profiles")
+    .upsert({
+      id: data.user.id,
+      account_type: "CORPORATE",
+      company_name: payload.companyName.trim(),
+      email: cleanEmail,
+      phone: "Not provided",
+      address: formattedAddress,
+      nearest_hub: nearestHub,
+      nic_number: null,
+      br_number: payload.registrationNumber.trim(),
+    })
+    .select()
+    .single();
+
+  if (detailsError) throw new Error(detailsError.message);
+  return buildCustomerAccount(data.user, fullName, detailsRow as CustomerProfileRow);
+}
+
+// Sign in an Individual customer with phone number and password.
+export async function loginIndividual(
+  phone: string,
+  password: string
+): Promise<CustomerAccount> {
+  const authEmail = phoneToAuthEmail(phone);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: authEmail,
+    password,
+  });
+
+  if (error || !data.user) {
+    throw new Error(error?.message || "Invalid phone number or password.");
+  }
+
+  return fetchFullCustomerAccount(data.user);
+}
+
+// Sign in a Corporate customer with business email (or phone number) and password.
+export async function loginCorporate(
+  identifier: string,
+  password: string
+): Promise<CustomerAccount> {
+  const clean = identifier.trim();
+  const authEmail = clean.includes("@") ? clean.toLowerCase() : phoneToAuthEmail(clean);
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: authEmail,
+    password,
+  });
+
+  if (error || !data.user) {
+    throw new Error(error?.message || "Invalid email/phone or password.");
+  }
+
+  return fetchFullCustomerAccount(data.user);
+}
+
+// Send a password reset email via Supabase Auth.
+export async function requestPasswordReset(contact: string): Promise<void> {
+  const clean = contact.trim();
+  if (!clean) {
+    throw new Error("Please enter your phone number or business email.");
+  }
+
+  const targetEmail = clean.includes("@") ? clean.toLowerCase() : phoneToAuthEmail(clean);
+  const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
+  if (error) throw new Error(error.message);
+}
+
+// Sign out the current customer session in Supabase Auth.
+export async function logoutCustomer(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(error.message);
+}
+
+// Update the signed-in customer's details in both public.profiles and public.customer_profiles.
 export async function updateCustomerProfile(
   customerId: string,
   updates: UpdateProfilePayload
 ): Promise<CustomerAccount> {
-  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
-  const index = accounts.findIndex((acc) => acc.id === customerId);
-  if (index === -1) {
-    throw new Error("Customer account not found.");
+  const cleanName = updates.fullName.trim();
+
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .update({ display_name: cleanName })
+    .eq("id", customerId);
+
+  if (profileError) throw new Error(profileError.message);
+
+  const { data: detailsRow, error: detailsError } = await supabase
+    .from("customer_profiles")
+    .update({
+      company_name: updates.companyName.trim() || "Personal Account",
+      email: updates.email.trim() || "Not provided",
+      phone: updates.phone.trim() || "Not provided",
+      address: updates.address.trim() || "Not provided",
+      nearest_hub: updates.nearestHub.trim() || "Colombo Central",
+    })
+    .eq("id", customerId)
+    .select()
+    .single();
+
+  if (detailsError) throw new Error(detailsError.message);
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    throw new Error(authError?.message || "Session expired. Please sign in again.");
   }
 
-  const cleanName = updates.fullName.trim() || accounts[index].fullName;
-  const updated: StoredAccount = {
-    ...accounts[index],
-    fullName: cleanName,
-    initials: makeInitials(cleanName),
-    companyName: updates.companyName.trim() || accounts[index].companyName,
-    email: updates.email.trim() || "Not provided",
-    phone: updates.phone.trim() || "Not provided",
-    address: updates.address.trim() || "Not provided",
-    nearestHub: updates.nearestHub.trim() || accounts[index].nearestHub,
-  };
-
-  const nextAccounts = [...accounts];
-  nextAccounts[index] = updated;
-  writeStore(ACCOUNTS_KEY, nextAccounts);
-  return toPublicAccount(updated);
+  return buildCustomerAccount(authData.user, cleanName, detailsRow as CustomerProfileRow);
 }

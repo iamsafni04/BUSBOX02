@@ -1,8 +1,7 @@
-// Async parcel booking, shipment list, history, and live tracking service.
-// When shared Supabase tables are ready, only the inside of these functions will change to Supabase queries.
+// Supabase parcel booking, shipment list, history, and live tracking service.
 import type { ParcelStatus } from "@busbox/database";
-import { readStore, writeStore } from "./storageHelper";
-import { addLoyaltyTransaction, addNotification } from "./portalService";
+import { supabase } from "../lib/supabase";
+import { addNotification } from "./portalService";
 
 // Parcel status labels displayed in Customer Portal badges and filters.
 export type CustomerParcelStatusLabel =
@@ -71,8 +70,36 @@ export type CreateBookingInput = {
   category: string;
 };
 
-const PARCELS_KEY = "busbox_customer_parcels";
-const HISTORY_KEY = "busbox_customer_history";
+type HubRow = {
+  id: string;
+  code: string;
+  name: string;
+};
+
+type ParcelRow = {
+  id: string;
+  booking_number: string | null;
+  sender_name: string;
+  receiver_name: string;
+  origin_hub: string;
+  destination_hub: string;
+  bus_number: string | null;
+  handover_status: string;
+  parcel_status: string;
+  created_at: string | null;
+};
+
+type OrderRow = {
+  id: string;
+  parcel_id: string | null;
+  customer_id: string;
+  sender_name: string;
+  receiver_name: string;
+  receiver_phone: string;
+  amount_minor: number;
+  status: string;
+  created_at: string;
+};
 
 // Format a readable date label like "24 Dec 2026".
 function formatShortDate(iso: string): string {
@@ -90,9 +117,86 @@ function generateBookingId(): string {
   return `BBX-${year}-${suffix}`;
 }
 
-// Generate a 6-digit handover OTP for receiver verification.
-function generateOtpCode(): string {
-  return `#${Math.floor(100000 + Math.random() * 900000)}`;
+// Derive a consistent 6-digit handover OTP from the Booking ID so it stays identical across screens.
+function getHandoverOtp(bookingId: string): string {
+  let hash = 0;
+  for (let i = 0; i < bookingId.length; i += 1) {
+    hash = (hash * 31 + bookingId.charCodeAt(i)) % 900000;
+  }
+  return `#${100000 + Math.abs(hash)}`;
+}
+
+// Map database parcel_status strings to the shared ParcelStatus and UI badge label.
+function mapStatus(rawStatus: string): {
+  status: ParcelStatus;
+  statusLabel: CustomerParcelStatusLabel;
+  actionLabel: "Track Live" | "Receipt" | "View Hub";
+} {
+  const upper = rawStatus.toUpperCase();
+  if (upper.includes("DELIVER")) {
+    return { status: "DELIVERED", statusLabel: "Delivered", actionLabel: "Receipt" };
+  }
+  if (upper.includes("TRANSIT") || upper.includes("ON_ROUTE") || upper.includes("PICKED")) {
+    return { status: "IN_TRANSIT", statusLabel: "In Transit", actionLabel: "Track Live" };
+  }
+  if (upper.includes("QR") || upper.includes("ORIGIN_HUB")) {
+    return { status: "AT_ORIGIN_HUB", statusLabel: "QR Labeled", actionLabel: "Track Live" };
+  }
+  if (upper.includes("TRANSFER") || upper.includes("READY") || upper.includes("HUB")) {
+    return { status: "READY_FOR_COLLECTION", statusLabel: "At Hub", actionLabel: "View Hub" };
+  }
+  return { status: "BOOKED", statusLabel: "Booked", actionLabel: "Track Live" };
+}
+
+// Convert a Supabase parcel row + optional order row into the CustomerParcel shape used by UI pages.
+function toCustomerParcel(
+  parcel: ParcelRow,
+  order?: OrderRow | null,
+  liveHeadingDeg = 0,
+  liveBusPlate?: string | null
+): CustomerParcel {
+  const bookingId = parcel.booking_number || parcel.id;
+  const mapped = mapStatus(parcel.parcel_status);
+  const collectionType: "Roadside" | "Nearest Hub" = parcel.handover_status
+    .toLowerCase()
+    .includes("hub")
+    ? "Nearest Hub"
+    : "Roadside";
+  const busPlate = liveBusPlate || parcel.bus_number || "Pending bus assignment";
+  const feeLkr = order ? Math.round(Number(order.amount_minor) / 100) : 0;
+
+  return {
+    bookingId,
+    customerId: order?.customer_id ?? "",
+    senderName: parcel.sender_name,
+    senderPhone: "",
+    originCity: parcel.origin_hub,
+    receiverName: parcel.receiver_name,
+    receiverPhone: order?.receiver_phone ?? "",
+    destinationCity: parcel.destination_hub,
+    route: `${parcel.origin_hub} → ${parcel.destination_hub}`,
+    serviceType: "hub-roadside",
+    originMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
+    destinationMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
+    collectionType,
+    weightKg: 1,
+    dimensionsCm: "Standard",
+    category: "Parcel",
+    currentBusOrHub:
+      parcel.bus_number
+        ? `Bus ${parcel.bus_number}`
+        : `${parcel.origin_hub} (${mapped.statusLabel})`,
+    busPlate,
+    conductorName: parcel.bus_number ? "Assigned BusBox Conductor" : "Assigned at pickup",
+    currentLocation: parcel.origin_hub,
+    headingDeg: liveHeadingDeg,
+    otpCode: getHandoverOtp(bookingId),
+    feeLkr,
+    status: mapped.status,
+    statusLabel: mapped.statusLabel,
+    actionLabel: mapped.actionLabel,
+    createdAt: parcel.created_at ?? order?.created_at ?? new Date().toISOString(),
+  };
 }
 
 // Calculate parcel delivery fee in LKR based on weight and service tier.
@@ -110,105 +214,276 @@ export function calculateBookingFee(
   };
 }
 
-// Fetch all parcels belonging to the signed-in customer (newest first).
-export async function getMyParcels(customerId: string): Promise<CustomerParcel[]> {
-  const all = readStore<CustomerParcel[]>(PARCELS_KEY, []);
-  return all.filter((p) => p.customerId === customerId);
+// Match typed city names to two distinct real hub records in public.hubs (required by orders constraint).
+async function pickOriginAndDestinationHubs(
+  originText: string,
+  destinationText: string
+): Promise<{ originHub: HubRow; destinationHub: HubRow }> {
+  const { data: hubs, error } = await supabase
+    .from("hubs")
+    .select("id, code, name")
+    .order("name", { ascending: true });
+
+  if (error) throw new Error(error.message);
+  if (!hubs || hubs.length < 2) {
+    throw new Error("At least 2 hubs must exist in public.hubs to create an order.");
+  }
+
+  const originQuery = originText.trim().toLowerCase();
+  const destQuery = destinationText.trim().toLowerCase();
+
+  const originHub =
+    hubs.find(
+      (h) =>
+        originQuery.length > 0 &&
+        (h.name.toLowerCase().includes(originQuery) ||
+          originQuery.includes(h.name.toLowerCase().split(" ")[0]))
+    ) ?? hubs[0];
+
+  const otherHubs = hubs.filter((h) => h.id !== originHub.id);
+  const destinationHub =
+    otherHubs.find(
+      (h) =>
+        destQuery.length > 0 &&
+        (h.name.toLowerCase().includes(destQuery) ||
+          destQuery.includes(h.name.toLowerCase().split(" ")[0]))
+    ) ?? otherHubs[0];
+
+  return { originHub, destinationHub };
 }
 
-// Fetch one parcel by Booking ID (used by Booking Confirmation and Live Tracking).
+// Fetch all parcels belonging to the signed-in customer via public.orders + public.parcels.
+export async function getMyParcels(customerId: string): Promise<CustomerParcel[]> {
+  const { data: orders, error: ordersError } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false });
+
+  if (ordersError) throw new Error(ordersError.message);
+  if (!orders || orders.length === 0) return [];
+
+  const parcelIds = orders
+    .map((o) => o.parcel_id)
+    .filter((id): id is string => Boolean(id));
+
+  if (parcelIds.length === 0) return [];
+
+  const { data: parcels, error: parcelsError } = await supabase
+    .from("parcels")
+    .select("*")
+    .in("id", parcelIds);
+
+  if (parcelsError) throw new Error(parcelsError.message);
+
+  const parcelMap = new Map<string, ParcelRow>();
+  (parcels ?? []).forEach((p) => parcelMap.set(p.id, p));
+
+  return orders
+    .map((order) => {
+      if (!order.parcel_id) return null;
+      const parcel = parcelMap.get(order.parcel_id);
+      return parcel ? toCustomerParcel(parcel, order) : null;
+    })
+    .filter((item): item is CustomerParcel => item !== null);
+}
+
+// Fetch one parcel by Booking ID + its latest live GPS heading from public.trip_locations.
 export async function getParcelByBookingId(
   bookingId: string
 ): Promise<CustomerParcel | null> {
-  const cleanId = bookingId.trim().toLowerCase();
+  const cleanId = bookingId.trim();
   if (!cleanId) return null;
-  const all = readStore<CustomerParcel[]>(PARCELS_KEY, []);
-  return all.find((p) => p.bookingId.toLowerCase() === cleanId) ?? null;
+
+  const { data: parcel, error } = await supabase
+    .from("parcels")
+    .select("*")
+    .or(`id.eq.${cleanId},booking_number.eq.${cleanId}`)
+    .maybeSingle();
+
+  if (error || !parcel) return null;
+
+  // Check if the signed-in user has a matching order row (for fee & receiver phone).
+  const { data: order } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("parcel_id", parcel.id)
+    .maybeSingle();
+
+  // Check if a live bus trip & GPS heading exist for this parcel.
+  let liveHeadingDeg = 0;
+  let liveBusPlate: string | null = null;
+
+  const { data: latestLeg } = await supabase
+    .from("parcel_legs")
+    .select("trip_id")
+    .eq("parcel_id", parcel.id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestLeg?.trip_id) {
+    const { data: gps } = await supabase
+      .from("trip_locations")
+      .select("heading_deg")
+      .eq("trip_id", latestLeg.trip_id)
+      .order("recorded_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (gps?.heading_deg !== null && gps?.heading_deg !== undefined) {
+      liveHeadingDeg = Number(gps.heading_deg);
+    }
+
+    const { data: assignment } = await supabase
+      .from("trip_assignments")
+      .select("bus_id")
+      .eq("trip_id", latestLeg.trip_id)
+      .limit(1)
+      .maybeSingle();
+
+    if (assignment?.bus_id) {
+      const { data: bus } = await supabase
+        .from("buses")
+        .select("plate_number")
+        .eq("id", assignment.bus_id)
+        .maybeSingle();
+      liveBusPlate = bus?.plate_number ?? null;
+    }
+  }
+
+  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate);
 }
 
-// Fetch shipment history timeline entries for the signed-in customer.
+// Fetch shipment timeline events from public.parcel_events for the signed-in customer.
 export async function getMyHistory(customerId: string): Promise<ParcelHistoryItem[]> {
-  const all = readStore<ParcelHistoryItem[]>(HISTORY_KEY, []);
-  return all.filter((h) => h.customerId === customerId);
+  const myParcels = await getMyParcels(customerId);
+  if (myParcels.length === 0) return [];
+
+  const parcelIds = myParcels.map((p) => p.bookingId);
+  const routeMap = new Map(myParcels.map((p) => [p.bookingId, p.route]));
+
+  const { data: events, error } = await supabase
+    .from("parcel_events")
+    .select("*")
+    .in("parcel_id", parcelIds)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+
+  return (events ?? []).map((ev) => {
+    const mapped = mapStatus(ev.status);
+    const createdAt = ev.created_at ?? new Date().toISOString();
+    const bid = ev.parcel_id ?? "";
+    return {
+      id: ev.id,
+      customerId,
+      bookingId: bid,
+      route: routeMap.get(bid) ?? ev.hub_code ?? "BusBox Route",
+      updateText: ev.title,
+      dateLabel: formatShortDate(createdAt),
+      status: mapped.statusLabel,
+      createdAt,
+    };
+  });
 }
 
-// Create a new booking, record history + loyalty points, and trigger a notification.
+// Create a real booking across parcels, orders, payment_attempts, parcel_events, and notifications.
 export async function createParcelBooking(
   customerId: string,
   input: CreateBookingInput
 ): Promise<CustomerParcel> {
-  const now = new Date().toISOString();
   const bookingId = generateBookingId();
-  const otpCode = generateOtpCode();
-  const origin = input.originCity.trim() || "Colombo";
-  const destination = input.destinationCity.trim() || "Jaffna";
-  const route = `${origin} → ${destination}`;
   const { totalLkr } = calculateBookingFee(input.weightKg, input.serviceType);
+  const amountMinor = totalLkr * 100;
 
-  const parcel: CustomerParcel = {
-    bookingId,
-    customerId,
-    senderName: input.senderName.trim(),
-    senderPhone: input.senderPhone.trim(),
-    originCity: origin,
-    receiverName: input.receiverName.trim(),
-    receiverPhone: input.receiverPhone.trim(),
-    destinationCity: destination,
-    route,
-    serviceType: input.serviceType,
-    originMethod: input.originMethod,
-    destinationMethod: input.destinationMethod,
-    collectionType: input.destinationMethod === "nearest-hub" ? "Nearest Hub" : "Roadside",
-    weightKg: input.weightKg,
-    dimensionsCm: input.dimensionsCm,
-    category: input.category,
-    currentBusOrHub:
-      input.originMethod === "nearest-hub"
-        ? `${origin} Hub (Awaiting Drop-off)`
-        : "Awaiting First-Mile Bus",
-    busPlate: "Pending bus assignment",
-    conductorName: "Assigned at pickup",
-    currentLocation: origin,
-    headingDeg: 0,
-    otpCode,
-    feeLkr: totalLkr,
-    status: "BOOKED",
-    statusLabel: "Booked",
-    actionLabel: "Track Live",
-    createdAt: now,
-  };
+  const { originHub, destinationHub } = await pickOriginAndDestinationHubs(
+    input.originCity,
+    input.destinationCity
+  );
 
-  const existingParcels = readStore<CustomerParcel[]>(PARCELS_KEY, []);
-  writeStore(PARCELS_KEY, [parcel, ...existingParcels]);
+  const handoverStatus =
+    input.destinationMethod === "nearest-hub" ? "Nearest Hub" : "Roadside";
 
-  // Add a matching Shipment History entry.
-  const historyEntry: ParcelHistoryItem = {
-    id: `hist_${Date.now()}`,
-    customerId,
-    bookingId,
-    route,
-    updateText: `Booking created (${parcel.collectionType})`,
-    dateLabel: formatShortDate(now),
-    status: "Booked",
-    createdAt: now,
-  };
-  const existingHistory = readStore<ParcelHistoryItem[]>(HISTORY_KEY, []);
-  writeStore(HISTORY_KEY, [historyEntry, ...existingHistory]);
+  // 1. Insert the parcel record into public.parcels.
+  const { data: parcelRow, error: parcelError } = await supabase
+    .from("parcels")
+    .insert({
+      id: bookingId,
+      booking_number: bookingId,
+      sender_name: input.senderName.trim(),
+      receiver_name: input.receiverName.trim(),
+      origin_hub: originHub.name,
+      destination_hub: destinationHub.name,
+      bus_number: null,
+      handover_status: handoverStatus,
+      parcel_status: "BOOKED",
+      source: "CUSTOMER_PORTAL",
+      list_type: "OUTBOUND",
+    })
+    .select()
+    .single();
 
-  // Award loyalty points for completing a parcel booking.
-  await addLoyaltyTransaction(customerId, {
-    type: "earned",
-    label: `Booking ${bookingId}`,
-    points: 150,
+  if (parcelError || !parcelRow) {
+    throw new Error(parcelError?.message || "Could not create parcel record.");
+  }
+
+  // 2. Insert the linked customer order into public.orders.
+  const { data: orderRow, error: orderError } = await supabase
+    .from("orders")
+    .insert({
+      parcel_id: bookingId,
+      customer_id: customerId,
+      origin_hub_id: originHub.id,
+      destination_hub_id: destinationHub.id,
+      sender_name: input.senderName.trim(),
+      receiver_name: input.receiverName.trim(),
+      receiver_phone: input.receiverPhone.trim() || "Not provided",
+      amount_minor: amountMinor,
+      status: "PAID",
+      request_id: crypto.randomUUID(),
+    })
+    .select()
+    .single();
+
+  if (orderError || !orderRow) {
+    throw new Error(orderError?.message || "Could not create order record.");
+  }
+
+  // 3. Record the verified card payment in public.payment_attempts.
+  const { error: paymentError } = await supabase.from("payment_attempts").insert({
+    order_id: orderRow.id,
+    provider: "CARD",
+    provider_reference: `PAY-${bookingId}`,
+    amount_minor: amountMinor,
+    status: "VERIFIED",
   });
 
-  // Notify the customer that the booking was confirmed.
+  if (paymentError) {
+    throw new Error(paymentError.message);
+  }
+
+  // 4. Add the initial BOOKED event in public.parcel_events.
+  await supabase.from("parcel_events").insert({
+    parcel_id: bookingId,
+    title: `Booking created (${handoverStatus})`,
+    hub_code: originHub.code,
+    status: "BOOKED",
+  });
+
+  // 5. Notify the customer in public.notifications.
   await addNotification(customerId, {
     title: "Booking confirmed",
-    message: `${bookingId} · ${route}`,
+    message: `${bookingId} · ${originHub.name} → ${destinationHub.name}`,
     icon: "transit",
     targetPath: `/booking-confirmation?id=${encodeURIComponent(bookingId)}`,
   });
 
-  return parcel;
+  const created = toCustomerParcel(parcelRow, orderRow);
+  return {
+    ...created,
+    weightKg: input.weightKg,
+    dimensionsCm: input.dimensionsCm,
+    category: input.category,
+  };
 }
