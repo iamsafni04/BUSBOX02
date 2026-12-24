@@ -37,6 +37,8 @@ export function ComplaintsPage({ onCustomerCareClick }: Props) {
   const [parcels, setParcels] = useState<CustomerParcel[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"All cases" | "Open" | "Resolved">("All cases");
+  // Stores which complaint row is expanded to show its full description.
+  const [openCaseId, setOpenCaseId] = useState<string | null>(null);
   // Form values for submitting a new complaint.
   const [bookingId, setBookingId] = useState("");
   const [category, setCategory] = useState("");
@@ -154,33 +156,57 @@ export function ComplaintsPage({ onCustomerCareClick }: Props) {
               </p>
             ) : (
               <div className="mt-4 divide-y divide-[#F3F4F6]">
-                {visibleCases.map((item) => (
-                  <div
-                    key={item.caseId}
-                    className="flex items-center justify-between gap-4 py-4"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F9FAFB] text-[#6B7280]">
-                        <MessageSquare className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-[#111827]">{item.title}</p>
-                        <p className="text-xs text-[#6B7280]">
-                          {item.caseId} · {item.bookingId}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold ${getCaseBadge(item.status)}`}
+                {visibleCases.map((item) => {
+                  const isOpen = openCaseId === item.caseId;
+                  return (
+                    <div key={item.caseId} className="py-4">
+                      <button
+                        type="button"
+                        onClick={() => setOpenCaseId(isOpen ? null : item.caseId)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
                       >
-                        {item.status}
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
+                        <div className="flex items-center gap-3.5">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F9FAFB] text-[#6B7280]">
+                            <MessageSquare className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-sm font-bold text-[#111827]">{item.title}</p>
+                            <p className="text-xs text-[#6B7280]">
+                              {item.caseId} · {item.bookingId}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`rounded-full px-3 py-1 text-[11px] font-semibold ${getCaseBadge(item.status)}`}
+                          >
+                            {item.status}
+                          </span>
+                          <ChevronRight
+                            className={`h-4 w-4 text-[#9CA3AF] transition-transform ${
+                              isOpen ? "rotate-90" : ""
+                            }`}
+                          />
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="mt-3 ml-12 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] p-3 text-xs text-[#4B5563]">
+                          <p>{item.description}</p>
+                          <p className="mt-1.5 text-[11px] text-[#9CA3AF]">
+                            Submitted on{" "}
+                            {new Date(item.createdAt).toLocaleDateString("en-GB", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </p>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

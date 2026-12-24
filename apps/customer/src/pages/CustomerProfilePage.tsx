@@ -1,6 +1,6 @@
-// Customer Profile: displays signed-in account info, contact details, and live loyalty points.
+// Customer Profile: displays signed-in account info, editable contact details, and live loyalty points.
 import { useEffect, useState } from "react";
-import { Minus, Plus, Star, TrendingUp } from "lucide-react";
+import { Minus, Pencil, Plus, Star, TrendingUp } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
 import { useAuth } from "../context/AuthContext";
 import { getLoyaltySummary, type LoyaltySummary } from "../services/portalService";
@@ -10,9 +10,9 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
-// Shows account details on the left and loyalty points on the right.
+// Shows account details on the left (with inline Edit mode) and loyalty points on the right.
 export function CustomerProfilePage({ onCustomerCareClick }: Props) {
-  const { customer } = useAuth();
+  const { customer, updateProfile } = useAuth();
   const [loyalty, setLoyalty] = useState<LoyaltySummary>({
     availablePoints: 0,
     pointsEarned: 0,
@@ -20,6 +20,17 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
     activity: [],
   });
   const [loading, setLoading] = useState(true);
+
+  // State for editing the customer's profile details.
+  const [editing, setEditing] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [nearestHub, setNearestHub] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   // Fetch loyalty points totals and activity rows on load.
   useEffect(() => {
@@ -37,6 +48,42 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
       active = false;
     };
   }, [customer]);
+
+  // Pre-fill the edit inputs with the customer's current values.
+  function startEditing() {
+    if (!customer) return;
+    setFullName(customer.fullName);
+    setCompanyName(customer.companyName);
+    setNearestHub(customer.nearestHub);
+    setEmail(customer.email === "Not provided" ? "" : customer.email);
+    setPhone(customer.phone === "Not provided" ? "" : customer.phone);
+    setAddress(customer.address === "Not provided" ? "" : customer.address);
+    setSaveMessage("");
+    setEditing(true);
+  }
+
+  // Save updated profile fields through AuthContext.
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateProfile({
+        fullName,
+        companyName,
+        nearestHub,
+        email,
+        phone,
+        address,
+      });
+      setEditing(false);
+      setSaveMessage("Profile updated successfully.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputStyle =
+    "h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]";
 
   return (
     <CustomerPortalShell
@@ -78,30 +125,139 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
             </div>
           </div>
 
-          {/* Contact details card */}
+          {/* Contact details card (supports Edit mode) */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
-            <h3 className="text-base font-bold text-[#111827]">Contact information</h3>
-
-            <div className="mt-4 space-y-4 text-sm">
-              <div>
-                <p className="text-xs text-[#6B7280]">Email</p>
-                <p className="mt-0.5 font-semibold text-[#111827]">
-                  {customer?.email ?? "Not provided"}
-                </p>
-              </div>
-              <div className="border-b border-[#F3F4F6] pb-4">
-                <p className="text-xs text-[#6B7280]">Phone number</p>
-                <p className="mt-0.5 font-semibold text-[#111827]">
-                  {customer?.phone ?? "Not provided"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-[#6B7280]">Address</p>
-                <p className="mt-0.5 font-semibold text-[#111827]">
-                  {customer?.address ?? "Not provided"}
-                </p>
-              </div>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#111827]">Contact information</h3>
+              {!editing && (
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
+              )}
             </div>
+
+            {saveMessage && !editing && (
+              <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+                {saveMessage}
+              </p>
+            )}
+
+            {editing ? (
+              <form onSubmit={handleSaveProfile} className="mt-4 space-y-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Full name
+                  </label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Company / Account label
+                  </label>
+                  <input
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Nearest hub
+                  </label>
+                  <input
+                    type="text"
+                    value={nearestHub}
+                    onChange={(e) => setNearestHub(e.target.value)}
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Phone number
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+94 7X XXX XXXX"
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
+                    Address
+                  </label>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Street, town, district"
+                    className={inputStyle}
+                  />
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(false)}
+                    className="h-9 flex-1 cursor-pointer rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#4B5563] hover:bg-[#F9FAFB]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="h-9 flex-1 cursor-pointer rounded-lg bg-[#DC2626] text-xs font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+                  >
+                    {saving ? "Saving..." : "Save changes"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-4 space-y-4 text-sm">
+                <div>
+                  <p className="text-xs text-[#6B7280]">Email</p>
+                  <p className="mt-0.5 font-semibold text-[#111827]">
+                    {customer?.email ?? "Not provided"}
+                  </p>
+                </div>
+                <div className="border-b border-[#F3F4F6] pb-4">
+                  <p className="text-xs text-[#6B7280]">Phone number</p>
+                  <p className="mt-0.5 font-semibold text-[#111827]">
+                    {customer?.phone ?? "Not provided"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#6B7280]">Address</p>
+                  <p className="mt-0.5 font-semibold text-[#111827]">
+                    {customer?.address ?? "Not provided"}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

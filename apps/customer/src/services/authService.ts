@@ -231,3 +231,41 @@ export async function requestPasswordReset(contact: string): Promise<void> {
 export async function logoutCustomer(): Promise<void> {
   removeStore(SESSION_KEY);
 }
+
+export type UpdateProfilePayload = {
+  fullName: string;
+  companyName: string;
+  email: string;
+  phone: string;
+  address: string;
+  nearestHub: string;
+};
+
+// Update the signed-in customer's profile details and return the updated account.
+export async function updateCustomerProfile(
+  customerId: string,
+  updates: UpdateProfilePayload
+): Promise<CustomerAccount> {
+  const accounts = readStore<StoredAccount[]>(ACCOUNTS_KEY, []);
+  const index = accounts.findIndex((acc) => acc.id === customerId);
+  if (index === -1) {
+    throw new Error("Customer account not found.");
+  }
+
+  const cleanName = updates.fullName.trim() || accounts[index].fullName;
+  const updated: StoredAccount = {
+    ...accounts[index],
+    fullName: cleanName,
+    initials: makeInitials(cleanName),
+    companyName: updates.companyName.trim() || accounts[index].companyName,
+    email: updates.email.trim() || "Not provided",
+    phone: updates.phone.trim() || "Not provided",
+    address: updates.address.trim() || "Not provided",
+    nearestHub: updates.nearestHub.trim() || accounts[index].nearestHub,
+  };
+
+  const nextAccounts = [...accounts];
+  nextAccounts[index] = updated;
+  writeStore(ACCOUNTS_KEY, nextAccounts);
+  return toPublicAccount(updated);
+}

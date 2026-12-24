@@ -97,6 +97,18 @@ export async function addSavedLocation(
   return created;
 }
 
+// Delete a saved stop or hub belonging to the signed-in customer.
+export async function deleteSavedLocation(
+  customerId: string,
+  locationId: string
+): Promise<void> {
+  const all = readStore<SavedLocation[]>(LOCATIONS_KEY, []);
+  const remaining = all.filter(
+    (item) => !(item.customerId === customerId && item.id === locationId)
+  );
+  writeStore(LOCATIONS_KEY, remaining);
+}
+
 // --- Complaints ---
 
 export async function getComplaints(customerId: string): Promise<ComplaintCase[]> {

@@ -1,10 +1,11 @@
 // Saved Stops & Hubs page: lets users view, filter, and add favorite hubs and bus stops.
 import { useEffect, useState } from "react";
-import { ChevronRight, Info, MapPin, Plus, Search, Warehouse } from "lucide-react";
+import { ChevronRight, Info, MapPin, Plus, Search, Trash2, Warehouse } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
 import { useAuth } from "../context/AuthContext";
 import {
   addSavedLocation,
+  deleteSavedLocation,
   getSavedLocations,
   type SavedLocation,
 } from "../services/portalService";
@@ -75,6 +76,14 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
     } finally {
       setSaving(false);
     }
+  }
+
+  // Delete a saved stop or hub and update the list right away.
+  async function handleDeleteLocation(locationId: string) {
+    if (!customer) return;
+    await deleteSavedLocation(customer.id, locationId);
+    setLocations((prev) => prev.filter((item) => item.id !== locationId));
+    if (openId === locationId) setOpenId(null);
   }
 
   return (
@@ -222,14 +231,24 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
 
                     <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs">
                       <span className="text-[#6B7280]">{loc.note}</span>
-                      <button
-                        type="button"
-                        onClick={() => setOpenId(isOpen ? null : loc.id)}
-                        className="flex cursor-pointer items-center gap-1 font-semibold text-[#DC2626] hover:underline"
-                      >
-                        <span>{isOpen ? "Hide details" : "View details"}</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLocation(loc.id)}
+                          title="Delete location"
+                          className="cursor-pointer rounded-md p-1 text-[#9CA3AF] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(isOpen ? null : loc.id)}
+                          className="flex cursor-pointer items-center gap-1 font-semibold text-[#DC2626] hover:underline"
+                        >
+                          <span>{isOpen ? "Hide details" : "View details"}</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     {isOpen && (

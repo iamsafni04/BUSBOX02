@@ -7,9 +7,11 @@ import {
   logoutCustomer,
   registerCorporate,
   registerIndividual,
+  updateCustomerProfile,
   type CorporateSignUpPayload,
   type CustomerAccount,
   type IndividualSignUpPayload,
+  type UpdateProfilePayload,
 } from "../services/authService";
 
 type AuthContextValue = {
@@ -19,6 +21,7 @@ type AuthContextValue = {
   signInCorporate: (identifier: string, password: string) => Promise<CustomerAccount>;
   signUpIndividual: (payload: IndividualSignUpPayload) => Promise<CustomerAccount>;
   signUpCorporate: (payload: CorporateSignUpPayload) => Promise<CustomerAccount>;
+  updateProfile: (updates: UpdateProfilePayload) => Promise<CustomerAccount>;
   signOut: () => Promise<void>;
 };
 
@@ -69,6 +72,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user;
   }
 
+  async function updateProfile(updates: UpdateProfilePayload) {
+    if (!customer) {
+      throw new Error("Please sign in to update your profile.");
+    }
+    const updated = await updateCustomerProfile(customer.id, updates);
+    setCustomer(updated);
+    return updated;
+  }
+
   async function signOut() {
     await logoutCustomer();
     setCustomer(null);
@@ -83,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInCorporate,
         signUpIndividual,
         signUpCorporate,
+        updateProfile,
         signOut,
       }}
     >
