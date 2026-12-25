@@ -105,7 +105,7 @@ export function SelfieCameraModal({
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {});
+          await videoRef.current.play().catch(() => { });
         }
       } catch (err) {
         if (!cancelled) {
@@ -241,11 +241,10 @@ export function SelfieCameraModal({
             ))}
 
           <span
-            className={`absolute top-3 left-3 rounded-md px-2.5 py-1 text-[10px] font-bold ${
-              isCaptured
+            className={`absolute top-3 left-3 rounded-md px-2.5 py-1 text-[10px] font-bold ${isCaptured
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-white text-[#111827]"
-            }`}
+              }`}
           >
             {isCaptured ? "PHOTO CAPTURED" : "LIVE CAMERA"}
           </span>
