@@ -1,5 +1,4 @@
 // Builds the assigned bus inventory from its initial load and confirmed parcel receipts.
-import type { ParcelStatus } from "@busbox/database";
 import { getConfirmedCustomerPickups, type PickupReceipt } from "./customerParcelService";
 import type { getHubBatch } from "./hubBatchService";
 
@@ -9,7 +8,7 @@ export interface OnboardParcel {
   dropLocation: string;
   receivedAt: string;
   valueLkr: number;
-  status: Extract<ParcelStatus, "IN_TRANSIT" | "PICKED_UP_ROADSIDE">;
+  status: "IN_TRANSIT" | "PICKED_UP_ROADSIDE";
   customerReceiver?: { name: string; phone: string };
 }
 

@@ -10,9 +10,10 @@ import { BreakdownPage } from "./pages/BreakdownPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
 import { CustomerCarePanel, type CustomerCareView } from "./pages/CustomerCarePanel";
 import { DashboardPage } from "./pages/DashboardPage";
+import { loadCurrentTrip, previewTrip } from "./services/dashboardService";
 import { DeliveredHistoryPage } from "./pages/DeliveredHistoryPage";
 import { DispatchByCustomerPage } from "./pages/DispatchByCustomerPage";
-import { OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
+import { CurrentOnboard, OnboardParcelsPage, OnboardParcelValuePage } from "./pages/OnboardPages";
 import { ReceiveByCustomerPage } from "./pages/ReceiveByCustomerPage";
 import { HubHandoverPage } from "./pages/HubHandoverPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -31,10 +32,11 @@ import breakdownActionIcon from "./assets/support/breakdown-action.svg";
 import signOutIcon from "./assets/account/sign-out.svg";
 import { getAssignedTrip, type AssignedTrip } from "./services/assignedTripService";
 import { loadCustomerPickups, recordCustomerPickup, saveCustomerPickups } from "./services/customerParcelService";
-import { confirmHubBatch, getHubBatch, hubBatch, loadHubBatchReceipt, saveHubBatchReceipt } from "./services/hubBatchService";
+import { getHubBatch, hubBatch, loadHubBatchReceipt } from "./services/hubBatchService";
+import { CurrentHubReceive } from "./pages/CurrentHubReceive";
 import { getOnboardParcels } from "./services/onboardParcelService";
 import { getCompletedCustomerDispatches, getCustomerDispatchHistory, loadCustomerDispatches, recordCustomerDispatch, saveCustomerDispatches } from "./services/customerDispatchService";
-import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB, recordHubDispatch, saveHubDispatches } from "./services/hubDispatchService";
+import { getHubDispatchBatch, loadHubDispatches, RECEIVING_HUB } from "./services/hubDispatchService";
 import { getDeliveredHistory } from "./services/deliveryHistoryService";
 import { getTripRevenue } from "./services/revenueService";
 import {
@@ -44,22 +46,66 @@ import {
 import {
   loadConductorAccount, saveConductorAccount, showsBellAlert,
 } from "./services/conductorAccountService";
-import { clearDemoSession, createDemoRecoveryCode, hasDemoSession, isDemoAuthEnabled, startDemoSession } from "./services/demoAuth";
+import { preparePreview, clearSession, restoreSession, revoke, sessionKey, type ConductorSession } from "./services/conductorAuth";
 import "./pages/TripPages.css";
 
 const hubDropStops = [...new Set(hubBatch.parcels.map(({ dropLocation }) => dropLocation))];
 
-/** Routes to the dashboard only during an active development preview. */
+/** Validate saved sessions before rendering any protected route. */
 export function App() {
-  // Read the stored demo session once so refreshing a signed-in tab keeps it open.
-  const [signedIn, setSignedIn] = useState(hasDemoSession);
+  const [session, setSession] = useState<ConductorSession | null | undefined>(undefined);
+
+  // Discard late responses when React remounts or another tab changes its login.
+  useEffect(() => {
+    let version = 0;
+    function restore() {
+      const request = ++version;
+      setSession(undefined);
+      restoreSession().catch(() => null).then((value) => {
+        if (request !== version) return;
+        if (value) preparePreview(value.id);
+        setSession(value);
+      });
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === sessionKey || event.key === null) restore();
+    }
+    restore();
+    window.addEventListener("storage", onStorage);
+    return () => { version++; window.removeEventListener("storage", onStorage); };
+  }, []);
+
+  // Expire the UI with the server-issued token, including after sleep.
+  useEffect(() => {
+    if (!session) return;
+    const expire = () => {
+      if (Date.now() >= session.expiresAt) setSession(null);
+    };
+    const timer = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()));
+    window.addEventListener("focus", expire);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", expire); };
+  }, [session]);
+
+  if (session === undefined) return <p role="status">Checking session...</p>;
+  return <Portal key={session?.id ?? "guest"} session={session} setSession={setSession} />;
+}
+
+/** Keep the local trip preview separate from the authenticated identity. */
+function Portal({ session, setSession }: {
+  session: ConductorSession | null;
+  setSession: (session: ConductorSession | null) => void;
+}) {
+  const signedIn = Boolean(session);
   const [pickups, setPickups] = useState(loadCustomerPickups);
-  const [hubReceipt, setHubReceipt] = useState(loadHubBatchReceipt);
+  const [hubReceipt] = useState(loadHubBatchReceipt);
   const [dispatchReceipts, setDispatchReceipts] = useState(loadCustomerDispatches);
-  const [hubDispatchReceipts, setHubDispatchReceipts] = useState(loadHubDispatches);
+  const [hubDispatchReceipts] = useState(loadHubDispatches);
   const [support, setSupport] = useState(loadConductorSupport);
-  const [account, setAccount] = useState(loadConductorAccount);
-  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [account, setAccount] = useState(() => {
+    const saved = loadConductorAccount();
+    return session ? { ...saved, profile: { ...saved.profile, displayName: session.name } } : saved;
+  });
+  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
   const batch = getHubBatch(hubReceipt);
   const inventory = getOnboardParcels(pickups, batch.received);
   const completedDispatches = getCompletedCustomerDispatches(dispatchReceipts, inventory);
@@ -77,24 +123,17 @@ export function App() {
   useEffect(() => {
     if (signedIn) {
       saveCustomerPickups(pickups);
-      if (hubReceipt) saveHubBatchReceipt(hubReceipt);
       saveCustomerDispatches(dispatchReceipts);
-      saveHubDispatches(hubDispatchReceipts);
       saveConductorSupport(support);
       saveConductorAccount(account);
     }
-  }, [account, dispatchReceipts, hubDispatchReceipts, hubReceipt, pickups, signedIn, support]);
+  }, [account, dispatchReceipts, pickups, signedIn, support]);
 
-  /** Keeps the current tab signed in and optionally remembers it across browser restarts. */
-  function handleSignIn(remember: boolean) {
-    if (startDemoSession(remember)) setSignedIn(true);
-  }
-
-  /** Clears the demo session and returns the user to the sign-in screen. */
+  /** Close local access immediately, even if the server is offline. */
   function handleSignOut() {
-    clearDemoSession();
-    setRecoveryCode(null);
-    setSignedIn(false);
+    clearSession();
+    setSession(null);
+    if (session) void revoke(session.token);
   }
 
   /** Updates the shared receipt list so history and bus capacity stay in sync. */
@@ -103,22 +142,10 @@ export function App() {
     setPickups((current) => recordCustomerPickup(current, bookingNumber, receivedAt));
   }
 
-  /** Accepts a complete hub batch once and updates the dashboard through the shared trip. */
-  function handleConfirmHubBatch(scanned: readonly string[]) {
-    const receivedAt = new Date().toISOString();
-    setHubReceipt((current) => current ?? confirmHubBatch(scanned, receivedAt));
-  }
-
   /** Applies the verified customer handover once and keeps the inventory totals in sync. */
   function handleCustomerDispatch(reference: string) {
     const deliveredAt = new Date().toISOString();
     setDispatchReceipts((current) => recordCustomerDispatch(current, parcels, reference, deliveredAt));
-  }
-
-  /** Transfers the confirmed hub manifest and updates the shared onboard inventory. */
-  function handleHubDispatch(scanned: readonly string[]) {
-    const handedOverAt = new Date().toISOString();
-    setHubDispatchReceipts((current) => recordHubDispatch(current, inventory, scanned, handedOverAt));
   }
 
   /** Records the saved incident and makes its notification available in the portal. */
@@ -138,36 +165,33 @@ export function App() {
       <Routes>
         <Route
           path="/sign-in"
-          element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={handleSignIn} />}
+          element={signedIn ? <Navigate replace to="/dashboard" /> : <SignInPage onSignIn={(user) => { preparePreview(user.id); setSession(user); }} />}
         />
-        {isDemoAuthEnabled && (
-          <>
-            <Route path="/forgot-password" element={<ForgotPasswordPage onRequest={() => setRecoveryCode(createDemoRecoveryCode())} />} />
-            <Route path="/reset-password" element={<ResetPasswordPage code={recoveryCode} onClear={() => setRecoveryCode(null)} />} />
-          </>
-        )}
+        <Route path="/forgot-password" element={<ForgotPasswordPage onRequest={setRecoveryEmail} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage email={recoveryEmail} onClear={() => setRecoveryEmail(null)} onSuccess={handleSignOut} />} />
         <Route element={signedIn
           ? <ConductorLayout trip={trip} displayName={account.profile.displayName}
             hasUnreadNotifications={notifications.some((notification) => showsBellAlert(notification, account.preferences))} onSignOut={handleSignOut} />
           : <Navigate replace to="/sign-in" />}>
-          <Route path="/dashboard" element={<DashboardPage trip={trip} />} />
-          <Route path="/trip/stops" element={<AssignedTripStopsPage trip={trip} />} />
-          <Route path="/receive/customer" element={<ReceiveByCustomerPage pickups={pickups} onReceive={handleReceive} />} />
+          <Route path="/dashboard" element={session && <CurrentTripPage session={session} sample={trip} />} />
+          <Route path="/trip/stops" element={session && <CurrentTripPage session={session} sample={trip} schedule />} />
+          <Route path="/receive/customer" element={session && <ReceiveByCustomerPage session={session} pickups={pickups} onReceive={handleReceive} />} />
           <Route path="/receive/hub" element={
+            !previewTrip ? session && <CurrentHubReceive session={session} /> :
             <HubHandoverPage key="receive-hub" trip={trip} direction="receive"
-              batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops, newlyTransferredCount: batch.newlyReceivedCount }}
-              onConfirm={handleConfirmHubBatch} />
+              batch={{ ...batch, hubName: batch.sourceHub, dropStops: hubDropStops }} />
           } />
-          <Route path="/onboard" element={<OnboardParcelsPage trip={trip} parcels={parcels} />} />
-          <Route path="/onboard/value" element={<OnboardParcelValuePage trip={trip} parcels={parcels} />} />
+          <Route path="/onboard" element={previewTrip ? <OnboardParcelsPage trip={trip} parcels={parcels} />
+            : session && <CurrentOnboard session={session} />} />
+          <Route path="/onboard/value" element={previewTrip ? <OnboardParcelValuePage trip={trip} parcels={parcels} />
+            : session && <CurrentOnboard session={session} values />} />
           <Route
             path="/dispatch/customer"
             element={<DispatchByCustomerPage parcels={parcels} history={customerDispatchHistory} onDispatch={handleCustomerDispatch} />}
           />
           <Route path="/dispatch/hub" element={
             <HubHandoverPage key="dispatch-hub" trip={trip} direction="dispatch"
-              batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops, newlyTransferredCount: hubDispatch.received.length }}
-              onConfirm={handleHubDispatch} />
+              batch={{ ...hubDispatch, hubName: RECEIVING_HUB, conductor: hubBatch.conductor, via: hubBatch.via, dropStops: hubDropStops }} />
           } />
           <Route path="/delivered" element={<DeliveredHistoryPage deliveries={deliveryHistory} />} />
           <Route path="/revenue" element={<RevenuePage revenue={revenue} />} />
@@ -181,7 +205,7 @@ export function App() {
             <SettingsPage preferences={account.preferences} onSave={(preferences) => setAccount((current) => ({ ...current, preferences }))} />
           } />
           <Route path="/account" element={
-            <AccountPage profile={account.profile} deliveryCount={trip.parcelsDelivered} complaintCount={complaints.length}
+            <AccountPage email={session?.email} profile={account.profile} deliveryCount={trip.parcelsDelivered} complaintCount={complaints.length}
               netRevenueLkr={revenue.netRevenueLkr} onSave={(profile) => setAccount((current) => ({ ...current, profile }))}
               onSignOut={handleSignOut} />
           } />
@@ -190,6 +214,43 @@ export function App() {
       </Routes>
     </BrowserRouter>
   );
+}
+
+/** Both trip views use the same service and never substitute sample data on failure. */
+function CurrentTripPage({ session, sample, schedule = false }: {
+  session: ConductorSession;
+  sample: AssignedTrip;
+  schedule?: boolean;
+}) {
+  const [result, setResult] = useState<AssignedTrip | null | string>();
+  const [attempt, setAttempt] = useState(0);
+
+  // Cancel requests when leaving the screen or switching accounts.
+  useEffect(() => {
+    if (previewTrip) return;
+    const controller = new AbortController();
+    setResult(undefined);
+    loadCurrentTrip(session.token, session.id, controller.signal).then(trip => {
+      if (!controller.signal.aborted) setResult(trip);
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult(error.message === "Access denied"
+        ? "Assignment access denied. Sign in again or contact your administrator."
+        : "Could not load your assignment. Check the connection and try again.");
+    });
+    return () => controller.abort();
+  }, [session, attempt, schedule]);
+
+  const trip = previewTrip ? sample : result;
+  if (trip === undefined) return <p role="status">Loading your assignment…</p>;
+  if (trip === null || typeof trip === "string") {
+    return (
+      <section className="trip-card">
+        <p role="status">{trip ?? "No current trip assigned."}</p>
+        <Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Refresh assignment</Button>
+      </section>
+    );
+  }
+  return schedule ? <AssignedTripStopsPage trip={trip} /> : <DashboardPage trip={trip} />;
 }
 
 /** Reuses the portal chrome and gives stops a full-width schedule. */
@@ -245,9 +306,8 @@ function ConductorLayout({
 
   /** Opens the scanner for the current handover, defaulting to customer pickup. */
   function openQrScanner() {
-    const scannerPath = isHubDispatch ? "/dispatch/hub"
-      : isCustomerDispatch ? "/dispatch/customer"
-      : isHubReceive ? "/receive/hub" : "/receive/customer";
+    const scannerPath = isCustomerDispatch ? "/dispatch/customer"
+      : "/receive/customer";
     navigate(`${scannerPath}?scan=1`);
   }
 
@@ -272,7 +332,8 @@ function ConductorLayout({
   const quickActions: TopbarQuickAction[] = [
     { id: "pickup", label: "Pickup", icon: <Package className="h-3.5 w-3.5" />, onClick: () => navigate("/receive/customer") },
     { id: "dispatch", label: "Dispatch", icon: <CheckCircle2 className="h-3.5 w-3.5" />, onClick: openCustomerDispatch },
-    { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: openQrScanner },
+    isHubReceive || isHubDispatch ? { id: "onboard", label: "Onboard parcels", icon: <Package className="h-3.5 w-3.5" />, primary: true, onClick: () => navigate("/onboard") }
+      : { id: "scan-qr", label: "Scan QR", icon: <QrCode className="h-3.5 w-3.5" />, primary: true, onClick: openQrScanner },
   ];
 
   const { busRegistration, title: tripTitle } = trip;
@@ -292,8 +353,8 @@ function ConductorLayout({
   else if (isNotificationsPage) pageTitle = "Notifications";
   else if (isSettingsPage) pageTitle = "Settings";
   else if (isAccountPage) pageTitle = "Account";
-  const pageSubtitle = isHubReceive ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}`
-    : isCustomerReceive ? `${busRegistration} · Receive parcels`
+  const pageSubtitle = isHubReceive ? (previewTrip ? `${hubBatch.sourceHub} · ${busRegistration} · ${tripTitle}` : "Current trip · Hub handover")
+    : isCustomerReceive ? "Receive parcels"
     : isOnboardPage ? "Onboard load & free slots"
     : isDispatchPage || isBreakdownPage ? `Trip ${trip.tripNumber} · Bus ${busRegistration} · ${tripTitle}`
     : isDeliveredPage ? "Completed deliveries"
@@ -315,6 +376,9 @@ function ConductorLayout({
         onComplaintsClick={() => navigate("/complaints")}
         onCustomerCareClick={() => setCustomerCareView((current) => current ? null : "chat")}
       >
+        {(previewTrip || (!isDashboard && !isStopsPage && !isReceivePage && !isOnboardPage && !isParcelValuePage)) && (
+          <p className="trip-muted" role="note">Preview: trip and parcel records on this page are examples.</p>
+        )}
         <Outlet />
         {isDashboard && (
           <div className="dashboard-session-actions">

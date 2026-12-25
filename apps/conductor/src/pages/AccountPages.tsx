@@ -6,7 +6,7 @@ import switchOn from "../assets/account/switch-on.svg";
 import switchOff from "../assets/account/switch-off.svg";
 import transactionArrow from "../assets/account/transaction-arrow.svg";
 import {
-  DEMO_ACCOUNT_EMAIL, DEMO_MISSING_DELIVERY_COUNT, type ConductorPreferences, type ConductorProfile,
+  DEMO_MISSING_DELIVERY_COUNT, type ConductorPreferences, type ConductorProfile,
 } from "../services/conductorAccountService";
 import "./AccountPages.css";
 
@@ -83,6 +83,7 @@ export function SettingsPage({
 
 interface AccountPageProps {
   profile: ConductorProfile;
+  email?: string;
   deliveryCount: number;
   complaintCount: number;
   netRevenueLkr: number;
@@ -91,7 +92,7 @@ interface AccountPageProps {
 }
 
 /** Shows profile, portal access, password recovery, and the trip's demo delivery report. */
-export function AccountPage({ profile, deliveryCount, complaintCount, netRevenueLkr, onSave, onSignOut }: AccountPageProps) {
+export function AccountPage({ email, profile, deliveryCount, complaintCount, netRevenueLkr, onSave, onSignOut }: AccountPageProps) {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const initials = profile.displayName.split(/\s+/).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
@@ -126,7 +127,7 @@ export function AccountPage({ profile, deliveryCount, complaintCount, netRevenue
           </div>
           <div>
             <h2 id="profile-details">Profile details</h2>
-            <p className="trip-muted">Update your display name and contact number.</p>
+            <p className="trip-muted">Changes apply only to this local preview.</p>
           </div>
           <div className="account-profile-fields">
             <div className="account-field">
@@ -146,12 +147,12 @@ export function AccountPage({ profile, deliveryCount, complaintCount, netRevenue
           <section className="trip-card account-card" aria-labelledby="portal-access">
             <div><h2 id="portal-access">Portal access</h2></div>
             <dl className="account-facts">
-              <div><dt>Registered email</dt><dd>{DEMO_ACCOUNT_EMAIL}</dd></div>
+              <div><dt>Registered email</dt><dd>{email}</dd></div>
               <div><dt>Role</dt><dd>Conductor</dd></div>
             </dl>
           </section>
           <section className="trip-card account-card" aria-labelledby="account-security">
-            <div><h2 id="account-security">Account security</h2><p className="trip-muted">Preview password recovery.</p></div>
+            <div><h2 id="account-security">Account security</h2><p className="trip-muted">Reset your password by email.</p></div>
             <Link className="trip-stops-link account-reset-link" to="/forgot-password" state={{ returnTo: "/account" }}>Reset password</Link>
           </section>
         </div>

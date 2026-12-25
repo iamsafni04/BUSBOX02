@@ -1,7 +1,10 @@
 // Supplies demo customer parcels and keeps roadside pickup receipts for the current tab.
-import type { ParcelRecord } from "@busbox/database";
 
-interface CustomerParcel extends Pick<ParcelRecord, "bookingNumber" | "senderName" | "receiverName" | "status"> {
+interface CustomerParcel {
+  bookingNumber: string;
+  senderName: string;
+  receiverName: string;
+  status: "BOOKED" | "PICKED_UP_ROADSIDE";
   reference: string;
   senderPhone: string;
   receiverPhone: string;
