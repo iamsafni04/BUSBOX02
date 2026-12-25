@@ -190,7 +190,23 @@ export const hubApi = {
     if (otp.trim().length < 4) {
       return { success: false, message: "Invalid OTP. Please enter a valid code." };
     }
+    const { error } = await supabase.rpc("verify_parcel_delivery", {
+      p_parcel_id: parcelId,
+      p_method: "OTP",
+    });
+    if (error) {
+      return { success: false, message: error.message };
+    }
     return { success: true, message: `Parcel ${parcelId} verified and marked as Collected.` };
+  },
+
+  async acceptParcelAtHub(parcelId: string, hubId: string) {
+    const { data, error } = await supabase.rpc("accept_parcel_at_hub", {
+      p_parcel_id: parcelId,
+      p_hub_id: hubId,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   },
 
   async getParcelEvents(parcelId: string) {
@@ -201,6 +217,55 @@ export const hubApi = {
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return data ?? [];
+  },
+
+  async getListCounts(source: "conductor" | "receiver") {
+    const [hubRes, conductorRes] = await Promise.all([
+      supabase.from("parcels").select("id", { count: "exact", head: true }).eq("source", source).eq("list_type", "hub"),
+      supabase.from("parcels").select("id", { count: "exact", head: true }).eq("source", source).eq("list_type", "conductor"),
+    ]);
+    return {
+      hub: hubRes.count ?? 0,
+      conductor: conductorRes.count ?? 0,
+    };
+  },
+
+  async getDashboardCounts() {
+    const [receivedRes, readyRes, incomingRes, outgoingRes] = await Promise.all([
+      supabase.from("parcels").select("id", { count: "exact", head: true }),
+      supabase.from("parcels").select("id", { count: "exact", head: true }).eq("parcel_status", "Ready"),
+      supabase.from("trips").select("id", { count: "exact", head: true }).in("status", ["ON_ROUTE", "AT_HUB"]),
+      supabase.from("trips").select("id", { count: "exact", head: true }).eq("status", "SCHEDULED"),
+    ]);
+
+    return {
+      parcelsReceived: receivedRes.count ?? 0,
+      readyForDispatch: readyRes.count ?? 0,
+      incomingBuses: incomingRes.count ?? 0,
+      outgoingBuses: outgoingRes.count ?? 0,
+    };
+  },
+
+  async getRecentParcelActivities(limit = 5) {
+    const { data, error } = await supabase
+      .from("parcel_events")
+      .select("id, parcel_id, title, hub_code, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: row.parcel_id ?? row.id,
+      route: row.hub_code ? `Hub ${row.hub_code}` : "Hub Update",
+      activity: row.title,
+      time: new Date(row.created_at).toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      badgeClass:
+        row.status === "Completed"
+          ? "bg-[#ECFDF5] text-[#059669]"
+          : "bg-[#FEF3C7] text-[#D97706]",
+    }));
   },
 
   async getNotifications() {

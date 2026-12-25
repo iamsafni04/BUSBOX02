@@ -44,6 +44,20 @@ export function SentParcelsPage({
   onViewDetails?: (parcelId: string) => void;
 }) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
+  const [listCounts, setListCounts] = useState({ hub: 0, conductor: 0 });
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getListCounts("conductor")
+      .then((counts) => {
+        if (active) setListCounts(counts);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
   const [otpInput, setOtpInput] = useState("");
@@ -102,7 +116,7 @@ export function SentParcelsPage({
                 <Building2 className="h-3.5 w-3.5" />
                 <span>Hub List</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "hub" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
-                  {HANDED_OVER_HUB_LIST.length}
+                  {listCounts.hub}
                 </span>
               </button>
               <button
@@ -117,7 +131,7 @@ export function SentParcelsPage({
                 <Bus className="h-3.5 w-3.5" />
                 <span>Conductor List</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "conductor" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
-                  {HANDED_OVER_CONDUCTOR_LIST.length}
+                  {listCounts.conductor}
                 </span>
               </button>
             </div>

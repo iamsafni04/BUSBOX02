@@ -1,17 +1,46 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Package } from "lucide-react";
 import { hubApi } from "../services/hubApi";
 
-const RECENT_ACTIVITY = [
-  { id: "BBX-10482", route: "From Kandy", activity: "Received", time: "10:24 AM", badgeClass: "bg-[#ECFDF5] text-[#059669]" },
-  { id: "BBX-10476", route: "To Galle", activity: "Ready for dispatch", time: "10:16 AM", badgeClass: "bg-[#FEF3C7] text-[#D97706]" },
-  { id: "BBX-10471", route: "To Negombo", activity: "Dispatched", time: "10:05 AM", badgeClass: "bg-[#FEF2F2] text-[#DC2626]" },
-  { id: "BBX-10463", route: "From Kurunegala", activity: "Collected", time: "09:56 AM", badgeClass: "bg-[#F3F4F6] text-[#4B5563]" },
-];
+interface RecentActivityRow {
+  id: string;
+  route: string;
+  activity: string;
+  time: string;
+  badgeClass: string;
+}
 
 export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: string) => void }) {
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
+  const [recentActivity, setRecentActivity] = useState<RecentActivityRow[]>([]);
+  const [counts, setCounts] = useState({
+    parcelsReceived: 0,
+    readyForDispatch: 0,
+    incomingBuses: 0,
+    outgoingBuses: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getDashboardCounts()
+      .then((data) => {
+        if (active) setCounts(data);
+      })
+      .catch(() => {});
+    hubApi
+      .getRecentParcelActivities(5)
+      .then((rows) => {
+        if (active) setRecentActivity(rows);
+      })
+      .catch(() => {
+        if (active) setRecentActivity([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,10 +92,10 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
         <h2 className="text-base font-bold text-[#111827]">Today at Colombo Central Hub (CMB-01)</h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Parcels received", value: 42, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Ready for dispatch", value: 18, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Incoming buses", value: 6, icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Outgoing buses", value: 9, icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Parcels received", value: counts.parcelsReceived, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Ready for dispatch", value: counts.readyForDispatch, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Incoming buses", value: counts.incomingBuses, icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Outgoing buses", value: counts.outgoingBuses, icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -99,20 +128,28 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {RECENT_ACTIVITY.map((row) => (
-                <tr key={row.id} className="hover:bg-[#F9FAFB]">
-                  <td className="px-6 py-3.5">
-                    <p className="font-bold text-[#111827]">{row.id}</p>
-                    <p className="text-xs text-[#6B7280]">{row.route}</p>
+              {recentActivity.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    No recent parcel activity found.
                   </td>
-                  <td className="px-6 py-3.5">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${row.badgeClass}`}>
-                      {row.activity}
-                    </span>
-                  </td>
-                  <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">{row.time}</td>
                 </tr>
-              ))}
+              ) : (
+                recentActivity.map((row, idx) => (
+                  <tr key={`${row.id}-${idx}`} className="hover:bg-[#F9FAFB]">
+                    <td className="px-6 py-3.5">
+                      <p className="font-bold text-[#111827]">{row.id}</p>
+                      <p className="text-xs text-[#6B7280]">{row.route}</p>
+                    </td>
+                    <td className="px-6 py-3.5">
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${row.badgeClass}`}>
+                        {row.activity}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">{row.time}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
