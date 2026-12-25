@@ -2,7 +2,7 @@
 
 - **Role:** Bus Management Portal Owner
 - **Portal Folder:** `apps/bus` (Local port `3005`)
-- **Git Branch:** `feat/atheef-bus`
+- **Git Branch:** `Bus-Management-Atheef`
 
 ## Current Implemented Features
 - Clean Bus Management starter shell wired to `@busbox/ui` (Light Red & White theme, sidebar, unified top bar, floating Customer Care button).
@@ -19,7 +19,36 @@
 9. Breakdown, Maintenance Management & Operator Settings
 
 ## Shared Requests for Lead (Ahamed)
-- None yet.
+- Ahamed, please confirm active BUS_OPERATOR provisioning and review operator-scoped grants and RLS for routes, stops, buses, trips and assignments. Review apps/bus/sql/03-draft.sql for recurring SLTB services before any shared migration.
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Bus Management frontend implementation.
+- `#002` - Added routing, responsive shell and simulated authentication. Typecheck and Vite build passed with portable Rollup.
+- `#003` - Added demo dashboard, fleet registration, capacity, schedules, route stops, duty and simulated monitoring. Typecheck and build passed with portable Rollup.
+- `#004` - Added roster registration, hub dispatch, trip editing and conflict detection. Vite build passed with portable Rollup.
+- `#005` - Implemented incident BR-014, replacement dispatch, workshop and settings. All 30 screen routes checked in Chrome, including mobile overflow checks at 390px. Tested recovery, bus and conductor registration, filtering, edits, conflict, hub dispatch and replacement. Typecheck and build passed with portable Rollup. Demo data resets on refresh. No API or shared package changes.
+
+- #006 – 23 December 2026 – Rebuilt the Bus Management
+  frontend using React, TypeScript and Tailwind CSS.
+  Implemented the dashboard, navigation, bus registration
+  and fleet listing. Added a local Next.js backend,
+  PostgreSQL database, Prisma schema, migrations and
+  bus registration and listing APIs. Added initial
+  Dijkstra route optimization and automatic bus
+  assignment algorithms. Frontend typecheck passed.
+  Authentication, remaining portal screens and
+  verified SLTB route integration are pending.
+
+- #007 – 24 December 2026 – Added Chrome smoke tests for the demo portal.
+  All 30 routes passed at 1440px and 390px, including title and horizontal
+  overflow checks. Valid and invalid sign-in tests, typecheck and production
+  build passed. Run `node apps/bus/tests/portal.cjs` after building with
+  Chrome and playwright-core available. Backend integration remains separate.
+- #008 – Added a read-only schema check, a published EX-1-1 timetable sample and a rollback-only timetable proposal. No shared database changes.
+- #009 – Added a read-only team review query for bus grants, policy conditions and profile role and active column permissions. Production access remains unverified.
+- #010 – Reviewed the Supabase metadata export. Proposed 05-atheef-bus-management.sql for fleet, routes, stops and recurring timetables. Ahamed to review existing anonymous fleet, assignment and GPS reads and profile field grants before deployment. No production changes.
+- #011 – Added optional Supabase Auth and REST mode for operator sign-in, bus registration, capacity edits, route creation, ordered stops and timetable reads. Typecheck, build, simulated Chrome API tests and 30 demo routes at both widths passed. Live checks need a publishable key, an active operator and reviewed migration 05. Sessions require sign-in after expiry. Dispatch, GPS and other demo features remain separate.
+- #012 - Fixed mobile sign-out overlap. Build, typecheck, isolated SQL permissions, mocked operator flows and 30 demo routes passed at 1440px and 390px. Live anonymous checks returned Auth 200, buses 200, routes 401 and timetable 404. Authenticated live writes remain unverified.
+- #013 - Added depot-linked registered conductor assignment, atomic conflict checks, cancellation, workshop holds, incident reads, phone GPS polling and admin summary SQL. SQL 04-08 is for team review only. No production changes. Two-depot local PGlite practice app on port 3015 passed desktop/mobile Chrome tests, database tests, typecheck and build. NTC EX-1-1 times are reference only. Ahamed to review public access and depot membership. Hamsa to provide authenticated phone GPS and conductor registration in his portal.
+- #014 - Restored the original local UI on port 3005. Login switches between demo and Supabase in the current development tab. Production builds keep the configured backend. Matched the Figma dashboard, fleet and shared header more closely and reused the map and tables for connected data. Verified login, dashboard and fleet screenshots, typecheck, build, 30 desktop/mobile demo routes and local two-depot tests.
+- #015 - Integrated team dev 546007f on feat/atheef-bus. Retained Bus Management layouts and team Supabase SDK, enforced approved operator company access in the proposed SQL and sign-in, and added public counts plus a separately labelled EX-1-1 archive. Live by default on port 3005. Team approval and deployment of bus SQL remain pending.

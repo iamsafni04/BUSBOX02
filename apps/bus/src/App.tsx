@@ -1,131 +1,210 @@
-// BusBox Bus Management Portal (owned by Atheef) connected to live Supabase fleet tables.
-import { useEffect, useState } from "react";
-import { Bus, CalendarClock, LayoutDashboard, MapPin, Plus, Route, Settings, Users, Wrench } from "lucide-react";
-import { KpiCard, LiveBusMarker, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
-import { supabase } from "./services/busSupabase";
+﻿// Routes the operator between public forms and the signed-in workspace.
+import { useState, type ReactNode } from "react";
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import {
+  Bus,
+  CalendarDays,
+  CircleCheck,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Menu,
+  Plus,
+  Settings,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { CustomerCareButton, PortalLogo } from "@busbox/ui";
+import { Auth } from "./Auth";
+import { screens } from "./screens";
+import { logout } from "./services/account";
+import { Network } from "./Network";
+import { Conductors } from "./Conductors";
+import { Dispatch } from "./Dispatch";
+import { Operations } from "./Operations";
+import { profile } from "./services/fleet";
+import { Fleet } from "./Fleet";
+import { PublicNetwork } from "./PublicNetwork";
+import { LiveFleet } from "./LiveFleet";
+import { LiveDispatch, dispatchPaths } from "./LiveDispatch";
+import { live, session, signOut, training } from "./services/backend";
 
-interface LiveBusRow {
-  id: string;
-  plate_number: string;
-  parcel_capacity: number;
+// Reset form drafts when a different vehicle or route opens.
+function Page() {
+  const { pathname, search } = useLocation();
+  if (live && dispatchPaths.includes(pathname)) return <LiveDispatch key={pathname + search} />;
+  if (live) return <LiveFleet key={pathname + search} />;
+  if (/^\/(buses|availability|schedules|routes)/.test(pathname))
+    return <Fleet key={pathname + search} />;
+  if (pathname.startsWith("/conductors")) return <Conductors key={pathname} />;
+  if (pathname.startsWith("/assignments"))
+    return <Dispatch key={pathname + search} />;
+  if (/^\/(breakdown|maintenance|settings)/.test(pathname))
+    return <Operations />;
+  return <Network key={pathname} />;
 }
 
-interface LiveTripRow {
-  id: string;
-  trip_number: string;
-  status: string;
-}
+const menu: [string, LucideIcon][] = [
+  ["/dashboard", LayoutDashboard],
+  ["/buses", Bus],
+  ["/schedules", CalendarDays],
+  ["/availability", CircleCheck],
+  ["/conductors", Users],
+  ["/routes", MapPin],
+  ["/assignments", Bus],
+  ["/duty", Bus],
+  ["/monitoring", MapPin],
+  ["/breakdown", TriangleAlert],
+  ["/maintenance", Bus],
+  ["/settings", Settings],
+];
 
-/**
- * Root Bus Management portal wired to live Supabase fleet tables with zero hardcoded demo counts.
- */
-export function App() {
-  const [buses, setBuses] = useState<LiveBusRow[]>([]);
-  const [trips, setTrips] = useState<LiveTripRow[]>([]);
-  const [hubCount, setHubCount] = useState(0);
-  const [assignmentCount, setAssignmentCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    Promise.all([
-      supabase.from("buses").select("id, plate_number, parcel_capacity").order("created_at", { ascending: false }),
-      supabase.from("trips").select("id, trip_number, status").order("departure_at", { ascending: false }),
-      supabase.from("hubs").select("id", { count: "exact", head: true }),
-      supabase.from("trip_assignments").select("id", { count: "exact", head: true }),
-    ])
-      .then(([busesRes, tripsRes, hubsRes, assignRes]) => {
-        if (!active) return;
-        setBuses((busesRes.data ?? []) as LiveBusRow[]);
-        setTrips((tripsRes.data ?? []) as LiveTripRow[]);
-        setHubCount(hubsRes.count ?? 0);
-        setAssignmentCount(assignRes.count ?? 0);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
-    { id: "buses", label: "Bus Management", icon: <Bus className="h-5 w-5" /> },
-    { id: "schedules", label: "Schedules", icon: <CalendarClock className="h-5 w-5" /> },
-    { id: "conductors", label: "Conductors", icon: <Users className="h-5 w-5" /> },
-    { id: "routes", label: "Routes & Stops", icon: <Route className="h-5 w-5" /> },
-    { id: "live-monitoring", label: "Live Monitoring", icon: <MapPin className="h-5 w-5" /> },
-    { id: "maintenance", label: "Maintenance", icon: <Wrench className="h-5 w-5" /> },
-    { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" /> },
-  ];
-
-  const quickActions: TopbarQuickAction[] = [
-    { id: "register-bus", label: "Register Bus", icon: <Plus className="h-3.5 w-3.5" />, primary: true },
-    { id: "assign-trip", label: "Assign Trip", icon: <CalendarClock className="h-3.5 w-3.5" /> },
-    { id: "live-map", label: "Live Fleet", icon: <MapPin className="h-3.5 w-3.5" /> },
-  ];
-
-  const activeTripsCount = trips.filter((t) => ["SCHEDULED", "ON_ROUTE", "AT_HUB"].includes(t.status)).length;
-
+// Compose the shared logo and support control with the expandable fleet menu.
+function Workspace({ children }: { children: ReactNode }) {
+  const { pathname, state } = useLocation();
+  const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState("");
+  const [title, subtitle] = screens[pathname];
+  const fleet = /^\/(buses|availability|schedules)/.test(pathname);
+  if (live ? !session() : !localStorage.getItem("bus-demo") && !sessionStorage.getItem("bus-demo"))
+    return <Navigate to="/login" replace />;
+  if (live && ![...dispatchPaths, "/buses", "/buses/register", "/buses/details", "/routes", "/routes/details", "/schedules"].includes(pathname))
+    return <Navigate to="/buses" replace />;
   return (
-    <PortalLayout
-      portalName="Bus Management"
-      pageTitle="Fleet Operator Dashboard"
-      pageSubtitle="Live fleet telemetry connected to shared BusBox Supabase database"
-      navItems={navItems}
-      quickActions={quickActions}
-      userName="Atheef"
-      userRole="Fleet Operations Manager"
-    >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard
-          label="Registered Buses"
-          value={loading ? "…" : buses.length}
-          helper={buses.length ? `${buses.reduce((s, b) => s + b.parcel_capacity, 0)} total parcel slots` : "No buses registered yet"}
-          icon={<Bus className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Active Trips"
-          value={loading ? "…" : activeTripsCount}
-          helper={`${hubCount} shared BusBox hubs online`}
-          icon={<Route className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Trip Assignments"
-          value={loading ? "…" : assignmentCount}
-          helper="Live bus & conductor pairings"
-          icon={<Users className="h-5 w-5" />}
-        />
-      </div>
-
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6">
-        <h3 className="text-sm font-bold text-[#111827]">Live Registered Fleet</h3>
-        {buses.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-4 text-xs text-[#6B7280]">
-            No buses registered in Supabase yet. Register a bus from Admin Portal or Bus Management to view it live here.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {buses.map((bus) => (
-              <div
-                key={bus.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3"
-              >
-                <LiveBusMarker direction="NE" label={`${bus.plate_number} · Capacity ${bus.parcel_capacity} parcels`} />
-                <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#DC2626]">
-                  Live in Supabase
-                </span>
-              </div>
-            ))}
+    <div className="workspace">
+      <aside className={open ? "opened" : ""}>
+        <PortalLogo />
+        <small>MAIN MENU</small>
+        {menu.map(([path, Icon]) => {
+          if (live && ![...dispatchPaths, "/buses", "/routes", "/schedules"].includes(path)) return null;
+          const nested = path === "/availability" || path === "/schedules";
+          if (nested && !fleet) return null;
+          const active =
+            pathname.split("/")[1] === path.slice(1) ||
+            (path === "/buses" && fleet);
+          return (
+            <Link
+              key={path}
+              to={path}
+              aria-current={active ? "page" : undefined}
+              className={nested ? "nested" : ""}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={20} />
+              {path === "/settings" ? "Settings" : screens[path][0]}
+            </Link>
+          );
+        })}
+        <footer>
+          <b>{live ? "BO" : "MA"}</b>
+          <div>
+            {training ? "Practice depot" : live ? session()?.company || "BusBox" : profile.name}
+            <p>{training ? "Sample data" : "Bus Operator"}</p>
           </div>
-        )}
+          <Link aria-label="Sign out" to="/login" onClick={live ? signOut : logout}>
+            <LogOut size={18} />
+          </Link>
+        </footer>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="row">
+          <button
+            className="lg:hidden"
+            aria-label="Menu"
+            onClick={() => setOpen(!open)}
+          >
+            <Menu />
+          </button>
+          <div className="mr-auto">
+            <h2>{title}</h2>
+            <p>{live && pathname === "/dashboard" ? "Fleet overview · Sri Lanka" : subtitle}</p>
+          </div>
+          <button
+            aria-label="Notifications"
+            onClick={() => setDialog(live ? "Notifications are not connected." : "Breakdown BR-014 reported in Dambulla.")}
+          >
+            <img src="/notification.svg" alt="" />
+          </button>
+          <button
+            aria-label="Complaints"
+            onClick={() => setDialog(live ? "Complaints are not connected." : "No open complaints.")}
+          >
+            <img src="/complaint.svg" alt="" />
+          </button>
+              <Link className="soft" to="/breakdown">
+                <TriangleAlert />
+                Breakdown
+              </Link>
+              <Link className="soft" to="/buses/register">
+                <Bus />
+                Add Bus
+              </Link>
+              <Link className="primary" to="/assignments/new">
+                <Plus />
+                Assign Trip
+              </Link>
+        </header>
+        <main>
+          {typeof state === "string" && <p role="status">{state}</p>}
+          {children}
+        </main>
       </div>
-    </PortalLayout>
+      <CustomerCareButton
+        onClick={() =>
+          setDialog(
+            live ? "Contact the team administrator for assistance." : "Customer Care • Demo mode. For a vehicle incident, open Breakdown.",
+          )
+        }
+      />
+      {dialog && (
+        <dialog
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          onClose={() => setDialog("")}
+        >
+          <h2>BusBox</h2>
+          <p>{dialog}</p>
+          <button className="primary" onClick={() => setDialog("")}>
+            Close
+          </button>
+        </dialog>
+      )}
+    </div>
+  );
+}
+
+// Generate routes from one list so the header and URL always agree.
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {live && !training && <Route path="/network" element={<PublicNetwork/>}/>}
+        {Object.keys(screens).map((path, index) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              live && index > 0 && index < 4 ? <Navigate to="/login" replace /> : index < 4 ? (
+                <Auth key={path} />
+              ) : (
+                <Workspace>
+                  <Page />
+                </Workspace>
+              )
+            }
+          />
+        ))}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
