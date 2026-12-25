@@ -219,6 +219,32 @@ export const hubApi = {
     return data ?? [];
   },
 
+  async getParcelsByBus(busNumber: string): Promise<ParcelRecord[]> {
+    const { data, error } = await supabase
+      .from("parcels")
+      .select("*")
+      .eq("bus_number", busNumber)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      sender: row.sender_name,
+      receiver: row.receiver_name,
+      origin: row.origin_hub,
+      destination: row.destination_hub,
+      bus: row.bus_number ?? "—",
+      handoverStatus: row.handover_status,
+      parcelStatus: row.parcel_status,
+      timestamp: new Date(row.created_at).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    }));
+  },
+
   async getListCounts(source: "conductor" | "receiver") {
     const [hubRes, conductorRes] = await Promise.all([
       supabase.from("parcels").select("id", { count: "exact", head: true }).eq("source", source).eq("list_type", "hub"),

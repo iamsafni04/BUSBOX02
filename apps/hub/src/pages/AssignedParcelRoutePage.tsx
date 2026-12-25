@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowLeftRight, Check, Flag } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface AssignedParcelRoutePageProps {
   parcelId?: string;
@@ -6,6 +8,24 @@ interface AssignedParcelRoutePageProps {
 }
 
 export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: AssignedParcelRoutePageProps) {
+  const [parcel, setParcel] = useState<ParcelRecord | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!parcelId) return;
+    hubApi
+      .findParcelById(parcelId)
+      .then((data) => {
+        if (active) setParcel(data);
+      })
+      .catch(() => {
+        if (active) setParcel(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [parcelId]);
+
   return (
     <div className="space-y-5">
       <button
@@ -20,26 +40,26 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">PARCEL ID</p>
-            <h2 className="mt-0.5 text-2xl font-extrabold text-[#111827]">{parcelId}</h2>
+            <h2 className="mt-0.5 text-2xl font-extrabold text-[#111827]">{parcel?.id ?? parcelId}</h2>
           </div>
           <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-semibold text-[#DC2626]">
-            Transfer pending
+            {parcel?.parcelStatus ?? "Tracking"}
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <p className="text-xs text-[#6B7280]">Origin hub</p>
-            <p className="mt-1 text-sm font-bold text-[#111827]">Galle Hub</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.origin ?? "—"}</p>
           </div>
           <div>
             <p className="text-xs text-[#6B7280]">Destination hub</p>
-            <p className="mt-1 text-sm font-bold text-[#111827]">Kandy Hub</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.destination ?? "—"}</p>
           </div>
           <div>
             <p className="text-xs text-[#6B7280]">Current parcel location</p>
-            <p className="mt-1 text-sm font-bold text-[#111827]">Colombo Central Hub</p>
-            <p className="text-xs text-[#6B7280]">Arrived 15 Dec, 15:25 SLST</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.bus ? `Bus ${parcel.bus}` : "Colombo Central Hub"}</p>
+            <p className="text-xs text-[#6B7280]">{parcel?.timestamp ?? "—"}</p>
           </div>
         </div>
       </div>
@@ -58,7 +78,7 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
               <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#059669] bg-white text-[#059669]">
                 <Check className="h-4 w-4" />
               </span>
-              <p className="mt-2 text-xs font-bold text-[#111827]">Galle Hub</p>
+              <p className="mt-2 text-xs font-bold text-[#111827]">{parcel?.origin ?? "—"}</p>
               <p className="text-[11px] text-[#6B7280]">Origin hub</p>
             </div>
 
@@ -74,7 +94,7 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
               <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#9CA3AF] bg-white text-[#6B7280]">
                 <Flag className="h-3.5 w-3.5" />
               </span>
-              <p className="mt-2 text-xs font-bold text-[#111827]">Kandy Hub</p>
+              <p className="mt-2 text-xs font-bold text-[#111827]">{parcel?.destination ?? "—"}</p>
               <p className="text-[11px] text-[#6B7280]">Destination hub</p>
             </div>
           </div>
@@ -83,8 +103,8 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] font-bold uppercase text-[#6B7280]">LEG 01</p>
-                <p className="text-sm font-bold text-[#111827]">Galle Hub → Colombo Central Hub</p>
-                <p className="text-xs text-[#6B7280]">Assigned bus SP-8820 · Galle → Colombo</p>
+                <p className="text-sm font-bold text-[#111827]">{parcel?.origin ?? "—"} → Colombo Central Hub</p>
+                <p className="text-xs text-[#6B7280]">Assigned bus {parcel?.bus ?? "—"} · {parcel?.origin ?? "—"} → Colombo</p>
               </div>
               <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#059669]">
                 Completed
@@ -126,8 +146,8 @@ export function AssignedParcelRoutePage({ parcelId = "BBX-90418", onBack }: Assi
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] font-bold uppercase text-[#6B7280]">LEG 02</p>
-                <p className="text-sm font-bold text-[#111827]">Colombo Central Hub → Kandy Hub</p>
-                <p className="text-xs text-[#6B7280]">Assigned bus CP-3310 · Colombo → Kandy</p>
+                <p className="text-sm font-bold text-[#111827]">Colombo Central Hub → {parcel?.destination ?? "—"}</p>
+                <p className="text-xs text-[#6B7280]">Assigned bus {parcel?.bus ?? "—"} · Colombo → {parcel?.destination ?? "—"}</p>
               </div>
               <span className="text-xs font-semibold text-[#6B7280]">Upcoming</span>
             </div>

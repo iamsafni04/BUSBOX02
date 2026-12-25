@@ -1,49 +1,40 @@
 import { useEffect, useState } from "react";
 import { Check, Minus, Plus, Search } from "lucide-react";
-import { hubApi } from "../services/hubApi";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
-const EVENTS = [
-  {
-    title: "Received at Galle Hub",
-    meta: "15 Dec, 09:15 · Verified & paid",
-    status: "Completed",
-    dotClass: "bg-[#059669]",
-    badgeClass: "bg-[#ECFDF5] text-[#059669]",
-  },
-  {
-    title: "Conductor handover",
-    meta: "15 Dec, 10:00 · Conductor confirmed · SP-8820",
-    status: "Completed",
-    dotClass: "bg-[#059669]",
-    badgeClass: "bg-[#ECFDF5] text-[#059669]",
-  },
-  {
-    title: "Arrived at Colombo Central Hub",
-    meta: "15 Dec, 15:25 · Unloaded at Bay 04",
-    status: "Current Hub",
-    dotClass: "bg-[#DC2626]",
-    badgeClass: "bg-[#FEF3C7] text-[#D97706]",
-  },
-  {
-    title: "Dispatch to Kandy Hub",
-    meta: "Scheduled 17:30 · CP-3310",
-    status: "Upcoming",
-    dotClass: "border border-[#9CA3AF] bg-white",
-    badgeClass: "text-[#6B7280]",
-  },
-];
+interface TrackingEventRow {
+  title: string;
+  meta: string;
+  status: string;
+  dotClass: string;
+  badgeClass: string;
+}
 
 export function ParcelTrackingPage() {
-  const [parcelId, setParcelId] = useState("BBX-90418");
-  const [events, setEvents] = useState(EVENTS);
+  const [parcelId, setParcelId] = useState("");
+  const [parcel, setParcel] = useState<ParcelRecord | null>(null);
+  const [events, setEvents] = useState<TrackingEventRow[]>([]);
 
   useEffect(() => {
     let active = true;
-    const id = parcelId.trim() || "BBX-90418";
+    const id = parcelId.trim();
+    if (!id) {
+      setParcel(null);
+      setEvents([]);
+      return;
+    }
+    hubApi
+      .findParcelById(id)
+      .then((found) => {
+        if (active) setParcel(found);
+      })
+      .catch(() => {
+        if (active) setParcel(null);
+      });
     hubApi
       .getParcelEvents(id)
       .then((data) => {
-        if (!active || data.length === 0) return;
+        if (!active) return;
         setEvents(
           data.map((ev: Record<string, unknown>) => ({
             title: String(ev.title ?? "Event"),
@@ -55,7 +46,7 @@ export function ParcelTrackingPage() {
         );
       })
       .catch(() => {
-        if (active) setEvents(EVENTS);
+        if (active) setEvents([]);
       });
     return () => {
       active = false;
@@ -68,7 +59,7 @@ export function ParcelTrackingPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">TRACKING PARCEL</p>
-          <h2 className="text-lg font-extrabold text-[#111827]">{parcelId || "BBX-90418"}</h2>
+          <h2 className="text-lg font-extrabold text-[#111827]">{parcelId.trim() || "—"}</h2>
         </div>
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
@@ -93,43 +84,43 @@ export function ParcelTrackingPage() {
             <div className="h-full w-1/2 rounded-r-full bg-[#DC2626]" />
           </div>
 
-          {/* Step 1: Galle Hub */}
+          {/* Step 1: Origin Hub */}
           <div className="relative z-10 flex flex-1 flex-col items-center text-center">
             <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#059669] bg-white text-[#059669]">
               <Check className="h-4 w-4" />
             </span>
-            <p className="mt-2 text-xs font-bold text-[#111827]">Galle Hub</p>
+            <p className="mt-2 text-xs font-bold text-[#111827]">{parcel?.origin ?? "—"}</p>
             <p className="text-[11px] font-medium text-[#059669]">Origin · Completed</p>
           </div>
 
           {/* Bus 1 */}
           <div className="relative z-10 hidden flex-1 flex-col items-center pt-8 text-center sm:flex">
-            <p className="text-xs font-bold text-[#111827]">SP-8820</p>
-            <p className="text-[11px] text-[#6B7280]">Confirmed</p>
+            <p className="text-xs font-bold text-[#111827]">{parcel?.bus ?? "—"}</p>
+            <p className="text-[11px] text-[#6B7280]">{parcel?.handoverStatus ?? "Pending"}</p>
           </div>
 
-          {/* Step 2: Colombo Central Hub */}
+          {/* Step 2: Current Status */}
           <div className="relative z-10 flex flex-1 flex-col items-center text-center">
             <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#DC2626] bg-white text-[#DC2626]">
               <Plus className="h-4 w-4" />
             </span>
             <p className="mt-2 text-xs font-bold text-[#111827]">Colombo Central Hub</p>
-            <p className="text-[11px] font-medium text-[#DC2626]">Transfer hub · Current hub</p>
+            <p className="text-[11px] font-medium text-[#DC2626]">{parcel?.parcelStatus ?? "Tracking"}</p>
           </div>
 
           {/* Bus 2 */}
           <div className="relative z-10 hidden flex-1 flex-col items-center pt-8 text-center sm:flex">
-            <p className="text-xs font-bold text-[#111827]">CP-3310</p>
-            <p className="text-[11px] text-[#6B7280]">Scheduled · 17:30</p>
+            <p className="text-xs font-bold text-[#111827]">{parcel?.bus ?? "—"}</p>
+            <p className="text-[11px] text-[#6B7280]">Next Leg</p>
           </div>
 
-          {/* Step 3: Kandy Hub */}
+          {/* Step 3: Destination Hub */}
           <div className="relative z-10 flex flex-1 flex-col items-center text-center">
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#9CA3AF] bg-white text-[#6B7280]">
               <Minus className="h-4 w-4" />
             </span>
-            <p className="mt-2 text-xs font-bold text-[#111827]">Kandy Hub</p>
-            <p className="text-[11px] text-[#6B7280]">Destination · Upcoming</p>
+            <p className="mt-2 text-xs font-bold text-[#111827]">{parcel?.destination ?? "—"}</p>
+            <p className="text-[11px] text-[#6B7280]">Destination</p>
           </div>
         </div>
       </div>

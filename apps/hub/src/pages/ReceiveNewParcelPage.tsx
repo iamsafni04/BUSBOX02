@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Printer, QrCode, Search, X } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 export function ReceiveNewParcelPage() {
-  const [bookingInput, setBookingInput] = useState("BB-2026-0501");
+  const [bookingInput, setBookingInput] = useState("");
   const [bookingParcel, setBookingParcel] = useState<ParcelRecord | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const handleLookup = async (bookingNo: string) => {
     const found = await hubApi.lookupBooking(bookingNo);
@@ -15,6 +17,71 @@ export function ReceiveNewParcelPage() {
     setShowDetails(true);
     setQrGenerated(false);
   };
+
+  useEffect(() => {
+    if (!showScanner) return;
+    let active = true;
+    let stream: MediaStream | null = null;
+    let timerId: number | null = null;
+    setCameraError(null);
+
+    const startCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
+        if (!active) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+
+        const BarcodeDetectorCtor = (window as unknown as {
+          BarcodeDetector?: new (opts: { formats: string[] }) => {
+            detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+          };
+        }).BarcodeDetector;
+
+        if (BarcodeDetectorCtor && videoRef.current) {
+          const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+          const scanFrame = async () => {
+            if (!active || !videoRef.current) return;
+            try {
+              const codes = await detector.detect(videoRef.current);
+              if (codes.length > 0 && codes[0].rawValue) {
+                const scanned = codes[0].rawValue.trim();
+                setBookingInput(scanned);
+                setShowScanner(false);
+                handleLookup(scanned);
+                return;
+              }
+            } catch {
+              // ignore frame errors
+            }
+            timerId = window.setTimeout(scanFrame, 300);
+          };
+          timerId = window.setTimeout(scanFrame, 300);
+        }
+      } catch (err) {
+        if (active) {
+          setCameraError(
+            err instanceof Error ? err.message : "Unable to access camera. Please allow camera permission."
+          );
+        }
+      }
+    };
+
+    startCamera();
+
+    return () => {
+      active = false;
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+    };
+  }, [showScanner]);
 
   return (
     <div className="space-y-6">
@@ -51,7 +118,13 @@ export function ReceiveNewParcelPage() {
       </div>
 
       {/* Booking Details + Print Label (shown after Search Booking) */}
-      {showDetails && (
+      {showDetails && !bookingParcel && (
+        <div className="rounded-2xl border border-red-200 bg-[#FEF2F2] p-5 text-sm font-semibold text-[#B91C1C]">
+          No booking found for "{bookingInput.trim()}".
+        </div>
+      )}
+
+      {showDetails && bookingParcel && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -74,18 +147,18 @@ export function ReceiveNewParcelPage() {
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">ROUTE &amp; DATE</p>
-              <p className="mt-1 text-sm font-bold text-[#111827]">CMB-01 → KDY-01</p>
-              <p className="mt-0.5 text-xs text-[#6B7280]">Booked: 13 Dec 2026</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.origin} → {bookingParcel.destination}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">Booked: {bookingParcel.timestamp}</p>
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">SENDER</p>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Kasun Perera</p>
-              <p className="mt-0.5 text-xs text-[#6B7280]">077 123 4567</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.sender}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">—</p>
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">RECEIVER</p>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Amal Fernando</p>
-              <p className="mt-0.5 text-xs text-[#6B7280]">071 987 6543</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.receiver}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">—</p>
             </div>
           </div>
 
@@ -114,9 +187,9 @@ export function ReceiveNewParcelPage() {
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase text-[#6B7280]">BUSBOX PARCEL LABEL</p>
-              <p className="text-sm font-extrabold text-[#111827]">{bookingInput || "BB-2026-0501"}</p>
-              <p className="text-xs font-semibold text-[#374151]">CMB-01 → KDY-01</p>
-              <p className="text-xs text-[#6B7280]">Amal Fernando</p>
+              <p className="text-sm font-extrabold text-[#111827]">{bookingParcel.id}</p>
+              <p className="text-xs font-semibold text-[#374151]">{bookingParcel.origin} → {bookingParcel.destination}</p>
+              <p className="text-xs text-[#6B7280]">{bookingParcel.receiver}</p>
               <p className="text-xs text-[#6B7280]">Electronics · 2.8 kg</p>
             </div>
           </div>
@@ -151,9 +224,20 @@ export function ReceiveNewParcelPage() {
               </button>
             </div>
 
-            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DC2626]/40 bg-[#111827] py-12 text-white">
-              <QrCode className="h-16 w-16 text-white/80" />
-              <p className="mt-3 text-xs font-medium text-white/75">Align customer booking QR code inside frame</p>
+            <div className="mt-4 overflow-hidden rounded-2xl border-2 border-dashed border-[#DC2626]/40 bg-[#111827]">
+              {cameraError ? (
+                <div className="flex flex-col items-center justify-center px-4 py-12 text-center text-white">
+                  <QrCode className="h-12 w-12 text-red-400" />
+                  <p className="mt-3 text-xs font-medium text-red-200">{cameraError}</p>
+                </div>
+              ) : (
+                <div className="relative aspect-video w-full bg-black">
+                  <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+                  <p className="absolute bottom-2 left-0 right-0 text-center text-xs font-medium text-white/85">
+                    Align customer booking QR code inside frame
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-5 flex items-center justify-end gap-2">
@@ -162,18 +246,7 @@ export function ReceiveNewParcelPage() {
                 onClick={() => setShowScanner(false)}
                 className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#F9FAFB]"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingInput("BB-2026-0501");
-                  setShowScanner(false);
-                  handleLookup("BB-2026-0501");
-                }}
-                className="rounded-xl bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#B91C1C]"
-              >
-                Simulate Scan (BB-2026-0501)
+                Close
               </button>
             </div>
           </div>
