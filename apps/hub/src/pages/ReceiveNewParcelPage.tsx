@@ -128,22 +128,22 @@ export function ReceiveNewParcelPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingInput || "BB-2026-0501"}</h3>
+            <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingParcel.bookingNumber || bookingParcel.id}</h3>
             <span className="rounded-full border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#DC2626]">
-              BOOKED · PENDING HUB DROP-OFF
+              {bookingParcel.parcelStatus}
             </span>
           </div>
 
           <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-sm font-medium text-[#059669]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>Ready for QR</span>
+            <span>{qrGenerated ? "Accepted at Origin Hub · QR Label Ready" : "Verified Booking · Ready for QR"}</span>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-[#F9FAFB] p-4">
-              <p className="text-[11px] font-bold uppercase text-[#6B7280]">PARCEL INFORMATION</p>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Laptop &amp; Accessories Box</p>
-              <p className="mt-0.5 text-xs text-[#6B7280]">Category: Electronics · Weight: 2.8 kg</p>
+              <p className="text-[11px] font-bold uppercase text-[#6B7280]">HANDOVER &amp; BUS</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.handoverStatus}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">Assigned Bus: {bookingParcel.bus}</p>
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">ROUTE &amp; DATE</p>
@@ -190,7 +190,7 @@ export function ReceiveNewParcelPage() {
               <p className="text-sm font-extrabold text-[#111827]">{bookingParcel.id}</p>
               <p className="text-xs font-semibold text-[#374151]">{bookingParcel.origin} → {bookingParcel.destination}</p>
               <p className="text-xs text-[#6B7280]">{bookingParcel.receiver}</p>
-              <p className="text-xs text-[#6B7280]">Electronics · 2.8 kg</p>
+              <p className="text-xs text-[#6B7280]">{bookingParcel.parcelStatus}</p>
             </div>
           </div>
 

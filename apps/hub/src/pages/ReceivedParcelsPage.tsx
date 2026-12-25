@@ -2,37 +2,13 @@ import { useEffect, useState } from "react";
 import { Building2, Bus, Search } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
-interface ReceivedParcel {
-  id: string;
-  sender: string;
-  receiver: string;
-  origin: string;
-  destination: string;
-  bus: string;
-  handover: string;
-  receivedAt: string;
-  status: "Confirmed" | "Ready" | "Pending Check" | "Held at Hub" | "In Transit (Conductor)";
-}
-
-const CUSTOMER_PARCELS: ReceivedParcel[] = [
-  { id: "BBX-90421", sender: "Kasun Perera", receiver: "Amal Fernando", origin: "CMB-01", destination: "KDY-01", bus: "CP-3310", handover: "Drop-off Verified", receivedAt: "16 Dec 2026, 09:15", status: "Ready" },
-  { id: "BBX-90420", sender: "Nimali Silva", receiver: "Sahan Jayawardena", origin: "CMB-01", destination: "GAL-01", bus: "SP-5621", handover: "Drop-off Verified", receivedAt: "16 Dec 2026, 08:50", status: "Pending Check" },
-];
-
-const CONDUCTOR_HUB_LIST: ReceivedParcel[] = [
-  { id: "BBX-90419", sender: "Imal Kumara", receiver: "Ruwani Tennakoon", origin: "Kurunegala", destination: "Matara", bus: "NB-4412", handover: "Confirmed", receivedAt: "15 Dec 2026, 15:25", status: "Pending Check" },
-  { id: "BBX-90417", sender: "Dilan Rathnayake", receiver: "Sachi Madushani", origin: "Kandy", destination: "Negombo", bus: "NB-3826", handover: "Confirmed", receivedAt: "15 Dec 2026, 15:12", status: "Ready" },
-  { id: "BBX-90412", sender: "Mihini Abeyratne", receiver: "Kavindu Lokuge", origin: "Galle", destination: "Ratnapura", bus: "NC-5178", handover: "Confirmed", receivedAt: "15 Dec 2026, 14:38", status: "Held at Hub" },
-];
-
-const CONDUCTOR_TRANSIT_LIST: ReceivedParcel[] = [
-  { id: "BBX-90431", sender: "Tharindu Bandara", receiver: "Dilani Perera", origin: "Jaffna", destination: "CMB-01", bus: "WP-7731", handover: "In Transit (Conductor)", receivedAt: "16 Dec 2026, 10:05", status: "In Transit (Conductor)" },
-  { id: "BBX-90430", sender: "Chamara Wijesinghe", receiver: "Nuwantha Silva", origin: "Galle", destination: "CMB-01", bus: "SP-8820", handover: "In Transit (Conductor)", receivedAt: "16 Dec 2026, 09:40", status: "In Transit (Conductor)" },
-];
-
 function badgeStyle(status: string) {
-  if (status === "Confirmed" || status === "Ready") return "bg-[#ECFDF5] text-[#059669]";
-  if (status === "In Transit (Conductor)") return "bg-[#EFF6FF] text-[#2563EB]";
+  if (status === "Confirmed" || status === "Ready" || status === "AT_ORIGIN_HUB" || status === "DELIVERED") {
+    return "bg-[#ECFDF5] text-[#059669]";
+  }
+  if (status === "In Transit (Conductor)" || status === "IN_TRANSIT" || status === "PICKED_UP_ROADSIDE") {
+    return "bg-[#EFF6FF] text-[#2563EB]";
+  }
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 

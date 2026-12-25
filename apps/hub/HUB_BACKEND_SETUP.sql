@@ -16,7 +16,7 @@ CREATE POLICY "hub_read_own_membership" ON public.hub_memberships
   FOR SELECT TO authenticated
   USING (operator_id = (SELECT auth.uid()));
 
--- Parcels: Hub Operators can read and update parcels
+-- Parcels: Only active Hub Operators or Admins can update parcels
 DROP POLICY IF EXISTS "hub_read_parcels" ON public.parcels;
 CREATE POLICY "hub_read_parcels" ON public.parcels
   FOR SELECT TO authenticated
@@ -25,15 +25,36 @@ CREATE POLICY "hub_read_parcels" ON public.parcels
 DROP POLICY IF EXISTS "hub_update_parcels" ON public.parcels;
 CREATE POLICY "hub_update_parcels" ON public.parcels
   FOR UPDATE TO authenticated
-  USING (true);
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
--- Handling events: Hub Operators can log INTAKE, RECEIPT, DELIVER
+-- Handling events: Only active Hub Operators or Admins can log INTAKE, RECEIPT, DELIVER
 DROP POLICY IF EXISTS "hub_insert_handling_events" ON public.handling_events;
 CREATE POLICY "hub_insert_handling_events" ON public.handling_events
   FOR INSERT TO authenticated
   WITH CHECK (
     actor_id = (SELECT auth.uid())
     AND action IN ('INTAKE', 'RECEIPT', 'DELIVER')
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
   );
 
 -- Hub receipts: Hub Operators can insert receipts for their own hub
@@ -47,33 +68,70 @@ CREATE POLICY "hub_insert_own_receipts" ON public.hub_receipts
   FOR INSERT TO authenticated
   WITH CHECK (operator_id = (SELECT auth.uid()));
 
--- Delivery verifications: Hub Operators can record OTP / IDENTITY_CHECK
+-- Delivery verifications: Only active Hub Operators or Admins can record OTP / IDENTITY_CHECK
 DROP POLICY IF EXISTS "hub_insert_delivery_verifications" ON public.delivery_verifications;
 CREATE POLICY "hub_insert_delivery_verifications" ON public.delivery_verifications
   FOR INSERT TO authenticated
-  WITH CHECK (verifier_id = (SELECT auth.uid()));
+  WITH CHECK (
+    verifier_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
--- Exceptions: Hub Operators can report exceptions
+-- Exceptions: Only active Hub Operators or Admins can read/report hub exceptions
 DROP POLICY IF EXISTS "hub_read_exceptions" ON public.exceptions;
 CREATE POLICY "hub_read_exceptions" ON public.exceptions
   FOR SELECT TO authenticated
-  USING (true);
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
 DROP POLICY IF EXISTS "hub_insert_exceptions" ON public.exceptions;
 CREATE POLICY "hub_insert_exceptions" ON public.exceptions
   FOR INSERT TO authenticated
-  WITH CHECK (reported_by = (SELECT auth.uid()));
+  WITH CHECK (
+    reported_by = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
--- Complaints & Notifications
+-- Complaints & Notifications (scoped to Hub Operators/Admins so customers only see their own complaints)
 DROP POLICY IF EXISTS "hub_read_complaints" ON public.complaints;
 CREATE POLICY "hub_read_complaints" ON public.complaints
   FOR SELECT TO authenticated
-  USING (true);
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
 DROP POLICY IF EXISTS "hub_insert_complaints" ON public.complaints;
 CREATE POLICY "hub_insert_complaints" ON public.complaints
   FOR INSERT TO authenticated
-  WITH CHECK (true);
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role IN ('HUB_OPERATOR', 'ADMIN')
+        AND p.active = true
+    )
+  );
 
 DROP POLICY IF EXISTS "hub_read_notifications" ON public.notifications;
 CREATE POLICY "hub_read_notifications" ON public.notifications
