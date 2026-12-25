@@ -1,4 +1,4 @@
-// Booking payment
+// Booking step 4: card payment form, summary card, and success/failed screens.
 import { useState } from "react";
 import { CreditCard } from "lucide-react";
 import { BackIconButton } from "@busbox/ui";
@@ -9,36 +9,63 @@ import failedImg from "../../assets/booking/illustration-payment-failed.svg";
 type Props = {
   originLabel: string;
   destinationLabel: string;
+  baseFee: number;
+  serviceFee: number;
+  totalLkr: number;
   onBack: () => void;
-  onViewConfirmation: () => void;
+  onPaymentConfirmed: () => Promise<string>;
+  onViewConfirmation: (bookingId: string) => void;
 };
 
+// Shows the payment form and switches to success or failed view after paying.
 export function BookingStepPayment({
   originLabel,
   destinationLabel,
+  baseFee,
+  serviceFee,
+  totalLkr,
   onBack,
+  onPaymentConfirmed,
   onViewConfirmation,
 }: Props) {
+  // Tracks whether to show the form, success message, or failed message.
   const [status, setStatus] = useState<"form" | "success" | "failed">("form");
   const [cardName, setCardName] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [createdBookingId, setCreatedBookingId] = useState("");
 
-  function handlePay(e: React.FormEvent) {
+  // Save the booking once payment passes.
+  async function finalizeBooking() {
+    setSubmitting(true);
+    setError("");
+    try {
+      const bookingId = await onPaymentConfirmed();
+      setCreatedBookingId(bookingId);
+      setStatus("success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not complete booking.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // Check card fields (card numbers starting with 0000 trigger a demo payment failure).
+  async function handlePay(e: React.FormEvent) {
     e.preventDefault();
     if (!cardName.trim() || !cardNumber.trim()) {
       setError("Please enter the cardholder name and card number.");
       return;
     }
     setError("");
-    // demo
     if (cardNumber.replace(/\s/g, "").startsWith("0000")) {
       setStatus("failed");
-    } else {
-      setStatus("success");
+      return;
     }
+    await finalizeBooking();
   }
 
   const inputStyle =
@@ -47,7 +74,7 @@ export function BookingStepPayment({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        {/* Form, Success, and Unsuccessful */}
+        {/* Left card: payment form or result screen */}
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           {status === "form" && (
             <form id="booking-payment-form" onSubmit={handlePay} className="space-y-5">
@@ -56,7 +83,7 @@ export function BookingStepPayment({
                 <img src={paymentImg} alt="" className="h-9 w-11 object-contain" />
               </div>
 
-            
+              {/* Card payment header */}
               <div className="flex items-center justify-between rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5">
                 <div>
                   <div className="flex items-center gap-2 text-sm font-bold text-[#DC2626]">
@@ -72,7 +99,7 @@ export function BookingStepPayment({
                 </span>
               </div>
 
-              {/* Card detail*/}
+              {/* Cardholder, card number, expiry, and CVV inputs */}
               <div className="space-y-4 border-t border-[#F3F4F6] pt-4">
                 <h3 className="text-sm font-bold text-[#111827]">Card details</h3>
 
@@ -148,7 +175,7 @@ export function BookingStepPayment({
                 Payment successful
               </h2>
               <p className="mt-1 text-xs text-[#6B7280]">
-                Payment confirmed • Ready to ship
+                Booking {createdBookingId} confirmed • Ready to ship
               </p>
 
               <div className="mt-6 flex w-full max-w-sm items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-left">
@@ -158,13 +185,15 @@ export function BookingStepPayment({
                 </div>
                 <div className="text-right">
                   <p className="text-[11px] text-[#6B7280]">Amount paid</p>
-                  <p className="text-sm font-bold text-[#111827]">LKR 1,450</p>
+                  <p className="text-sm font-bold text-[#111827]">
+                    LKR {totalLkr.toLocaleString()}
+                  </p>
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={onViewConfirmation}
+                onClick={() => onViewConfirmation(createdBookingId)}
                 className="mt-6 h-11 cursor-pointer rounded-xl bg-[#DC2626] px-6 text-sm font-semibold text-white hover:bg-[#B91C1C]"
               >
                 View booking confirmation
@@ -191,7 +220,9 @@ export function BookingStepPayment({
                 </div>
                 <div className="text-right">
                   <p className="text-[11px] text-[#6B7280]">Amount due</p>
-                  <p className="text-sm font-bold text-[#111827]">LKR 1,450</p>
+                  <p className="text-sm font-bold text-[#111827]">
+                    LKR {totalLkr.toLocaleString()}
+                  </p>
                 </div>
               </div>
 
@@ -205,17 +236,18 @@ export function BookingStepPayment({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStatus("success")}
-                  className="h-11 cursor-pointer rounded-xl bg-[#DC2626] px-6 text-sm font-semibold text-white hover:bg-[#B91C1C]"
+                  disabled={submitting}
+                  onClick={finalizeBooking}
+                  className="h-11 cursor-pointer rounded-xl bg-[#DC2626] px-6 text-sm font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
                 >
-                  Retry payment
+                  {submitting ? "Processing..." : "Retry payment"}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/*  Booking summary*/}
+        {/* Right card: booking summary and total price */}
         <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <h3 className="text-base font-bold text-[#111827]">Booking summary</h3>
 
@@ -232,35 +264,38 @@ export function BookingStepPayment({
 
           <div className="space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-[#6B7280]">Route and Charges</span>
-              <span className="font-semibold text-[#111827]">LKR 950</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#6B7280]">Weight Charges</span>
-              <span className="font-semibold text-[#111827]">LKR 350</span>
+              <span className="text-[#6B7280]">Route &amp; Weight Charges</span>
+              <span className="font-semibold text-[#111827]">
+                LKR {baseFee.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between border-b border-[#F3F4F6] pb-3">
-              <span className="text-[#6B7280]">Transfer Hub Charges</span>
-              <span className="font-semibold text-[#111827]">LKR 150</span>
+              <span className="text-[#6B7280]">Service &amp; Hub Handling</span>
+              <span className="font-semibold text-[#111827]">
+                LKR {serviceFee.toLocaleString()}
+              </span>
             </div>
             <div className="flex items-center justify-between pt-1">
               <span className="text-sm font-bold text-[#111827]">Total Charges</span>
-              <span className="text-xl font-extrabold text-[#DC2626]">LKR 1,450</span>
+              <span className="text-xl font-extrabold text-[#DC2626]">
+                LKR {totalLkr.toLocaleString()}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Pay bar */}
+      {/* Back and Pay buttons (shown only on the card form) */}
       {status === "form" && (
         <div className="flex items-center justify-between pt-1">
           <BackIconButton onClick={onBack} ariaLabel="Back to parcel specifications" />
           <button
             type="submit"
             form="booking-payment-form"
-            className="h-11 cursor-pointer rounded-xl bg-[#DC2626] px-8 text-sm font-semibold text-white hover:bg-[#B91C1C]"
+            disabled={submitting}
+            className="h-11 cursor-pointer rounded-xl bg-[#DC2626] px-8 text-sm font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
           >
-            Pay LKR 1,450
+            {submitting ? "Processing..." : `Pay LKR ${totalLkr.toLocaleString()}`}
           </button>
         </div>
       )}

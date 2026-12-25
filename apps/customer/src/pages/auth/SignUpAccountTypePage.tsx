@@ -1,4 +1,4 @@
-//  Account Type
+//  Account Type:  Customer choose Individual or Corporate registration.
 import { Link, useNavigate } from "react-router-dom";
 import { BackIconButton } from "@busbox/ui";
 import {
@@ -13,8 +13,7 @@ interface SignUpAccountTypePageProps {
   onCustomerCareClick?: () => void;
 }
 
-/**
- */
+// Lets the user pick Individual or Corporate sign-up.
 export function SignUpAccountTypePage({
   onCustomerCareClick,
 }: SignUpAccountTypePageProps) {
@@ -42,9 +41,9 @@ export function SignUpAccountTypePage({
           </p>
         </div>
 
-        {/* Account type  */}
+        {/* Account type choice cards */}
         <div className="flex flex-col gap-3.5">
-          
+          {/* Individual account option */}
           <Link
             to="/signup/individual"
             className="group flex w-full items-center gap-3.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 transition-all hover:border-[#DC2626] hover:shadow-xs"
@@ -91,7 +90,7 @@ export function SignUpAccountTypePage({
           </Link>
         </div>
 
-        {/* Back arrow */}
+        {/* Back button to Login */}
         <div className="pt-2">
           <BackIconButton
             onClick={() => navigate("/login")}

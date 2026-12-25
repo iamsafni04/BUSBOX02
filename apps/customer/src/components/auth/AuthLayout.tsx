@@ -1,4 +1,4 @@
-// Shared split-screen-login
+// Shared split-screen authentication layout 
 import type { ReactNode } from "react";
 import { CustomerCareButton } from "@busbox/ui";
 import logoBadge from "../../assets/auth/busbox-logo-badge.png";
@@ -12,12 +12,14 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Three key platform highlights  in left red panel.
 const highlights = [
   { icon: boxIcon, label: "Instant Booking Numbers for Parcel Boxes" },
   { icon: busIcon, label: "Live Inter-City Bus & Transfer Tracking" },
   { icon: shieldIcon, label: "OTP-Verified Roadside or Hub Collection" },
 ];
 
+// red BusBox brand panel, right form card, Customer Care button.
 export function AuthLayout({
   heroTitle = "Sri Lanka's Inter-Route B2B Parcel Network",
   children,
@@ -25,7 +27,7 @@ export function AuthLayout({
 }: Props) {
   return (
     <div className="flex min-h-screen w-full bg-[#F9FAFB]">
-      {/* red panel */}
+      {/* Left red BusBox brand panel */}
       <aside className="hidden w-[568px] shrink-0 flex-col justify-between bg-[#DC2626] px-14 py-12 text-white lg:flex">
         <div className="flex items-center gap-3.5">
           <div className="h-12 w-12 overflow-hidden rounded-xl border border-[#FFABB5]">
@@ -56,7 +58,7 @@ export function AuthLayout({
         <p className="text-center text-xs text-white/75">© 2026 BusBox Sri Lanka</p>
       </aside>
 
-      {/*form card */}
+      {/* Right white form card */}
       <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-[488px] rounded-2xl border border-[#E5E7EB] bg-white p-10 shadow-sm">
           {children}

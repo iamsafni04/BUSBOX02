@@ -1,4 +1,4 @@
-// Account type
+//  Customer Login: choose between Individual and Corporate Business sign-in.
 import { Link } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
@@ -11,6 +11,7 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Entry authentication page  with account-type cards and Quick Track footer.
 export function CustomerLoginPage({ onCustomerCareClick }: Props) {
   return (
     <AuthLayout onCustomerCareClick={onCustomerCareClick}>
@@ -26,7 +27,7 @@ export function CustomerLoginPage({ onCustomerCareClick }: Props) {
         </div>
 
         <div className="space-y-3">
-          {/* Individual login  */}
+          {/* Individual customer sign-in option */}
           <Link
             to="/login/individual"
             className="group flex items-center gap-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 transition hover:border-[#DC2626]"
@@ -45,7 +46,7 @@ export function CustomerLoginPage({ onCustomerCareClick }: Props) {
             />
           </Link>
 
-          {/* Corporate login  */}
+          {/* Corporate  sign-in option */}
           <Link
             to="/login/corporate"
             className="group flex items-center gap-3.5 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3.5 transition hover:border-[#FECACA] hover:bg-[#FEF2F2]"

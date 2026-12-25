@@ -1,4 +1,4 @@
-// sidebar
+// Shared sidebar and top bar used on all logged-in Customer Portal pages.
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -17,7 +17,7 @@ import {
   Settings,
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
-import { CUSTOMER_PROFILE } from "../services/customerData";
+import { useAuth } from "../context/AuthContext";
 
 type Props = {
   title: string;
@@ -27,6 +27,7 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Main menu links in the left sidebar.
 const menuItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { path: "/new-booking", label: "New Booking", icon: PlusCircle },
@@ -37,6 +38,7 @@ const menuItems = [
   { path: "/complaints", label: "Complaints", icon: MessageSquareWarning },
 ];
 
+// Page wrapper with left sidebar, top bar, main content, and Customer Care button.
 export function CustomerPortalShell({
   title,
   subtitle,
@@ -44,9 +46,17 @@ export function CustomerPortalShell({
   children,
   onCustomerCareClick,
 }: Props) {
+  // Check the current page URL to highlight the active link.
   const location = useLocation();
   const navigate = useNavigate();
+  const { customer, signOut } = useAuth();
   const isProfilePage = location.pathname === "/profile";
+  const isNotificationsPage = location.pathname === "/notifications";
+
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login");
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F9FAFB] text-[#111827]">
@@ -88,7 +98,7 @@ export function CustomerPortalShell({
           </nav>
         </div>
 
-        {/* profile button*/}
+        {/* Bottom settings, profile card, and logout button */}
         <div className="space-y-2 border-t border-[#F3F4F6] p-3">
           <Link
             to="/profile"
@@ -105,24 +115,24 @@ export function CustomerPortalShell({
                 : "border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]"
             }`}
           >
-            <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link to={customer ? "/profile" : "/login"} className="flex min-w-0 flex-1 items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
-                {CUSTOMER_PROFILE.initials}
+                {customer ? customer.initials : "GT"}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#111827]">
-                  {CUSTOMER_PROFILE.name}
+                  {customer ? customer.fullName : "Guest Receiver"}
                 </p>
                 <p className="truncate text-[11px] text-[#6B7280]">
-                  {CUSTOMER_PROFILE.role}
+                  {customer ? customer.roleLabel : "Sign in to manage parcels"}
                 </p>
               </div>
             </Link>
 
             <button
               type="button"
-              onClick={() => navigate("/login")}
-              title="Sign out"
+              onClick={handleSignOut}
+              title={customer ? "Sign out" : "Go to login"}
               className="cursor-pointer rounded-lg p-1.5 text-[#9CA3AF] hover:bg-gray-100 hover:text-[#DC2626]"
             >
               <LogOut className="h-4 w-4" />
@@ -131,7 +141,7 @@ export function CustomerPortalShell({
         </div>
       </aside>
 
-      {/* Main area*/}
+      {/* Right side: top header bar and page content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-7 py-4">
           <div className="min-w-0">
@@ -141,15 +151,19 @@ export function CustomerPortalShell({
             )}
           </div>
 
-          {/* topbar icons  */}
+          {/* Mandatory Notification & Complaint icons and customer quick actions*/}
           <div className="flex shrink-0 items-center gap-2.5">
-            <button
-              type="button"
+            <Link
+              to="/notifications"
               title="Notifications"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#F9FAFB] text-[#111827] hover:bg-gray-100"
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+                isNotificationsPage
+                  ? "bg-[#FEF2F2] text-[#DC2626]"
+                  : "bg-[#F9FAFB] text-[#111827] hover:bg-gray-100"
+              }`}
             >
               <Bell className="h-4.5 w-4.5" />
-            </button>
+            </Link>
 
             <Link
               to="/complaints"

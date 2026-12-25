@@ -1,8 +1,9 @@
-// Corporate signup
+// Corporate sign-up: collects business details
 import { useState } from "react";
 import { BackIconButton } from "@busbox/ui";
 import businessImg from "../../assets/auth/illustration-business-account-lg.svg";
 
+// Form fields - Corporate Sign-Up 
 export type CorporateDetailsData = {
   fullName: string;
   lastName: string;
@@ -21,9 +22,11 @@ type Props = {
   onNext: () => void;
 };
 
+// 2-column Corporate Details form and validatation.
 export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) {
   const [error, setError] = useState("");
 
+  // Check required details and continuing to Business Registration.
   function handleNext(e: React.FormEvent) {
     e.preventDefault();
     if (!data.fullName.trim() || !data.companyName.trim() || !data.businessEmail.trim()) {
@@ -39,7 +42,7 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
 
   return (
     <form onSubmit={handleNext} className="space-y-5">
-      {/* Header */}
+      {/* top-header of sign-up form*/}
       <div className="relative space-y-1.5 pr-20">
         <p className="text-[11px] font-bold tracking-wide text-[#B91C1C]">
           02 . CORPORATE DETAILS
@@ -54,7 +57,7 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
         />
       </div>
 
-      {/* details form */}
+      {/* Sign-up form details */}
       <div className="space-y-3.5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">

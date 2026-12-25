@@ -1,9 +1,10 @@
-//  Personal Details
+// Individual sign-up- personal details
 import { useState, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationAccount from "../../assets/auth/illustration-account.svg";
 
 
+// Form fields collected (Personal details).
 export interface PersonalDetailsData {
   firstName: string;
   lastName: string;
@@ -24,6 +25,7 @@ interface IndividualStepPersonalDetailsProps {
 }
 
 
+// Personal Details form and validate required fields.
 export function IndividualStepPersonalDetails({
   data,
   onChange,
@@ -32,7 +34,7 @@ export function IndividualStepPersonalDetails({
 }: IndividualStepPersonalDetailsProps) {
   const [error, setError] = useState("");
 
-  // Requiredfields .
+  // Require first name, last name, and phone number
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data.firstName.trim() || !data.lastName.trim() || !data.phone.trim()) {
@@ -48,7 +50,7 @@ export function IndividualStepPersonalDetails({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* top part */}
+      {/* top header with topic and logo */}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           02 . PERSONAL DETAILS
@@ -67,9 +69,9 @@ export function IndividualStepPersonalDetails({
         />
       </div>
 
-      
+      {/* Personal contact and address form fields */}
       <div className="flex flex-col gap-3.5">
-      
+        {/* First and last name */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="first-name" className="text-[13px] font-semibold text-[#111827]">
@@ -100,7 +102,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-      
+        {/* +94 phone number  */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-phone" className="text-[13px] font-semibold text-[#111827]">
             Phone number
@@ -119,7 +121,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-    
+        {/* Street address */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-address" className="text-[13px] font-semibold text-[#111827]">
             Address
@@ -134,7 +136,7 @@ export function IndividualStepPersonalDetails({
           />
         </div>
 
-        
+        {/* Town and postal code */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-town" className="text-[13px] font-semibold text-[#111827]">
@@ -165,7 +167,7 @@ export function IndividualStepPersonalDetails({
           </div>
         </div>
 
-    
+        {/* District and province */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-district" className="text-[13px] font-semibold text-[#111827]">
@@ -203,7 +205,7 @@ export function IndividualStepPersonalDetails({
         </p>
       ) : null}
 
-      {/* back Next button */}
+      {/* Back and Next buttons */}
       <div className="flex items-center gap-3 pt-1">
         <BackIconButton onClick={onBack} ariaLabel="Back to Account type" />
         <button
