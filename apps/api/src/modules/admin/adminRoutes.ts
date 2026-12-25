@@ -19,9 +19,23 @@ const createUserSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8).default("BusBox@2026"),
+  phone: z.string().min(7).default("+94 77 000 0000"),
+  nicNumber: z.string().min(9).default("199500000000"),
+  address: z.string().min(3).default("Colombo, Sri Lanka"),
   role: z.enum(["ADMIN", "CUSTOMER", "HUB_OPERATOR", "CONDUCTOR", "BUS_OPERATOR"]),
   hubId: z.string().uuid().optional(),
+  employeeCode: z.string().optional(),
+  ntcLicenseNo: z.string().optional(),
+  licenseExpiryDate: z.string().optional(),
   companyName: z.string().min(2).optional(),
+  brNumber: z.string().optional(),
+  ntcPermitNo: z.string().optional(),
+  emergencyPhone: z.string().optional(),
+});
+
+const verifyCustomerSchema = z.object({
+  status: z.enum(["VERIFIED", "REJECTED", "UNVERIFIED"]),
+  note: z.string().max(240).optional(),
 });
 
 const updateUserSchema = z.object({
@@ -245,8 +259,15 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
           id: p.id,
           name: cp?.company_name && cp.company_name !== "Personal Account" ? cp.company_name : p.display_name,
           accountType: cp?.account_type === "CORPORATE" ? "Corporate" : "Individual",
-          phone: cp?.phone || "Not provided",
+          phone: cp?.phone || p.phone || "Not provided",
           city: cp?.nearest_hub || "Colombo Central",
+          nicOrBr: cp?.account_type === "CORPORATE" ? (cp?.br_number || "Pending BR") : (cp?.nic_number || p.nic_number || "Pending NIC"),
+          verificationStatus:
+            p.verification_status === "VERIFIED"
+              ? "Verified"
+              : p.verification_status === "REJECTED"
+                ? "Rejected"
+                : "Unverified",
           totalBookings: userOrders.length,
           codBalanceLkr: fromMinor(userOrders.reduce((s, o) => s + Number(o.amount_minor || 0), 0)),
           status: p.active ? "Active" : "Banned",
@@ -254,11 +275,11 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
         };
       });
 
-    const roleLabelMap: Record<string, "Super Admin" | "Bus Manager" | "Hub Operator" | "Support Agent"> = {
+    const roleLabelMap: Record<string, "Super Admin" | "Bus Manager" | "Hub Operator" | "Conductor"> = {
       ADMIN: "Super Admin",
       BUS_OPERATOR: "Bus Manager",
       HUB_OPERATOR: "Hub Operator",
-      CONDUCTOR: "Support Agent",
+      CONDUCTOR: "Conductor",
     };
 
     const mappedUsers = profiles
@@ -267,6 +288,8 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
         id: p.id,
         name: p.display_name,
         email: p.email || `${p.display_name.toLowerCase().replace(/\s+/g, ".")}@busbox.lk`,
+        phone: p.phone || "+94 77 000 0000",
+        nicNumber: p.nic_number || "Verified on file",
         role: roleLabelMap[p.role] || "Hub Operator",
         rawRole: p.role,
         assignedScope: p.role === "ADMIN" ? "All Portals & Governance" : `${p.role.replace("_", " ")} Portal`,
@@ -461,14 +484,30 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
 
   try {
     const db = getSupabaseAdmin();
-    const { name, email, password, role, hubId, companyName } = parsed.data;
+    const {
+      name,
+      email,
+      password,
+      phone,
+      nicNumber,
+      address,
+      role,
+      hubId,
+      employeeCode,
+      ntcLicenseNo,
+      licenseExpiryDate,
+      companyName,
+      brNumber,
+      ntcPermitNo,
+      emergencyPhone,
+    } = parsed.data;
 
-    // 1. Provision user inside Supabase Auth.
+    // 1. Provision staff login inside Supabase Auth (staff can change initial password via Forgot Password).
     const { data: createdAuth, error: authErr } = await db.auth.admin.createUser({
       email: email.trim().toLowerCase(),
       password,
       email_confirm: true,
-      user_metadata: { display_name: name.trim(), role },
+      user_metadata: { display_name: name.trim(), role, phone: phone.trim() },
     });
 
     if (authErr || !createdAuth.user) {
@@ -476,15 +515,21 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
       return;
     }
 
-    // 2. Upsert authoritative role record into public.profiles.
+    // 2. Upsert authoritative role, OTP phone, NIC & VERIFIED status into public.profiles.
     const { data: profile, error: profErr } = await db
       .from("profiles")
       .upsert({
         id: createdAuth.user.id,
         display_name: name.trim(),
         email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        nic_number: nicNumber.trim(),
+        address: address.trim(),
         role,
         active: true,
+        verification_status: role === "CUSTOMER" ? "UNVERIFIED" : "VERIFIED",
+        verified_by: role === "CUSTOMER" ? null : req.busboxUser?.id,
+        verified_at: role === "CUSTOMER" ? null : new Date().toISOString(),
       })
       .select()
       .single();
@@ -494,14 +539,36 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
       return;
     }
 
-    // 3. Optional role-specific assignments (Hub membership or Bus Operator company record).
+    // 3. Persist full Sri Lankan government & licensing details in public.staff_registrations.
+    if (role !== "CUSTOMER") {
+      await db.from("staff_registrations").upsert({
+        profile_id: profile.id,
+        role,
+        nic_number: nicNumber.trim(),
+        otp_phone: phone.trim(),
+        address: address.trim(),
+        ntc_license_no: ntcLicenseNo?.trim() || null,
+        license_expiry_date: licenseExpiryDate || null,
+        employee_code: employeeCode?.trim() || null,
+        company_name: companyName?.trim() || null,
+        br_number: brNumber?.trim() || null,
+        ntc_permit_no: ntcPermitNo?.trim() || null,
+        emergency_phone: emergencyPhone?.trim() || null,
+        created_by: req.busboxUser?.id,
+      });
+    }
+
+    // 4. Optional role-specific assignments (Hub membership or Bus Operator company approval).
     if (role === "HUB_OPERATOR" && hubId) {
       await db.from("hub_memberships").upsert({ hub_id: hubId, operator_id: profile.id });
     }
     if (role === "BUS_OPERATOR") {
       await db.from("bus_operators").upsert({
         profile_id: profile.id,
-        company_name: companyName || `${name.trim()} Travels`,
+        company_name: companyName?.trim() || `${name.trim()} Travels`,
+        registration_no: brNumber?.trim() || null,
+        ntc_permit_no: ntcPermitNo?.trim() || null,
+        phone: phone.trim(),
         approval_status: "APPROVED",
         approved_by: req.busboxUser?.id,
         approved_at: new Date().toISOString(),
@@ -511,16 +578,70 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
     await writeAuditLog({
       actorId: req.busboxUser?.id,
       actorRole: "ADMIN",
-      action: "CREATE_USER",
+      action: "PROVISION_STAFF_USER",
       entityType: "profile",
       entityId: profile.id,
-      metadata: { email, role },
+      metadata: { email, role, nicNumber, phone, ntcLicenseNo, brNumber },
     });
 
     res.status(201).json({ user: profile });
   } catch (err) {
     res.status(500).json({ error: "CREATE_USER_FAILED", message: err instanceof Error ? err.message : "Error" });
   }
+});
+
+// --- 3b. Customer KYC Review (Admin approves or rejects newly registered customers) ---
+adminRouter.patch("/customers/:id/verify", async (req: Request, res: Response) => {
+  const parsed = verifyCustomerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "VALIDATION_ERROR", details: parsed.error.flatten() });
+    return;
+  }
+
+  const customerId = String(req.params.id);
+  const db = getSupabaseAdmin();
+  const { status, note } = parsed.data;
+
+  const { data, error } = await db
+    .from("profiles")
+    .update({
+      verification_status: status,
+      verified_by: req.busboxUser?.id,
+      verified_at: status === "VERIFIED" ? new Date().toISOString() : null,
+    })
+    .eq("id", customerId)
+    .eq("role", "CUSTOMER")
+    .select()
+    .single();
+
+  if (error) {
+    res.status(400).json({ error: "VERIFY_CUSTOMER_FAILED", message: error.message });
+    return;
+  }
+
+  // Send a real notification into public.notifications so the customer sees their status update.
+  const message =
+    status === "VERIFIED"
+      ? "Your BusBox account KYC has been approved by Admin. Your account is now Verified."
+      : status === "REJECTED"
+        ? `Your BusBox account verification was rejected${note ? `: ${note}` : ". Please re-submit clear NIC/BR documents."}`
+        : "Your BusBox account verification status was reset to Unverified for review.";
+
+  await db.from("notifications").insert({
+    recipient_id: customerId,
+    message,
+  });
+
+  await writeAuditLog({
+    actorId: req.busboxUser?.id,
+    actorRole: "ADMIN",
+    action: `CUSTOMER_${status}`,
+    entityType: "profile",
+    entityId: customerId,
+    metadata: { status, note },
+  });
+
+  res.json({ customer: data });
 });
 
 adminRouter.patch("/users/:id", async (req: Request, res: Response) => {

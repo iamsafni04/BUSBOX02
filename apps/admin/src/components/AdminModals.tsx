@@ -355,7 +355,7 @@ export function AddBusModal({
   );
 }
 
-/** Modal form allowing the Admin to create Bus Management, Hub Operator, or Support staff accounts. */
+/** Modal form allowing the Admin to provision Hub Operators, Conductors, and Bus Management with full government details. */
 export function CreateRoleUserModal({
   onClose,
   onSubmit,
@@ -364,51 +364,82 @@ export function CreateRoleUserModal({
   onSubmit: (user: {
     name: string;
     email: string;
+    password: string;
+    phone: string;
+    nicNumber: string;
+    address: string;
     role: AdminUserRole["role"];
     assignedScope: string;
+    govCredential: string;
+    employeeCode?: string;
+    ntcLicenseNo?: string;
+    licenseExpiryDate?: string;
+    companyName?: string;
+    brNumber?: string;
+    ntcPermitNo?: string;
+    emergencyPhone?: string;
   }) => void;
 }) {
+  const [role, setRole] = useState<AdminUserRole["role"]>("Hub Operator");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<AdminUserRole["role"]>("Bus Manager");
-  const [assignedScope, setAssignedScope] = useState("Western & Central Fleet");
+  const [password, setPassword] = useState("BusBox@2026");
+  const [phone, setPhone] = useState("+94 77 ");
+  const [nicNumber, setNicNumber] = useState("");
+  const [address, setAddress] = useState("");
+  const [assignedScope, setAssignedScope] = useState("Colombo Central Hub (CMB-01)");
+  const [employeeCode, setEmployeeCode] = useState("EMP-HUB-019");
+  const [ntcLicenseNo, setNtcLicenseNo] = useState("NTC-COND-");
+  const [licenseExpiryDate, setLicenseExpiryDate] = useState("2028-12-31");
+  const [emergencyPhone, setEmergencyPhone] = useState("+94 71 ");
+  const [companyName, setCompanyName] = useState("");
+  const [brNumber, setBrNumber] = useState("BR-PV-");
+  const [ntcPermitNo, setNtcPermitNo] = useState("NTC-RT-");
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (!name.trim() || !email.trim() || !nicNumber.trim() || !phone.trim()) return;
+
+    const govCredential =
+      role === "Conductor"
+        ? `${ntcLicenseNo.trim()} (Exp ${licenseExpiryDate})`
+        : role === "Bus Manager"
+          ? `${brNumber.trim()} · ${ntcPermitNo.trim()}`
+          : role === "Hub Operator"
+            ? employeeCode.trim()
+            : "SYS-ADMIN";
+
     onSubmit({
       name: name.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
+      password: password.trim() || "BusBox@2026",
+      phone: phone.trim(),
+      nicNumber: nicNumber.trim(),
+      address: address.trim() || "Colombo, Sri Lanka",
       role,
-      assignedScope: assignedScope.trim() || "Assigned Operations",
+      assignedScope:
+        role === "Bus Manager" && companyName.trim()
+          ? companyName.trim()
+          : assignedScope.trim() || "Assigned Operations",
+      govCredential,
+      employeeCode: role === "Hub Operator" ? employeeCode.trim() : undefined,
+      ntcLicenseNo: role === "Conductor" ? ntcLicenseNo.trim() : undefined,
+      licenseExpiryDate: role === "Conductor" ? licenseExpiryDate : undefined,
+      emergencyPhone: role === "Conductor" ? emergencyPhone.trim() : undefined,
+      companyName: role === "Bus Manager" ? companyName.trim() : undefined,
+      brNumber: role === "Bus Manager" ? brNumber.trim() : undefined,
+      ntcPermitNo: role === "Bus Manager" ? ntcPermitNo.trim() : undefined,
     });
     onClose();
   }
 
   return (
-    <ModalBackdrop title="Create User & Portal Role" subtitle="Provision access for Bus Management, Hub, or Support staff" onClose={onClose}>
-      <form onSubmit={handleSave} className="space-y-3.5">
-        <div>
-          <label className="text-xs font-semibold text-[#374151]">Full Name</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Mohamed Rizwan"
-            required
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-semibold text-[#374151]">Work Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="staff@busbox.lk"
-            required
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-          />
-        </div>
+    <ModalBackdrop
+      title="Provision Staff Account (Hub / Conductor / Bus)"
+      subtitle="Admin sets login email, initial password, OTP phone & Sri Lankan government registration details"
+      onClose={onClose}
+    >
+      <form onSubmit={handleSave} className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-semibold text-[#374151]">Portal Role</label>
@@ -417,24 +448,182 @@ export function CreateRoleUserModal({
               onChange={(e) => setRole(e.target.value as AdminUserRole["role"])}
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             >
-              <option value="Bus Manager">Bus Manager</option>
               <option value="Hub Operator">Hub Operator</option>
-              <option value="Support Agent">Support Agent</option>
+              <option value="Conductor">Conductor</option>
+              <option value="Bus Manager">Bus Management</option>
               <option value="Super Admin">Super Admin</option>
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-[#374151]">Assigned Hub / Fleet Scope</label>
+            <label className="text-xs font-semibold text-[#374151]">Full Name</label>
             <input
-              value={assignedScope}
-              onChange={(e) => setAssignedScope(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Mohamed Rizwan"
+              required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
           </div>
         </div>
+
+        {/* Login Email + Initial Password (Staff can reset via Forgot Password) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-semibold text-[#374151]">Login Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="staff@busbox.lk"
+              required
+              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-[#374151]">Initial Password</label>
+            <input
+              type="text"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+            />
+          </div>
+        </div>
+        <p className="text-[11px] text-[#6B7280]">
+          Staff sign in with this email &amp; password and can change it anytime using <strong>Forgot Password</strong>.
+        </p>
+
+        {/* OTP Phone & Sri Lankan NIC */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-semibold text-[#374151]">OTP Mobile Phone</label>
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+94 77 123 4567"
+              required
+              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-[#374151]">Sri Lankan NIC Number</label>
+            <input
+              value={nicNumber}
+              onChange={(e) => setNicNumber(e.target.value)}
+              placeholder="199912345678 / 991234567V"
+              required
+              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-[#374151]">Residential / Official Address</label>
+          <input
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="No. 42, Galle Road, Colombo 03"
+            required
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+          />
+        </div>
+
+        {/* Role-specific Sri Lankan Government / Licensing Fields */}
+        {role === "Hub Operator" ? (
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-red-100 bg-[#FEF2F2]/60 p-3">
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Assigned Hub</label>
+              <input
+                value={assignedScope}
+                onChange={(e) => setAssignedScope(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Staff ID / Police Clearance Ref</label>
+              <input
+                value={employeeCode}
+                onChange={(e) => setEmployeeCode(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {role === "Conductor" ? (
+          <div className="space-y-2.5 rounded-xl border border-red-100 bg-[#FEF2F2]/60 p-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-[#374151]">NTC Conductor License No.</label>
+                <input
+                  value={ntcLicenseNo}
+                  onChange={(e) => setNtcLicenseNo(e.target.value)}
+                  required
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#374151]">License Expiry Date</label>
+                <input
+                  type="date"
+                  value={licenseExpiryDate}
+                  onChange={(e) => setLicenseExpiryDate(e.target.value)}
+                  required
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Emergency Contact Phone</label>
+              <input
+                value={emergencyPhone}
+                onChange={(e) => setEmergencyPhone(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {role === "Bus Manager" ? (
+          <div className="space-y-2.5 rounded-xl border border-red-100 bg-[#FEF2F2]/60 p-3">
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Bus Company / Operator Name</label>
+              <input
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="e.g. Lanka Intercity Coaches (Pvt) Ltd"
+                required
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-[#374151]">Business Registration (BR) No.</label>
+                <input
+                  value={brNumber}
+                  onChange={(e) => setBrNumber(e.target.value)}
+                  required
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#374151]">NTC Route / Fleet Permit No.</label>
+                <input
+                  value={ntcPermitNo}
+                  onChange={(e) => setNtcPermitNo(e.target.value)}
+                  required
+                  className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary">Create Account</Button>
+          <Button type="submit" variant="primary">Create &amp; Provision Account</Button>
         </div>
       </form>
     </ModalBackdrop>

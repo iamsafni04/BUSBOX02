@@ -58,6 +58,7 @@ import {
   savePricingViaApi,
   setStoredAdminToken,
   updateUserActiveViaApi,
+  verifyCustomerViaApi,
 } from "./services/adminApi";
 import {
   AddBusModal,
@@ -324,15 +325,33 @@ export function App() {
   function handleCreateRoleUser(data: {
     name: string;
     email: string;
+    password: string;
+    phone: string;
+    nicNumber: string;
+    address: string;
     role: AdminUserRole["role"];
     assignedScope: string;
+    govCredential: string;
+    employeeCode?: string;
+    ntcLicenseNo?: string;
+    licenseExpiryDate?: string;
+    companyName?: string;
+    brNumber?: string;
+    ntcPermitNo?: string;
+    emergencyPhone?: string;
   }) {
     setUsers((prev) => [
       {
         id: `usr-${Date.now()}`,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        nicNumber: data.nicNumber,
+        role: data.role,
+        assignedScope: data.assignedScope,
+        govCredential: data.govCredential,
         status: "Active",
-        lastActive: "Just created",
-        ...data,
+        lastActive: "Just provisioned",
       },
       ...prev,
     ]);
@@ -349,9 +368,31 @@ export function App() {
       void createStaffUserViaApi({
         name: data.name,
         email: data.email,
+        password: data.password,
+        phone: data.phone,
+        nicNumber: data.nicNumber,
+        address: data.address,
         role: dbRole,
-        companyName: data.assignedScope,
+        employeeCode: data.employeeCode,
+        ntcLicenseNo: data.ntcLicenseNo,
+        licenseExpiryDate: data.licenseExpiryDate,
+        companyName: data.companyName,
+        brNumber: data.brNumber,
+        ntcPermitNo: data.ntcPermitNo,
+        emergencyPhone: data.emergencyPhone,
       }).then(syncLiveOverview).catch(() => {});
+    }
+  }
+
+  function handleVerifyCustomer(customerId: string, status: "Verified" | "Rejected") {
+    setCustomers((prev) =>
+      prev.map((c) => (c.id === customerId ? { ...c, verificationStatus: status } : c))
+    );
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void verifyCustomerViaApi(
+        customerId,
+        status === "Verified" ? "VERIFIED" : "REJECTED"
+      ).then(syncLiveOverview).catch(() => {});
     }
   }
 
@@ -522,7 +563,11 @@ export function App() {
         ) : null}
 
         {activePage === "customers" ? (
-          <CustomersPage customers={customers} onToggleBan={handleToggleCustomerBan} />
+          <CustomersPage
+            customers={customers}
+            onVerifyCustomer={handleVerifyCustomer}
+            onToggleBan={handleToggleCustomerBan}
+          />
         ) : null}
 
         {activePage === "roles" ? (

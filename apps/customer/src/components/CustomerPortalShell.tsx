@@ -15,6 +15,8 @@ import {
   Plus,
   PlusCircle,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
 import { useAuth } from "../context/AuthContext";
@@ -151,8 +153,38 @@ export function CustomerPortalShell({
             )}
           </div>
 
-          {/* Mandatory Notification & Complaint icons and customer quick actions*/}
+          {/* Mandatory Notification & Complaint icons, Admin KYC verification badge, and quick actions */}
           <div className="flex shrink-0 items-center gap-2.5">
+            {customer ? (
+              customer.verificationStatus === "VERIFIED" ? (
+                <span
+                  title="Verified by BusBox Admin"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Verified</span>
+                </span>
+              ) : customer.verificationStatus === "REJECTED" ? (
+                <Link
+                  to="/profile"
+                  title="Verification rejected by Admin — review profile & KYC details"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-[#FEF2F2] px-3 text-xs font-bold text-[#DC2626] hover:bg-red-100"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <span>Unverified · Rejected</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/profile"
+                  title="Pending BusBox Admin KYC review — your account will be confirmed once approved"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+                  <span>Unverified</span>
+                </Link>
+              )
+            ) : null}
+
             <Link
               to="/notifications"
               title="Notifications"
@@ -198,6 +230,31 @@ export function CustomerPortalShell({
             </Link>
           </div>
         </header>
+
+        {customer && customer.verificationStatus !== "VERIFIED" ? (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-7 py-2.5 text-xs font-medium ${
+              customer.verificationStatus === "REJECTED"
+                ? "border-red-200 bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>
+                {customer.verificationStatus === "REJECTED"
+                  ? "Your account verification was rejected by Admin. Please review your profile details or contact Customer Care."
+                  : "Account Status: Unverified — BusBox Admin is reviewing your NIC / Business Registration details. Your account will be confirmed once approved."}
+              </span>
+            </div>
+            <Link
+              to="/profile"
+              className="shrink-0 font-bold underline hover:opacity-80"
+            >
+              View Profile
+            </Link>
+          </div>
+        ) : null}
 
         <main className="flex-1 p-7 pb-24">{children}</main>
       </div>

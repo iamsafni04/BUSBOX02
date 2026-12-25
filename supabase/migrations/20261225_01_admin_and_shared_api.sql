@@ -1,17 +1,11 @@
--- BusBox Shared Database Migration: Admin Governance & Unified API Extensions
--- Safe, additive migration built ON TOP OF the 26 existing team tables:
---   hubs, parcels, parcel_events, complaints, profiles, hub_memberships, buses,
---   routes, route_stops, trips, trip_assignments, orders, payment_attempts,
---   parcel_legs, handling_events, hub_receipts, delivery_verifications,
---   exceptions, commissions, penalties, breakdown_reports, notifications,
---   trip_locations, customer_profiles, customer_saved_locations, bus_timetable_entries.
---
--- NEVER drops or recreates existing tables or teammate RLS policies.
+-- BusBox Admin-Only Supabase Migration (Run ONCE by Ahamed in Supabase SQL Editor)
+-- Built cleanly ON TOP OF the 26 tables + 2 Storage buckets already run by teammates.
+-- Does NOT drop, recreate, or duplicate any existing teammate table.
 
 BEGIN;
 SET LOCAL search_path = public, pg_catalog;
 
--- 1. Verify expected shared base tables exist before extending them.
+-- 1. Guard check: ensure base shared tables already exist before extending.
 DO $verify$
 BEGIN
   IF NOT EXISTS (
@@ -21,11 +15,11 @@ BEGIN
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'hubs'
   ) THEN
-    RAISE EXCEPTION 'Run the base Hub and Core BusBox migrations before applying Admin extensions.';
+    RAISE EXCEPTION 'Base BusBox tables (hubs, profiles) must exist before running the Admin migration.';
   END IF;
 END $verify$;
 
--- 2. Additive metadata columns on existing hubs & profiles tables (preserves existing data).
+-- 2. Extend existing public.hubs with Admin operational metadata (additive only).
 ALTER TABLE public.hubs
   ADD COLUMN IF NOT EXISTS city text NOT NULL DEFAULT 'Colombo',
   ADD COLUMN IF NOT EXISTS province text NOT NULL DEFAULT 'Western',
@@ -34,17 +28,53 @@ ALTER TABLE public.hubs
   ADD COLUMN IF NOT EXISTS daily_capacity integer NOT NULL DEFAULT 100 CHECK (daily_capacity > 0),
   ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Maintenance'));
 
+-- 3. Extend existing public.profiles with OTP phone, NIC, address, and Admin KYC verification status.
+-- New customers default to 'UNVERIFIED' until reviewed and approved by Admin.
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS email text,
+  ADD COLUMN IF NOT EXISTS phone text,
+  ADD COLUMN IF NOT EXISTS nic_number text,
+  ADD COLUMN IF NOT EXISTS address text,
+  ADD COLUMN IF NOT EXISTS verification_status text NOT NULL DEFAULT 'UNVERIFIED'
+    CHECK (verification_status IN ('UNVERIFIED', 'VERIFIED', 'REJECTED')),
+  ADD COLUMN IF NOT EXISTS verified_by uuid REFERENCES public.profiles(id),
+  ADD COLUMN IF NOT EXISTS verified_at timestamptz,
   ADD COLUMN IF NOT EXISTS ban_reason text,
   ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 
--- 3. New Admin Table 1: Bus Operators (approval & governance over fleet companies)
+-- Existing non-customer staff accounts provisioned by Admin are marked VERIFIED.
+UPDATE public.profiles
+SET verification_status = 'VERIFIED'
+WHERE role <> 'CUSTOMER' AND verification_status = 'UNVERIFIED';
+
+-- 4. New Admin Table 1: Staff Registrations (Sri Lankan government & KYC details for Hub, Conductor & Bus Management)
+-- Only Admin creates Hub Operators, Conductors, and Bus Management operators with login email, initial password,
+-- OTP phone number, NIC, NTC conductor license / route permit, and Business Registration details.
+CREATE TABLE IF NOT EXISTS public.staff_registrations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id uuid NOT NULL UNIQUE REFERENCES public.profiles(id) ON DELETE CASCADE,
+  role public.busbox_role NOT NULL CHECK (role IN ('ADMIN', 'HUB_OPERATOR', 'CONDUCTOR', 'BUS_OPERATOR')),
+  nic_number text NOT NULL,
+  otp_phone text NOT NULL,
+  address text NOT NULL,
+  ntc_license_no text,
+  license_expiry_date date,
+  employee_code text,
+  company_name text,
+  br_number text,
+  ntc_permit_no text,
+  emergency_phone text,
+  created_by uuid REFERENCES public.profiles(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 5. New Admin Table 2: Bus Operators (fleet company approval & registration governance)
 CREATE TABLE IF NOT EXISTS public.bus_operators (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id uuid NOT NULL UNIQUE REFERENCES public.profiles(id) ON DELETE CASCADE,
   company_name text NOT NULL,
   registration_no text UNIQUE,
+  ntc_permit_no text,
   phone text NOT NULL DEFAULT '+94 11 000 0000',
   approval_status text NOT NULL DEFAULT 'PENDING'
     CHECK (approval_status IN ('PENDING', 'APPROVED', 'SUSPENDED')),
@@ -53,7 +83,7 @@ CREATE TABLE IF NOT EXISTS public.bus_operators (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 4. New Admin Table 2: Pricing Rules (shared tariff config for Customer quotes & Conductor commissions)
+-- 6. New Admin Table 3: Pricing Rules (shared tariff & commission rules across all 5 portals)
 CREATE TABLE IF NOT EXISTS public.pricing_rules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text NOT NULL UNIQUE DEFAULT 'DEFAULT',
@@ -68,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.pricing_rules (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 5. New Admin Table 3: Settlements (Conductor payouts & COD customer payouts with duplicate protection)
+-- 7. New Admin Table 4: Settlements (Conductor payouts & COD customer settlements)
 CREATE TABLE IF NOT EXISTS public.settlements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   category text NOT NULL CHECK (category IN ('CONDUCTOR_PAYOUT', 'COD_CUSTOMER_PAYOUT')),
@@ -86,7 +116,7 @@ CREATE TABLE IF NOT EXISTS public.settlements (
 CREATE INDEX IF NOT EXISTS idx_settlements_status_category
   ON public.settlements(status, category);
 
--- 6. New Admin Table 4: Audit Logs (immutable record of Admin & critical custody/payment actions)
+-- 8. New Admin Table 5: Audit Logs (immutable record of Admin, verification, and payment actions)
 CREATE TABLE IF NOT EXISTS public.audit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   actor_id uuid REFERENCES public.profiles(id),
@@ -101,7 +131,7 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at
   ON public.audit_logs(created_at DESC);
 
--- 7. Reusable helper to verify active Admin role inside PostgreSQL RLS policies.
+-- 9. Reusable Admin check function for Row Level Security.
 CREATE OR REPLACE FUNCTION public.is_busbox_admin()
 RETURNS boolean
 LANGUAGE sql
@@ -118,25 +148,74 @@ AS $$
   );
 $$;
 
--- 8. Row Level Security on the 4 new Admin tables (existing 26 tables remain untouched).
+-- 10. Prevent customers from self-approving verification_status via direct browser updates.
+DROP POLICY IF EXISTS "customer_insert_own_profile" ON public.profiles;
+CREATE POLICY "customer_insert_own_profile" ON public.profiles
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    id = (SELECT auth.uid())
+    AND role = 'CUSTOMER'
+    AND verification_status = 'UNVERIFIED'
+  );
+
+DROP POLICY IF EXISTS "customer_update_own_profile" ON public.profiles;
+CREATE POLICY "customer_update_own_profile" ON public.profiles
+  FOR UPDATE TO authenticated
+  USING (id = (SELECT auth.uid()) AND role = 'CUSTOMER')
+  WITH CHECK (
+    id = (SELECT auth.uid())
+    AND role = 'CUSTOMER'
+    AND verification_status = (
+      SELECT p.verification_status FROM public.profiles p WHERE p.id = (SELECT auth.uid())
+    )
+  );
+
+-- Allow Admin to read and moderate all profiles & customer KYC details.
+DROP POLICY IF EXISTS "admin_manage_profiles" ON public.profiles;
+CREATE POLICY "admin_manage_profiles" ON public.profiles
+  FOR ALL TO authenticated
+  USING (public.is_busbox_admin())
+  WITH CHECK (public.is_busbox_admin());
+
+DROP POLICY IF EXISTS "admin_read_customer_profiles" ON public.customer_profiles;
+CREATE POLICY "admin_read_customer_profiles" ON public.customer_profiles
+  FOR SELECT TO authenticated
+  USING (public.is_busbox_admin());
+
+-- Allow Admin to view private customer KYC documents (NIC, Selfie, BR) during verification review.
+DROP POLICY IF EXISTS "admin_read_kyc_files" ON storage.objects;
+CREATE POLICY "admin_read_kyc_files" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'kyc-documents'
+    AND public.is_busbox_admin()
+  );
+
+-- 11. Lock down the 5 new Admin tables with Row Level Security.
+ALTER TABLE public.staff_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bus_operators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pricing_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settlements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.staff_registrations FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.bus_operators FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.pricing_rules FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.settlements FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.audit_logs FROM PUBLIC, anon, authenticated;
 
--- Pricing rules can be read by signed-in portals (for booking quotes), modified only by Admin.
-GRANT SELECT ON public.pricing_rules TO authenticated;
-DROP POLICY IF EXISTS "authenticated_read_active_pricing" ON public.pricing_rules;
-CREATE POLICY "authenticated_read_active_pricing" ON public.pricing_rules
-  FOR SELECT TO authenticated
-  USING (active = true OR public.is_busbox_admin());
+GRANT SELECT, INSERT, UPDATE ON public.staff_registrations TO authenticated;
+DROP POLICY IF EXISTS "admin_manage_staff_registrations" ON public.staff_registrations;
+CREATE POLICY "admin_manage_staff_registrations" ON public.staff_registrations
+  FOR ALL TO authenticated
+  USING (public.is_busbox_admin())
+  WITH CHECK (public.is_busbox_admin());
 
--- Admin policies for managing the 4 new governance tables via authenticated sessions.
+DROP POLICY IF EXISTS "staff_read_own_registration" ON public.staff_registrations;
+CREATE POLICY "staff_read_own_registration" ON public.staff_registrations
+  FOR SELECT TO authenticated
+  USING (profile_id = (SELECT auth.uid()));
+
 GRANT SELECT, INSERT, UPDATE ON public.bus_operators TO authenticated;
 DROP POLICY IF EXISTS "admin_manage_bus_operators" ON public.bus_operators;
 CREATE POLICY "admin_manage_bus_operators" ON public.bus_operators
@@ -150,6 +229,11 @@ CREATE POLICY "bus_operator_read_own_company" ON public.bus_operators
   USING (profile_id = (SELECT auth.uid()));
 
 GRANT SELECT, INSERT, UPDATE ON public.pricing_rules TO authenticated;
+DROP POLICY IF EXISTS "authenticated_read_active_pricing" ON public.pricing_rules;
+CREATE POLICY "authenticated_read_active_pricing" ON public.pricing_rules
+  FOR SELECT TO authenticated
+  USING (active = true OR public.is_busbox_admin());
+
 DROP POLICY IF EXISTS "admin_manage_pricing_rules" ON public.pricing_rules;
 CREATE POLICY "admin_manage_pricing_rules" ON public.pricing_rules
   FOR ALL TO authenticated
@@ -174,7 +258,7 @@ CREATE POLICY "admin_insert_audit_logs" ON public.audit_logs
   FOR INSERT TO authenticated
   WITH CHECK (public.is_busbox_admin());
 
--- Seed default pricing rule if not already present (values stored in minor LKR cents: 45000 = LKR 450).
+-- 12. Seed default pricing rule (safe if already present).
 INSERT INTO public.pricing_rules (
   code,
   base_fare_minor,

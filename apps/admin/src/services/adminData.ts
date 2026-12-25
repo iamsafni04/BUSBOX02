@@ -17,26 +17,31 @@ export interface AdminHub {
   status: "Active" | "Maintenance";
 }
 
-/** B2B or individual customer account with ban moderation controls. */
+/** B2B or individual customer account with KYC verification review and ban moderation controls. */
 export interface AdminCustomer {
   id: string;
   name: string;
   accountType: "Corporate" | "Individual";
   phone: string;
   city: string;
+  nicOrBr: string;
+  verificationStatus: "Unverified" | "Verified" | "Rejected";
   totalBookings: number;
   codBalanceLkr: number;
   status: "Active" | "Banned";
   banReason?: string;
 }
 
-/** Staff user and portal access role record managed by the Admin Portal. */
+/** Staff user and portal access role record provisioned by the Admin Portal with government details. */
 export interface AdminUserRole {
   id: string;
   name: string;
   email: string;
-  role: "Super Admin" | "Bus Manager" | "Hub Operator" | "Support Agent";
+  phone: string;
+  nicNumber: string;
+  role: "Super Admin" | "Bus Manager" | "Hub Operator" | "Conductor";
   assignedScope: string;
+  govCredential?: string;
   status: "Active" | "Suspended";
   lastActive: string;
 }
@@ -212,6 +217,8 @@ export const INITIAL_CUSTOMERS: AdminCustomer[] = [
     accountType: "Corporate",
     phone: "+94 77 412 8890",
     city: "Moratuwa",
+    nicOrBr: "BR-PV-00219844",
+    verificationStatus: "Verified",
     totalBookings: 142,
     codBalanceLkr: 48500,
     status: "Active",
@@ -222,6 +229,8 @@ export const INITIAL_CUSTOMERS: AdminCustomer[] = [
     accountType: "Corporate",
     phone: "+94 76 908 3311",
     city: "Jaffna",
+    nicOrBr: "BR-PV-00187412",
+    verificationStatus: "Verified",
     totalBookings: 89,
     codBalanceLkr: 24200,
     status: "Active",
@@ -232,7 +241,9 @@ export const INITIAL_CUSTOMERS: AdminCustomer[] = [
     accountType: "Individual",
     phone: "+94 71 554 0021",
     city: "Colombo 05",
-    totalBookings: 19,
+    nicOrBr: "199824501823",
+    verificationStatus: "Unverified",
+    totalBookings: 0,
     codBalanceLkr: 0,
     status: "Active",
   },
@@ -242,8 +253,10 @@ export const INITIAL_CUSTOMERS: AdminCustomer[] = [
     accountType: "Corporate",
     phone: "+94 77 889 1204",
     city: "Batticaloa",
-    totalBookings: 64,
-    codBalanceLkr: 16800,
+    nicOrBr: "BR-PV-00304411",
+    verificationStatus: "Unverified",
+    totalBookings: 0,
+    codBalanceLkr: 0,
     status: "Active",
   },
   {
@@ -252,6 +265,8 @@ export const INITIAL_CUSTOMERS: AdminCustomer[] = [
     accountType: "Corporate",
     phone: "+94 70 331 9918",
     city: "Dehiwala",
+    nicOrBr: "BR-PV-00112209",
+    verificationStatus: "Rejected",
     totalBookings: 11,
     codBalanceLkr: 0,
     status: "Banned",
@@ -264,8 +279,11 @@ export const INITIAL_USERS: AdminUserRole[] = [
     id: "usr-1",
     name: "Ahamed",
     email: "ahamed@busbox.lk",
+    phone: "+94 77 100 0001",
+    nicNumber: "200112345678",
     role: "Super Admin",
     assignedScope: "All Portals & Governance",
+    govCredential: "SYS-ADMIN-001",
     status: "Active",
     lastActive: "Online now",
   },
@@ -273,8 +291,11 @@ export const INITIAL_USERS: AdminUserRole[] = [
     id: "usr-2",
     name: "Atheef",
     email: "atheef@busbox.lk",
+    phone: "+94 77 210 4412",
+    nicNumber: "200123456789",
     role: "Bus Manager",
-    assignedScope: "Fleet, Routes & Conductors",
+    assignedScope: "EastWest Intercity Coaches",
+    govCredential: "BR-PV-009841 · NTC-RT-48",
     status: "Active",
     lastActive: "4 mins ago",
   },
@@ -282,17 +303,23 @@ export const INITIAL_USERS: AdminUserRole[] = [
     id: "usr-3",
     name: "Amna",
     email: "amna@busbox.lk",
+    phone: "+94 77 320 8821",
+    nicNumber: "200134567890",
     role: "Hub Operator",
     assignedScope: "Colombo Central Hub (CMB-01)",
+    govCredential: "EMP-CMB-014",
     status: "Active",
     lastActive: "9 mins ago",
   },
   {
     id: "usr-4",
-    name: "Nadeesha Fernando",
-    email: "care@busbox.lk",
-    role: "Support Agent",
-    assignedScope: "Customer Care & Accident Desk",
+    name: "Hamsa",
+    email: "hamsa@busbox.lk",
+    phone: "+94 77 450 9912",
+    nicNumber: "200045678901",
+    role: "Conductor",
+    assignedScope: "Bus WP-ND-4521 · Colombo → Batticaloa",
+    govCredential: "NTC-COND-88421",
     status: "Active",
     lastActive: "18 mins ago",
   },

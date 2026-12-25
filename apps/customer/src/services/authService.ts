@@ -2,10 +2,13 @@
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 
+export type CustomerVerificationStatus = "UNVERIFIED" | "VERIFIED" | "REJECTED";
+
 // Logged-in customer profile returned to the UI.
 export type CustomerAccount = {
   id: string;
   accountType: "INDIVIDUAL" | "CORPORATE";
+  verificationStatus: CustomerVerificationStatus;
   initials: string;
   fullName: string;
   roleLabel: string;
@@ -96,7 +99,8 @@ function phoneToAuthEmail(phone: string): string {
 function buildCustomerAccount(
   user: User,
   displayName?: string,
-  details?: CustomerProfileRow | null
+  details?: CustomerProfileRow | null,
+  verificationStatus?: string | null
 ): CustomerAccount {
   const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
   const accountType =
@@ -104,10 +108,17 @@ function buildCustomerAccount(
     (meta.accountType === "CORPORATE" ? "CORPORATE" : "INDIVIDUAL");
   const fullName = displayName || meta.fullName || user.email || "Customer";
   const isSyntheticEmail = (user.email ?? "").endsWith("@phone.busbox.lk");
+  const normalizedVerification: CustomerVerificationStatus =
+    verificationStatus === "VERIFIED"
+      ? "VERIFIED"
+      : verificationStatus === "REJECTED"
+        ? "REJECTED"
+        : "UNVERIFIED";
 
   return {
     id: user.id,
     accountType,
+    verificationStatus: normalizedVerification,
     initials: makeInitials(fullName),
     fullName,
     roleLabel: accountType === "CORPORATE" ? "B2B Customer" : "Individual Customer",
@@ -128,17 +139,37 @@ function buildCustomerAccount(
   };
 }
 
-// Fetch the customer's public.profiles and public.customer_profiles rows together.
+// Fetch the customer's public.profiles (including Admin verification_status) and public.customer_profiles rows.
 async function fetchFullCustomerAccount(user: User): Promise<CustomerAccount> {
   const [profileRes, detailsRes] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("display_name, verification_status")
+      .eq("id", user.id)
+      .maybeSingle(),
     supabase.from("customer_profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
 
+  let displayName = profileRes.data?.display_name ?? undefined;
+  let verificationStatus: string | null | undefined =
+    (profileRes.data as { verification_status?: string } | null)?.verification_status;
+
+  // Fallback safely if the Admin verification_status migration has not been executed yet.
+  if (profileRes.error) {
+    const fallback = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    displayName = fallback.data?.display_name ?? undefined;
+    verificationStatus = "UNVERIFIED";
+  }
+
   return buildCustomerAccount(
     user,
-    profileRes.data?.display_name ?? undefined,
-    (detailsRes.data as CustomerProfileRow | null) ?? null
+    displayName,
+    (detailsRes.data as CustomerProfileRow | null) ?? null,
+    verificationStatus
   );
 }
 
@@ -392,5 +423,5 @@ export async function updateCustomerProfile(
     throw new Error(authError?.message || "Session expired. Please sign in again.");
   }
 
-  return buildCustomerAccount(authData.user, cleanName, detailsRow as CustomerProfileRow);
+  return fetchFullCustomerAccount(authData.user);
 }

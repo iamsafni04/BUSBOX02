@@ -131,14 +131,37 @@ export async function createBusViaApi(payload: {
   return apiRequest("/admin/buses", { method: "POST", body: JSON.stringify(payload) });
 }
 
-/** Creates a staff account (Admin, Bus Manager, Hub Operator, Conductor) via Supabase Admin Auth. */
+/** Creates a staff account with full Sri Lankan government/KYC details, OTP phone, email & initial password. */
 export async function createStaffUserViaApi(payload: {
   name: string;
   email: string;
+  password: string;
+  phone: string;
+  nicNumber: string;
+  address: string;
   role: "ADMIN" | "CUSTOMER" | "HUB_OPERATOR" | "CONDUCTOR" | "BUS_OPERATOR";
+  hubId?: string;
+  employeeCode?: string;
+  ntcLicenseNo?: string;
+  licenseExpiryDate?: string;
   companyName?: string;
+  brNumber?: string;
+  ntcPermitNo?: string;
+  emergencyPhone?: string;
 }) {
   return apiRequest("/admin/users", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** Approves or rejects a newly registered customer's KYC verification status. */
+export async function verifyCustomerViaApi(
+  customerId: string,
+  status: "VERIFIED" | "REJECTED" | "UNVERIFIED",
+  note?: string
+) {
+  return apiRequest(`/admin/customers/${customerId}/verify`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, note }),
+  });
 }
 
 /** Bans/unbans a customer or suspends/restores a staff account in public.profiles. */
