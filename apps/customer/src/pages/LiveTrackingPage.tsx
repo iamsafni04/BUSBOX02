@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   getMyParcels,
   getParcelByBookingId,
+  subscribeToParcelTracking,
   type CustomerParcel,
 } from "../services/parcelService";
 
@@ -51,6 +52,14 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
       active = false;
     };
   }, [initialId, customer]);
+
+  // Subscribe to live status & GPS updates whenever a parcel is being tracked.
+  useEffect(() => {
+    if (!parcel?.bookingId) return;
+    return subscribeToParcelTracking(parcel.bookingId, (updated) => {
+      setParcel(updated);
+    });
+  }, [parcel?.bookingId]);
 
   // Search for a parcel whenever the user submits a Booking ID.
   async function handleTrackSubmit(e: React.FormEvent) {
@@ -128,8 +137,9 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
                     {parcel.busPlate} • {parcel.currentLocation}
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  {parcel.statusLabel}
+                <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  <span>Live • {parcel.statusLabel}</span>
                 </span>
               </div>
 

@@ -1,5 +1,5 @@
 // Shared sidebar and top bar used on all logged-in Customer Portal pages.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
 import { useAuth } from "../context/AuthContext";
+import { getNotifications, subscribeToNotifications } from "../services/portalService";
 
 type Props = {
   title: string;
@@ -52,6 +53,35 @@ export function CustomerPortalShell({
   const { customer, signOut } = useAuth();
   const isProfilePage = location.pathname === "/profile";
   const isNotificationsPage = location.pathname === "/notifications";
+  // Live unread notification count shown as a small red badge on the top-bar Bell icon.
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!customer) {
+      setUnreadCount(0);
+      return;
+    }
+
+    let active = true;
+    async function refreshUnread() {
+      try {
+        const list = await getNotifications(customer!.id);
+        if (active) setUnreadCount(list.filter((n) => n.unread).length);
+      } catch {
+        // Keep previous count if offline.
+      }
+    }
+
+    void refreshUnread();
+    const unsubscribe = subscribeToNotifications(customer.id, () => {
+      void refreshUnread();
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [customer]);
 
   async function handleSignOut() {
     await signOut();
@@ -156,13 +186,18 @@ export function CustomerPortalShell({
             <Link
               to="/notifications"
               title="Notifications"
-              className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition ${
                 isNotificationsPage
                   ? "bg-[#FEF2F2] text-[#DC2626]"
                   : "bg-[#F9FAFB] text-[#111827] hover:bg-gray-100"
               }`}
             >
               <Bell className="h-4.5 w-4.5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
 
             <Link
