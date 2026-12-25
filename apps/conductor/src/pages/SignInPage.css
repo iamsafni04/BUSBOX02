@@ -1,0 +1,372 @@
+/* Layout and component sizing for the Figma Conductor Sign In screen. */
+.conductor-sign-in {
+  display: grid;
+  grid-template-columns: minmax(320px, 39.444%) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--busbox-surface);
+}
+
+.sign-in-brand {
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: 52px clamp(24px, 3.89vw, 56px) 44px;
+  background: var(--busbox-red);
+  color: white;
+}
+
+.sign-in-brand__header {
+  position: absolute;
+  top: 52px;
+  left: clamp(24px, 3.89vw, 56px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.sign-in-brand__header img {
+  box-sizing: border-box;
+  border: 2px solid #ffabb5;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.sign-in-brand__intro {
+  display: grid;
+  gap: 18px;
+  padding-block: 65px;
+}
+
+.sign-in-brand__headline,
+.sign-in-portal-name {
+  font-size: clamp(27px, 2.57vw, 37px);
+  line-height: 1.24;
+  letter-spacing: -0.9px;
+}
+
+.sign-in-brand__headline {
+  font-weight: 800;
+}
+
+.sign-in-brand__description {
+  color: #fce8eb;
+  font-size: 15px;
+  line-height: 25px;
+}
+
+.sign-in-highlights {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  list-style: none;
+}
+
+.sign-in-highlights li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ffffff12;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.sign-in-highlights img,
+.sign-in-route-icon {
+  flex: 0 0 18px;
+}
+
+.sign-in-route-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: url("../assets/sign-in/route.svg") center no-repeat;
+  mask: url("../assets/sign-in/route-mask.svg") center no-repeat;
+}
+
+.sign-in-content {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 80px clamp(24px, 4.44vw, 64px) 108px;
+}
+
+.sign-in-portal-name {
+  position: absolute;
+  top: 19px;
+  right: 22px;
+  width: 319px;
+  color: var(--busbox-red);
+  font-weight: 700;
+}
+
+.sign-in-form {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  width: 100%;
+  max-width: 624px;
+  min-height: 401px;
+  padding: 40px 40px 20px;
+  border: 1px solid #dce3ef;
+  border-radius: 24px;
+  background: var(--busbox-surface);
+  box-shadow: 0 16px 44px #14213b17;
+}
+
+.sign-in-form h1 {
+  color: #14213b;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -1.15px;
+}
+
+.sign-in-demo {
+  display: grid;
+  gap: 16px;
+}
+
+.sign-in-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sign-in-link {
+  color: #a61734;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sign-in-link:focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.sign-in-brand__copyright {
+  position: absolute;
+  bottom: 44px;
+  left: clamp(24px, 3.89vw, 56px);
+  color: #fff;
+  font-size: 12px;
+}
+
+.conductor-sign-in[data-recovery] .sign-in-form {
+  max-width: 636px;
+  min-height: 467px;
+}
+
+.conductor-sign-in[data-recovery="reset"] .sign-in-form {
+  min-height: 528px;
+}
+
+.recovery-form,
+.recovery-field,
+.sign-in-field {
+  display: grid;
+  gap: 14px;
+}
+
+.recovery-form {
+  margin-top: 10px;
+}
+
+.recovery-field,
+.sign-in-field {
+  gap: 6px;
+}
+
+.recovery-field label,
+.sign-in-field label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.recovery-field input,
+.sign-in-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #dce3ef;
+  border-radius: 10px;
+  background: var(--busbox-canvas);
+  font-size: 14px;
+}
+
+.recovery-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.recovery-code,
+.recovery-success,
+.recovery-error {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.recovery-code {
+  background: var(--busbox-canvas);
+}
+
+.recovery-code output {
+  margin-left: 6px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.recovery-error {
+  color: #a61734;
+  background: var(--busbox-red-soft);
+}
+
+.recovery-success {
+  color: #065f46;
+  background: #ecfdf5;
+}
+
+.recovery-return {
+  justify-self: center;
+}
+
+.sign-in-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.sign-in-remember input {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--busbox-muted);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.sign-in-remember input:checked {
+  border-color: #ba1d3a;
+  background: #ba1d3a url("../assets/sign-in/checkmark.svg") center no-repeat;
+}
+
+.sign-in-form .sign-in-submit {
+  height: 52px;
+  background: #ba1d3a;
+  font-size: 15px;
+}
+
+.sign-in-form .sign-in-submit:hover {
+  background: #a61734;
+}
+
+.sign-in-content :is(button, input):focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.sign-in-notice {
+  color: var(--busbox-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Match the sign-in instance while retaining the shared Customer Care control. */
+.sign-in-care {
+  display: contents;
+}
+
+.sign-in-care button {
+  right: 22px;
+  bottom: 31px;
+  width: 180px;
+  height: 44px;
+  padding: 0 16px 0 8px;
+  border-width: 1.5px;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.sign-in-care button span:first-child {
+  width: 30px;
+  height: 30px;
+  background: var(--busbox-red) url("../assets/sign-in/headset.svg") center no-repeat;
+}
+
+.sign-in-care button span:first-child svg {
+  visibility: hidden;
+}
+
+.sign-in-care button span:last-child {
+  width: 7px;
+  height: 7px;
+  background: url("../assets/sign-in/online.svg") center no-repeat;
+}
+
+@media (max-width: 767px) {
+  .conductor-sign-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sign-in-brand {
+    padding: 20px 24px;
+  }
+
+  .sign-in-brand__header {
+    position: static;
+  }
+
+  .sign-in-brand__intro {
+    display: none;
+  }
+
+  .sign-in-brand__copyright {
+    display: none;
+  }
+
+  .sign-in-content {
+    align-content: start;
+    gap: 24px;
+    padding: 24px 16px 96px;
+  }
+
+  .sign-in-portal-name {
+    position: static;
+    width: auto;
+  }
+
+  .sign-in-form {
+    min-height: 0;
+    padding: 24px;
+  }
+
+  .conductor-sign-in[data-recovery] .sign-in-form {
+    min-height: 0;
+  }
+
+  .sign-in-care button {
+    right: 16px;
+    bottom: 16px;
+  }
+}

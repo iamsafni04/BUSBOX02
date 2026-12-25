@@ -1,0 +1,185 @@
+/* Settings switches, regional preferences, and the Conductor account panels. */
+.account-page,
+.account-card,
+.account-side {
+  display: grid;
+  gap: 18px;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.account-switch-list > div + div {
+  border-top: 1px solid var(--busbox-border);
+}
+
+.account-switch-row,
+.account-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+
+.account-switch-row > div p:first-child,
+.account-facts dd {
+  font-weight: 650;
+}
+
+.account-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--busbox-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.account-facts > div + div,
+.account-save {
+  border-top: 1px solid var(--busbox-border);
+}
+
+.account-facts dt,
+.account-report-metrics dt {
+  color: var(--busbox-muted);
+  font-size: 13px;
+}
+
+.account-facts dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.account-save {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 14px;
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--busbox-border);
+}
+
+.account-identity > div p:first-child {
+  font-size: 19px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.account-identity .account-mobile-sign-out {
+  display: none;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--busbox-red);
+  color: white;
+  font-weight: 750;
+}
+
+.account-profile-fields,
+.account-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.account-profile-fields .account-field {
+  display: grid;
+  gap: 6px;
+}
+
+.account-field label {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.account-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--busbox-border);
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.account-field input:focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.account-reset-link {
+  width: fit-content;
+}
+
+.account-transaction-link {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.account-transaction-link:hover {
+  text-decoration: underline;
+}
+
+.account-report-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.account-report-metrics > div {
+  padding: 14px 16px;
+  border: 1px solid var(--busbox-border);
+  border-radius: 10px;
+  background: #f7f8f9;
+}
+
+.account-report-metrics dd {
+  margin-top: 4px;
+  font-size: 23px;
+  font-weight: 750;
+}
+
+@media (max-width: 959px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-identity .account-mobile-sign-out {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .account-profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-report-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-report-metrics dd {
+    font-size: 18px;
+  }
+}

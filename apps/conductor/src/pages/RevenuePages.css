@@ -1,0 +1,104 @@
+/* Revenue statement and transaction ledger layouts. */
+.revenue-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.revenue-page .revenue-mobile-back {
+  display: none;
+}
+
+.revenue-page .revenue-table {
+  min-width: 670px;
+}
+
+.revenue-page .revenue-table :is(th, td) {
+  padding: 10px 14px;
+}
+
+.revenue-table :is(th, time),
+.revenue-table tr > :last-child {
+  white-space: nowrap;
+}
+
+.revenue-table time {
+  color: var(--busbox-muted);
+}
+
+.revenue-table tr > :last-child {
+  text-align: right;
+}
+
+.revenue-total-list,
+.revenue-transaction-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.revenue-total-list dt,
+.revenue-transaction-summary dt {
+  color: var(--busbox-muted);
+  font-size: 13px;
+}
+
+.revenue-total-list dd {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: clamp(18px, 2vw, 25px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.revenue-total-list > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.revenue-total-list .revenue-net {
+  background: var(--busbox-red-soft);
+}
+
+.revenue-transaction-summary dd {
+  margin-top: 5px;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.revenue-transaction-summary > div:last-child {
+  background: #f7f8f9;
+}
+
+.revenue-transactions-table td:nth-child(3) > span {
+  display: inline-flex;
+  color: inherit;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.revenue-credit {
+  color: #047857;
+}
+
+.revenue-penalty {
+  color: var(--busbox-red-dark);
+}
+
+@media (max-width: 959px) {
+  .revenue-page .revenue-mobile-back {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .revenue-total-list,
+  .revenue-transaction-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .revenue-total-list > div {
+    padding: 10px 14px;
+  }
+}

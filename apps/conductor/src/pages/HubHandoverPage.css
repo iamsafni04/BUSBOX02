@@ -1,0 +1,117 @@
+/* Shared hub assignment and batch handover styles for receiving and dispatch. */
+.hub-receive-page {
+  display: grid;
+  gap: 20px;
+}
+
+.hub-assignment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 16px;
+}
+
+.hub-assignment > div + div {
+  border-left: 1px solid var(--busbox-border);
+  padding-left: 24px;
+}
+
+.hub-assignment dt {
+  margin-bottom: 4px;
+  color: var(--busbox-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.hub-assignment dd {
+  color: var(--busbox-muted);
+  font-size: 14px;
+}
+
+.hub-assignment dd span {
+  display: block;
+  color: var(--busbox-ink);
+  font-weight: 650;
+}
+
+.hub-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.hub-parcel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 405px;
+  padding-inline: 20px;
+}
+
+.hub-parcel-card .receive-table-scroll {
+  margin-top: 0;
+}
+
+.hub-parcel-card .hub-parcel-table {
+  min-width: 365px;
+  font-size: 13px;
+}
+
+.hub-parcel-table :is(th, td) {
+  padding: 13px 12px;
+}
+
+.hub-parcel-table tbody th {
+  white-space: nowrap;
+}
+
+.hub-parcel-table time {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--busbox-muted);
+}
+
+.hub-transfer-arrow {
+  display: grid;
+  align-self: center;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--busbox-red-soft);
+}
+
+@media (max-width: 1199px) {
+  .hub-tables {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-transfer-arrow {
+    justify-self: center;
+    width: 48px;
+  }
+
+  .hub-transfer-arrow img {
+    rotate: 90deg;
+  }
+
+  .hub-parcel-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .hub-assignment {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .hub-assignment > div + div {
+    border-top: 1px solid var(--busbox-border);
+    border-left: 0;
+    padding: 10px 0 0;
+  }
+
+  .hub-parcel-card .hub-parcel-table {
+    min-width: 330px;
+  }
+}
