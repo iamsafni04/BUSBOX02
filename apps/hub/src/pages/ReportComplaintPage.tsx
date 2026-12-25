@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Paperclip } from "lucide-react";
 import { hubApi } from "../services/hubApi";
 
@@ -6,11 +6,13 @@ interface ReportComplaintPageProps {
   onBack?: () => void;
 }
 
-const MY_COMPLAINTS = [
-  { id: "CP-2026-0042", title: "Parcel damaged", meta: "BB-2026-8412 · 15 Dec, 10:45 AM", status: "In review", badge: "bg-[#FEF3C7] text-[#D97706]" },
-  { id: "CP-2026-0038", title: "Dispatch issue", meta: "BB-2026-8414 · 14 Dec, 02:20 PM", status: "Submitted", badge: "bg-[#FEF2F2] text-[#DC2626]" },
-  { id: "CP-2026-0031", title: "Missing parcel label", meta: "BB-2026-8406 · 12 Dec, 09:10 AM", status: "Resolved", badge: "bg-[#ECFDF5] text-[#059669]" },
-];
+interface ComplaintSummary {
+  id: string;
+  title: string;
+  meta: string;
+  status: string;
+  badge: string;
+}
 
 export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
   const [submitted, setSubmitted] = useState(false);
@@ -18,6 +20,36 @@ export function ReportComplaintPage({ onBack }: ReportComplaintPageProps) {
   const [parcelId, setParcelId] = useState("");
   const [stopOrHub, setStopOrHub] = useState("");
   const [description, setDescription] = useState("");
+  const [MY_COMPLAINTS, setMyComplaints] = useState<ComplaintSummary[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getComplaints()
+      .then((rows) => {
+        if (!active) return;
+        setMyComplaints(
+          rows.slice(0, 5).map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            title: String(r.complaint_type ?? "Complaint"),
+            meta: `${String(r.parcel_id ?? "General")} · ${new Date(String(r.created_at)).toLocaleDateString()}`,
+            status: String(r.status ?? "Submitted"),
+            badge:
+              r.status === "Resolved"
+                ? "bg-[#ECFDF5] text-[#059669]"
+                : r.status === "In review"
+                  ? "bg-[#FEF3C7] text-[#D97706]"
+                  : "bg-[#FEF2F2] text-[#DC2626]",
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setMyComplaints([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [submitted]);
 
   return (
     <div className="space-y-4">

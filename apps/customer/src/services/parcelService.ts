@@ -42,18 +42,6 @@ export type CustomerParcel = {
   createdAt: string;
 };
 
-// One row in the Shipment History page.
-export type ParcelHistoryItem = {
-  id: string;
-  customerId: string;
-  bookingId: string;
-  route: string;
-  updateText: string;
-  dateLabel: string;
-  status: CustomerParcelStatusLabel;
-  createdAt: string;
-};
-
 // Input required when a customer confirms a new booking.
 export type CreateBookingInput = {
   senderName: string;
@@ -101,15 +89,6 @@ type OrderRow = {
   status: string;
   created_at: string;
 };
-
-// Format a readable date label like "24 Dec 2026".
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 // Generate a unique BusBox Booking ID (BBX-YYYY-NNNN).
 function generateBookingId(): string {
@@ -356,39 +335,6 @@ export async function getParcelByBookingId(
   return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate);
 }
 
-// Fetch shipment timeline events from public.parcel_events for the signed-in customer.
-export async function getMyHistory(customerId: string): Promise<ParcelHistoryItem[]> {
-  const myParcels = await getMyParcels(customerId);
-  if (myParcels.length === 0) return [];
-
-  const parcelIds = myParcels.map((p) => p.bookingId);
-  const routeMap = new Map(myParcels.map((p) => [p.bookingId, p.route]));
-
-  const { data: events, error } = await supabase
-    .from("parcel_events")
-    .select("*")
-    .in("parcel_id", parcelIds)
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-
-  return (events ?? []).map((ev) => {
-    const mapped = mapStatus(ev.status);
-    const createdAt = ev.created_at ?? new Date().toISOString();
-    const bid = ev.parcel_id ?? "";
-    return {
-      id: ev.id,
-      customerId,
-      bookingId: bid,
-      route: routeMap.get(bid) ?? ev.hub_code ?? "BusBox Route",
-      updateText: ev.title,
-      dateLabel: formatShortDate(createdAt),
-      status: mapped.statusLabel,
-      createdAt,
-    };
-  });
-}
-
 // Create a real booking across parcels, orders, payment_attempts, parcel_events, and notifications.
 export async function createParcelBooking(
   customerId: string,
@@ -499,5 +445,45 @@ export async function createParcelBooking(
     weightKg: input.weightKg,
     dimensionsCm: input.dimensionsCm,
     category: input.category,
+  };
+}
+
+// Listen for real-time parcel status and bus GPS updates via Supabase Realtime.
+export function subscribeToParcelTracking(
+  bookingId: string,
+  onUpdate: (updated: CustomerParcel) => void
+): () => void {
+  const channelName = `parcel-live-${bookingId}-${Math.random().toString(36).slice(2, 7)}`;
+  const channel = supabase
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "parcels",
+        filter: `id=eq.${bookingId}`,
+      },
+      async () => {
+        const latest = await getParcelByBookingId(bookingId);
+        if (latest) onUpdate(latest);
+      }
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "trip_locations",
+      },
+      async () => {
+        const latest = await getParcelByBookingId(bookingId);
+        if (latest) onUpdate(latest);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
   };
 }

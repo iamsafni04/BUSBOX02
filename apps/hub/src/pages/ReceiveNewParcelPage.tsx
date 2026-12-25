@@ -1,32 +1,87 @@
-// Hub intake screen looking up real Customer Portal bookings in Supabase and printing QR labels.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Printer, QrCode, Search, X } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 export function ReceiveNewParcelPage() {
   const [bookingInput, setBookingInput] = useState("");
   const [bookingParcel, setBookingParcel] = useState<ParcelRecord | null>(null);
-  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const handleLookup = async (bookingNo: string) => {
-    const clean = bookingNo.trim();
-    if (!clean) {
-      setLookupError("Enter a real Booking Number (e.g. BBX-2026-1987).");
-      setBookingParcel(null);
-      return;
-    }
-    setLookupError(null);
-    const found = await hubApi.lookupBooking(clean);
-    if (!found) {
-      setBookingParcel(null);
-      setLookupError(`Booking "${clean}" was not found in Supabase.`);
-      return;
-    }
+    const found = await hubApi.lookupBooking(bookingNo);
     setBookingParcel(found);
-    setQrGenerated(found.parcelStatus === "AT_ORIGIN_HUB");
+    setShowDetails(true);
+    setQrGenerated(false);
   };
+
+  useEffect(() => {
+    if (!showScanner) return;
+    let active = true;
+    let stream: MediaStream | null = null;
+    let timerId: number | null = null;
+    setCameraError(null);
+
+    const startCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
+        if (!active) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+
+        const BarcodeDetectorCtor = (window as unknown as {
+          BarcodeDetector?: new (opts: { formats: string[] }) => {
+            detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+          };
+        }).BarcodeDetector;
+
+        if (BarcodeDetectorCtor && videoRef.current) {
+          const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+          const scanFrame = async () => {
+            if (!active || !videoRef.current) return;
+            try {
+              const codes = await detector.detect(videoRef.current);
+              if (codes.length > 0 && codes[0].rawValue) {
+                const scanned = codes[0].rawValue.trim();
+                setBookingInput(scanned);
+                setShowScanner(false);
+                handleLookup(scanned);
+                return;
+              }
+            } catch {
+              // ignore frame errors
+            }
+            timerId = window.setTimeout(scanFrame, 300);
+          };
+          timerId = window.setTimeout(scanFrame, 300);
+        }
+      } catch (err) {
+        if (active) {
+          setCameraError(
+            err instanceof Error ? err.message : "Unable to access camera. Please allow camera permission."
+          );
+        }
+      }
+    };
+
+    startCamera();
+
+    return () => {
+      active = false;
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+    };
+  }, [showScanner]);
 
   return (
     <div className="space-y-6">
@@ -40,7 +95,7 @@ export function ReceiveNewParcelPage() {
               type="text"
               value={bookingInput}
               onChange={(e) => setBookingInput(e.target.value)}
-              placeholder="Enter Booking Number (e.g. BBX-2026-1987)"
+              placeholder="Booking number (e.g. BB-2026-0501)"
               className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
             />
           </div>
@@ -60,97 +115,98 @@ export function ReceiveNewParcelPage() {
             <span>Scan QR</span>
           </button>
         </div>
-        {lookupError && (
-          <p className="mt-3 rounded-xl bg-[#FEF2F2] px-4 py-2.5 text-xs font-semibold text-[#DC2626]">
-            {lookupError}
-          </p>
-        )}
       </div>
 
-      {/* Live Booking Details + Print Label */}
-      {bookingParcel && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingParcel.bookingNumber}</h3>
-              <span className="rounded-full border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#DC2626]">
-                {bookingParcel.parcelStatus}
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-sm font-medium text-[#059669]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{qrGenerated ? "Accepted at Origin Hub & QR Label Ready" : "Verified booking ready for Hub intake"}</span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-[#F9FAFB] p-4">
-                <p className="text-[11px] font-bold uppercase text-[#6B7280]">HANDOVER MODE</p>
-                <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.handoverStatus}</p>
-                <p className="mt-0.5 text-xs text-[#6B7280]">Assigned Bus: {bookingParcel.bus}</p>
-              </div>
-              <div className="rounded-xl bg-[#F9FAFB] p-4">
-                <p className="text-[11px] font-bold uppercase text-[#6B7280]">ROUTE &amp; DATE</p>
-                <p className="mt-1 text-sm font-bold text-[#111827]">
-                  {bookingParcel.origin} → {bookingParcel.destination}
-                </p>
-                <p className="mt-0.5 text-xs text-[#6B7280]">Booked: {bookingParcel.timestamp}</p>
-              </div>
-              <div className="rounded-xl bg-[#F9FAFB] p-4">
-                <p className="text-[11px] font-bold uppercase text-[#6B7280]">SENDER</p>
-                <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.sender}</p>
-              </div>
-              <div className="rounded-xl bg-[#F9FAFB] p-4">
-                <p className="text-[11px] font-bold uppercase text-[#6B7280]">RECEIVER</p>
-                <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.receiver}</p>
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <button
-                type="button"
-                onClick={async () => {
-                  await hubApi.acceptParcel(bookingParcel.id);
-                  setBookingParcel({ ...bookingParcel, parcelStatus: "AT_ORIGIN_HUB", handoverStatus: "Drop-off Verified" });
-                  setQrGenerated(true);
-                }}
-                className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
-              >
-                {qrGenerated ? "Accepted & QR Label Issued" : "Accept Parcel & Generate QR Label"}
-              </button>
-            </div>
-          </div>
-
-          {/* Print Label */}
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
-            <h3 className="text-lg font-bold text-[#111827]">Print Label</h3>
-            <div className="mt-4 flex items-center gap-4 rounded-xl border border-[#E5E7EB] p-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white">
-                <QrCode className="h-14 w-14" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase text-[#6B7280]">BUSBOX PARCEL LABEL</p>
-                <p className="text-sm font-extrabold text-[#111827]">{bookingParcel.bookingNumber}</p>
-                <p className="text-xs font-semibold text-[#374151]">
-                  {bookingParcel.origin} → {bookingParcel.destination}
-                </p>
-                <p className="text-xs text-[#6B7280]">{bookingParcel.receiver}</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
-            >
-              <Printer className="h-4 w-4" />
-              <span>Print Label</span>
-            </button>
-          </div>
+      {/* Booking Details + Print Label (shown after Search Booking) */}
+      {showDetails && !bookingParcel && (
+        <div className="rounded-2xl border border-red-200 bg-[#FEF2F2] p-5 text-sm font-semibold text-[#B91C1C]">
+          No booking found for "{bookingInput.trim()}".
         </div>
       )}
 
-      {/* QR Scanner Modal */}
+      {showDetails && bookingParcel && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingParcel.bookingNumber || bookingParcel.id}</h3>
+            <span className="rounded-full border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#DC2626]">
+              {bookingParcel.parcelStatus}
+            </span>
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-sm font-medium text-[#059669]">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{qrGenerated ? "Accepted at Origin Hub · QR Label Ready" : "Verified Booking · Ready for QR"}</span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl bg-[#F9FAFB] p-4">
+              <p className="text-[11px] font-bold uppercase text-[#6B7280]">HANDOVER &amp; BUS</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.handoverStatus}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">Assigned Bus: {bookingParcel.bus}</p>
+            </div>
+            <div className="rounded-xl bg-[#F9FAFB] p-4">
+              <p className="text-[11px] font-bold uppercase text-[#6B7280]">ROUTE &amp; DATE</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.origin} → {bookingParcel.destination}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">Booked: {bookingParcel.timestamp}</p>
+            </div>
+            <div className="rounded-xl bg-[#F9FAFB] p-4">
+              <p className="text-[11px] font-bold uppercase text-[#6B7280]">SENDER</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.sender}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">—</p>
+            </div>
+            <div className="rounded-xl bg-[#F9FAFB] p-4">
+              <p className="text-[11px] font-bold uppercase text-[#6B7280]">RECEIVER</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.receiver}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">—</p>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={async () => {
+                if (bookingParcel) {
+                  await hubApi.acceptParcel(bookingParcel.id);
+                }
+                setQrGenerated(true);
+              }}
+              className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
+            >
+              {qrGenerated ? "QR Label Generated" : "Generate QR Label"}
+            </button>
+          </div>
+        </div>
+
+        {/* Print Label */}
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+          <h3 className="text-lg font-bold text-[#111827]">Print Label</h3>
+          <div className="mt-4 flex items-center gap-4 rounded-xl border border-[#E5E7EB] p-4">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white">
+              <QrCode className="h-14 w-14" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase text-[#6B7280]">BUSBOX PARCEL LABEL</p>
+              <p className="text-sm font-extrabold text-[#111827]">{bookingParcel.id}</p>
+              <p className="text-xs font-semibold text-[#374151]">{bookingParcel.origin} → {bookingParcel.destination}</p>
+              <p className="text-xs text-[#6B7280]">{bookingParcel.receiver}</p>
+              <p className="text-xs text-[#6B7280]">{bookingParcel.parcelStatus}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Print Label</span>
+          </button>
+        </div>
+      </div>
+      )}
+
+      {/* QR Scanning Portal Modal */}
       {showScanner && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
@@ -168,28 +224,29 @@ export function ReceiveNewParcelPage() {
               </button>
             </div>
 
-            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DC2626]/40 bg-[#111827] py-10 text-white">
-              <QrCode className="h-14 w-14 text-white/80" />
-              <p className="mt-3 text-xs font-medium text-white/75">Paste or scan a live BusBox booking number below</p>
+            <div className="mt-4 overflow-hidden rounded-2xl border-2 border-dashed border-[#DC2626]/40 bg-[#111827]">
+              {cameraError ? (
+                <div className="flex flex-col items-center justify-center px-4 py-12 text-center text-white">
+                  <QrCode className="h-12 w-12 text-red-400" />
+                  <p className="mt-3 text-xs font-medium text-red-200">{cameraError}</p>
+                </div>
+              ) : (
+                <div className="relative aspect-video w-full bg-black">
+                  <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+                  <p className="absolute bottom-2 left-0 right-0 text-center text-xs font-medium text-white/85">
+                    Align customer booking QR code inside frame
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div className="mt-4 flex gap-2">
-              <input
-                type="text"
-                value={bookingInput}
-                onChange={(e) => setBookingInput(e.target.value)}
-                placeholder="BBX-2026-..."
-                className="flex-1 rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm text-[#111827]"
-              />
+            <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setShowScanner(false);
-                  void handleLookup(bookingInput);
-                }}
-                className="rounded-xl bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#B91C1C]"
+                onClick={() => setShowScanner(false)}
+                className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#F9FAFB]"
               >
-                Lookup
+                Close
               </button>
             </div>
           </div>

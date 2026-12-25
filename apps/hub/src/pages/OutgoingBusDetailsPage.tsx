@@ -1,16 +1,38 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, Bus, Clock, Package, User } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface OutgoingBusDetailsPageProps {
   busNumber?: string;
   onBack?: () => void;
 }
 
-const OUTGOING_PARCELS = [
-  { id: "BBX-90424", destination: "Kandy Central Hub", status: "Awaiting Conductor Confirmation" },
-  { id: "BBX-90421", destination: "Kandy Central Hub", status: "Assigned to Bus" },
-];
-
 export function OutgoingBusDetailsPage({ busNumber = "CP-3310", onBack }: OutgoingBusDetailsPageProps) {
+  const [OUTGOING_PARCELS, setOutgoingParcels] = useState<
+    { id: string; destination: string; status: string }[]
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getParcelsByBus(busNumber)
+      .then((rows: ParcelRecord[]) => {
+        if (!active) return;
+        setOutgoingParcels(
+          rows.map((r) => ({
+            id: r.id,
+            destination: r.destination,
+            status: r.parcelStatus,
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setOutgoingParcels([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [busNumber]);
   return (
     <div className="space-y-4">
       <button

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
-import { PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+import { HubPortalLayout } from "./components/HubPortalLayout";
 import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -100,7 +101,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
   ];
 
   return (
-    <PortalLayout
+    <HubPortalLayout
       portalName={HUB_CONFIG.portalName}
       pageTitle={meta.title}
       pageSubtitle={meta.subtitle}
@@ -108,6 +109,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
       quickActions={quickActions}
       userName={HUB_CONFIG.operatorName}
       userRole={HUB_CONFIG.hubName}
+      onProfileClick={() => navigate("/profile")}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
       onCustomerCareClick={onOpenCare}
@@ -218,7 +220,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       
       </Routes>
-    </PortalLayout>
+    </HubPortalLayout>
   );
 }
 

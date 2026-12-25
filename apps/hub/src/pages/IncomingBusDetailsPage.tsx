@@ -1,16 +1,39 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, Bus, Clock, Package, User } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface IncomingBusDetailsPageProps {
   busNumber?: string;
   onBack?: () => void;
 }
 
-const INCOMING_PARCELS = [
-  { id: "BBX-90430", sender: "Chamara Wijesinghe", receiver: "Nuwantha Silva", status: "In Transit (Conductor)" },
-  { id: "BBX-90412", sender: "Mihini Abeyratne", receiver: "Kavindu Lokuge", status: "Confirmed" },
-];
-
 export function IncomingBusDetailsPage({ busNumber = "SP-8820", onBack }: IncomingBusDetailsPageProps) {
+  const [INCOMING_PARCELS, setIncomingParcels] = useState<
+    { id: string; sender: string; receiver: string; status: string }[]
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getParcelsByBus(busNumber)
+      .then((rows: ParcelRecord[]) => {
+        if (!active) return;
+        setIncomingParcels(
+          rows.map((r) => ({
+            id: r.id,
+            sender: r.sender,
+            receiver: r.receiver,
+            status: r.parcelStatus,
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setIncomingParcels([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [busNumber]);
   return (
     <div className="space-y-4">
       <button

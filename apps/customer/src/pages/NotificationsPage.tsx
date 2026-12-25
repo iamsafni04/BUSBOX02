@@ -16,6 +16,7 @@ import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  subscribeToNotifications,
   type NotificationIconType,
   type NotificationItem,
 } from "../services/portalService";
@@ -64,20 +65,28 @@ export function NotificationsPage({ onCustomerCareClick }: Props) {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
-  // Fetch customer notifications on load.
+  // Fetch customer notifications on load and refresh live when new ones arrive.
   useEffect(() => {
     if (!customer) return;
     let active = true;
+
+    async function loadNotifications() {
+      const data = await getNotifications(customer!.id);
+      if (active) setNotifications(data);
+    }
+
     setLoading(true);
-    getNotifications(customer.id)
-      .then((data) => {
-        if (active) setNotifications(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    loadNotifications().finally(() => {
+      if (active) setLoading(false);
+    });
+
+    const unsubscribe = subscribeToNotifications(customer.id, () => {
+      void loadNotifications();
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [customer]);
 

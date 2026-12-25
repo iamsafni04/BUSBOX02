@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bus, Headphones, MapPin, ShieldCheck } from "lucide-react";
 import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
+import { hubApi } from "../services/hubApi";
 
 interface HubLoginPageProps {
   onLoginSuccess?: () => void;
@@ -11,11 +12,28 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (onLoginSuccess) {
-      onLoginSuccess();
+    setError(null);
+
+    if (!email.trim() || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await hubApi.login(email.trim(), password);
+      if (onLoginSuccess) {
+        onLoginSuccess();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid email or password.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -114,11 +132,18 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
               </button>
             </div>
 
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                {error}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="mt-2 w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B]"
+              disabled={isSubmitting}
+              className="mt-2 w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B] disabled:opacity-60"
             >
-              Sign In to Hub Portal
+              {isSubmitting ? "Signing In..." : "Sign In to Hub Portal"}
             </button>
           </form>
         </div>
