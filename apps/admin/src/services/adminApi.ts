@@ -10,6 +10,7 @@ import type {
   AdminPricingConfig,
   AdminRoute,
   AdminUserRole,
+  ConductorRevenueRow,
 } from "./adminData";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:4000/api/v1").replace(/\/+$/, "");
@@ -70,6 +71,7 @@ export interface AdminOverviewPayload {
   routes: AdminRoute[];
   parcels: AdminParcel[];
   payouts: AdminPayout[];
+  conductorRevenue: ConductorRevenueRow[];
   incidents: (AdminIncident & { kind?: "complaint" | "breakdown" | "exception" })[];
   pricing: AdminPricingConfig | null;
   notifications: AdminNotification[];

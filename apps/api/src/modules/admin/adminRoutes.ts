@@ -190,6 +190,7 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       pricingRes,
       notificationsRes,
       operatorsRes,
+      handlingEventsRes,
     ] = await Promise.all([
       db.from("hubs").select("*").order("created_at", { ascending: false }),
       db.from("profiles").select("*"),
@@ -209,6 +210,7 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       db.from("pricing_rules").select("*").eq("active", true).maybeSingle(),
       db.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
       db.from("bus_operators").select("*").order("created_at", { ascending: false }),
+      db.from("handling_events").select("*"),
     ]);
 
     const hubs = hubsRes.data ?? [];
@@ -229,6 +231,7 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
     const pricing = pricingRes.data;
     const notifications = notificationsRes.data ?? [];
     const busOperators = operatorsRes.data ?? [];
+    const handlingEvents = handlingEventsRes.data ?? [];
 
     const profileMap = new Map(profiles.map((p) => [p.id, p]));
     const hubMap = new Map(hubs.map((h) => [h.id, h]));
@@ -415,6 +418,36 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       date: new Date(s.created_at).toLocaleDateString(),
     }));
 
+    // Aggregate real conductor revenue rows from profiles, trip_assignments, handling_events & commissions.
+    const mappedConductorRevenue = profiles
+      .filter((p) => p.role === "CONDUCTOR")
+      .map((conductor) => {
+        const conductorAssignments = assignments.filter((a) => a.conductor_id === conductor.id);
+        const latestAssign = conductorAssignments[0];
+        const bus = latestAssign ? buses.find((b) => b.id === latestAssign.bus_id) : undefined;
+        const trip = latestAssign ? trips.find((t) => t.id === latestAssign.trip_id) : undefined;
+        const route = trip ? routes.find((r) => r.id === trip.route_id) : undefined;
+        const completedTrips = conductorAssignments.filter((a) => {
+          const t = trips.find((tr) => tr.id === a.trip_id);
+          return t?.status === "COMPLETED";
+        }).length;
+        const handledEvents = handlingEvents.filter((ev) => ev.actor_id === conductor.id);
+        const handledParcels = new Set(handledEvents.map((ev) => ev.parcel_id)).size;
+        const earnedMinor = commissions
+          .filter((c) => c.conductor_id === conductor.id)
+          .reduce((sum, c) => sum + Number(c.amount_minor || 0), 0);
+        return {
+          id: conductor.id,
+          conductorName: conductor.display_name,
+          busPlate: bus?.plate_number || "Unassigned",
+          routeName: route?.name || "Awaiting Trip Assignment",
+          completedTrips,
+          parcelsHandled: handledParcels,
+          commissionLkr: fromMinor(earnedMinor),
+          codCollectedLkr: 0,
+        };
+      });
+
     const mappedPricing = pricing
       ? {
           baseFareLkr: fromMinor(pricing.base_fare_minor),
@@ -445,6 +478,7 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       routes: mappedRoutes,
       parcels: mappedParcels,
       payouts: mappedPayouts,
+      conductorRevenue: mappedConductorRevenue,
       incidents: mappedIncidents,
       pricing: mappedPricing,
       notifications: notifications.map((n) => ({

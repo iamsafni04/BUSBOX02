@@ -10,6 +10,7 @@ import {
   SHARED_TEST_IDS,
 } from "./contracts/apiContracts.js";
 import { adminRouter } from "./modules/admin/adminRoutes.js";
+import { conductorRouter } from "./modules/conductor/conductorRoutes.js";
 import { createModulePlaceholder, sharedRouter } from "./modules/sharedRoutes.js";
 
 const app = express();
@@ -73,6 +74,7 @@ app.get("/api/v1/contracts", (_req: Request, res: Response) => {
 // --- Mounted Modular Routers (One Shared API Serving All 5 Portals) ---
 app.use("/api/v1/shared", sharedRouter);
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1", conductorRouter);
 app.use("/api/v1/fleet", createModulePlaceholder("fleet", "Atheef", "/api/v1/fleet"));
 app.use("/api/v1/customer", createModulePlaceholder("customer", "Mariyam / Zuha", "/api/v1/customer"));
 app.use("/api/v1/hub", createModulePlaceholder("hub", "Amna", "/api/v1/hub"));

@@ -100,23 +100,31 @@ export function AccountsPaymentsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
-                {conductorRevenue.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3.5 pr-4 font-bold text-[#111827]">{row.conductorName}</td>
-                    <td className="py-3.5 pr-4 text-xs">
-                      <div className="font-bold text-[#DC2626]">{row.busPlate}</div>
-                      <div className="text-[#4B5563]">{row.routeName}</div>
-                    </td>
-                    <td className="py-3.5 pr-4 font-semibold">{row.completedTrips}</td>
-                    <td className="py-3.5 pr-4 font-semibold">{row.parcelsHandled}</td>
-                    <td className="py-3.5 pr-4 font-bold text-emerald-700">
-                      LKR {row.commissionLkr.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 font-bold text-[#111827]">
-                      LKR {row.codCollectedLkr.toLocaleString()}
+                {conductorRevenue.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-xs text-[#6B7280]">
+                      No conductor accounts or commission records yet. Provision a conductor under Users &amp; Roles.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  conductorRevenue.map((row) => (
+                    <tr key={row.id} className="hover:bg-[#F8FAFC]">
+                      <td className="py-3.5 pr-4 font-bold text-[#111827]">{row.conductorName}</td>
+                      <td className="py-3.5 pr-4 text-xs">
+                        <div className="font-bold text-[#DC2626]">{row.busPlate}</div>
+                        <div className="text-[#4B5563]">{row.routeName}</div>
+                      </td>
+                      <td className="py-3.5 pr-4 font-semibold">{row.completedTrips}</td>
+                      <td className="py-3.5 pr-4 font-semibold">{row.parcelsHandled}</td>
+                      <td className="py-3.5 pr-4 font-bold text-emerald-700">
+                        LKR {row.commissionLkr.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 font-bold text-[#111827]">
+                        LKR {row.codCollectedLkr.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -134,37 +142,45 @@ export function AccountsPaymentsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
-                {visiblePayouts.map((pay) => (
-                  <tr key={pay.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3.5 pr-4 font-bold text-[#111827]">
-                      <div>{pay.reference}</div>
-                      <div className="text-[11px] font-normal text-[#6B7280]">{pay.date}</div>
-                    </td>
-                    <td className="py-3.5 pr-4 font-semibold text-[#111827]">{pay.recipientName}</td>
-                    <td className="py-3.5 pr-4 text-xs font-semibold text-[#4B5563]">{pay.parcelsCount} parcels</td>
-                    <td className="py-3.5 pr-4 font-extrabold text-[#111827]">
-                      LKR {pay.amountLkr.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <StatusBadge label={pay.status} tone={pay.status === "Paid" ? "green" : "amber"} />
-                    </td>
-                    <td className="py-3.5 text-right">
-                      {pay.status === "Pending" ? (
-                        <Button
-                          variant="primary"
-                          className="px-3 py-1.5 text-xs"
-                          onClick={() => onProcessPayout(pay.id)}
-                        >
-                          {tab === "conductor" ? "Pay Conductor" : "Release COD"}
-                        </Button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Settled
-                        </span>
-                      )}
+                {visiblePayouts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-xs text-[#6B7280]">
+                      No settlements recorded in this category yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visiblePayouts.map((pay) => (
+                    <tr key={pay.id} className="hover:bg-[#F8FAFC]">
+                      <td className="py-3.5 pr-4 font-bold text-[#111827]">
+                        <div>{pay.reference}</div>
+                        <div className="text-[11px] font-normal text-[#6B7280]">{pay.date}</div>
+                      </td>
+                      <td className="py-3.5 pr-4 font-semibold text-[#111827]">{pay.recipientName}</td>
+                      <td className="py-3.5 pr-4 text-xs font-semibold text-[#4B5563]">{pay.parcelsCount} parcels</td>
+                      <td className="py-3.5 pr-4 font-extrabold text-[#111827]">
+                        LKR {pay.amountLkr.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        <StatusBadge label={pay.status} tone={pay.status === "Paid" ? "green" : "amber"} />
+                      </td>
+                      <td className="py-3.5 text-right">
+                        {pay.status === "Pending" ? (
+                          <Button
+                            variant="primary"
+                            className="px-3 py-1.5 text-xs"
+                            onClick={() => onProcessPayout(pay.id)}
+                          >
+                            {tab === "conductor" ? "Pay Conductor" : "Release COD"}
+                          </Button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Settled
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

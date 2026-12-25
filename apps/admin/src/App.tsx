@@ -22,17 +22,7 @@ import {
   type TopbarQuickAction,
 } from "@busbox/ui";
 import {
-  INITIAL_BUSES,
-  INITIAL_CONDUCTOR_REVENUE,
-  INITIAL_CUSTOMERS,
-  INITIAL_HUBS,
-  INITIAL_INCIDENTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PARCELS,
-  INITIAL_PAYOUTS,
-  INITIAL_PRICING,
-  INITIAL_ROUTES,
-  INITIAL_USERS,
+  DEFAULT_PRICING,
   type AdminBus,
   type AdminCustomer,
   type AdminHub,
@@ -43,6 +33,7 @@ import {
   type AdminPricingConfig,
   type AdminRoute,
   type AdminUserRole,
+  type ConductorRevenueRow,
 } from "./services/adminData";
 import {
   checkApiHealth,
@@ -162,17 +153,18 @@ export function App() {
     setActivePage("login");
   }
 
-  // Interactive frontend state backed by shared Supabase API (with demo fallback when unconfigured).
-  const [hubs, setHubs] = useState<AdminHub[]>(INITIAL_HUBS);
-  const [customers, setCustomers] = useState<AdminCustomer[]>(INITIAL_CUSTOMERS);
-  const [users, setUsers] = useState<AdminUserRole[]>(INITIAL_USERS);
-  const [buses, setBuses] = useState<AdminBus[]>(INITIAL_BUSES);
-  const [routes, setRoutes] = useState<AdminRoute[]>(INITIAL_ROUTES);
-  const [parcels, setParcels] = useState<AdminParcel[]>(INITIAL_PARCELS);
-  const [payouts, setPayouts] = useState<AdminPayout[]>(INITIAL_PAYOUTS);
-  const [incidents, setIncidents] = useState<(AdminIncident & { kind?: "complaint" | "breakdown" | "exception" })[]>(INITIAL_INCIDENTS);
-  const [pricing, setPricing] = useState<AdminPricingConfig>(INITIAL_PRICING);
-  const [notifications, setNotifications] = useState<AdminNotification[]>(INITIAL_NOTIFICATIONS);
+  // Live frontend state hydrated exclusively from the shared Supabase API (zero hardcoded dummy records).
+  const [hubs, setHubs] = useState<AdminHub[]>([]);
+  const [customers, setCustomers] = useState<AdminCustomer[]>([]);
+  const [users, setUsers] = useState<AdminUserRole[]>([]);
+  const [buses, setBuses] = useState<AdminBus[]>([]);
+  const [routes, setRoutes] = useState<AdminRoute[]>([]);
+  const [parcels, setParcels] = useState<AdminParcel[]>([]);
+  const [payouts, setPayouts] = useState<AdminPayout[]>([]);
+  const [conductorRevenue, setConductorRevenue] = useState<ConductorRevenueRow[]>([]);
+  const [incidents, setIncidents] = useState<(AdminIncident & { kind?: "complaint" | "breakdown" | "exception" })[]>([]);
+  const [pricing, setPricing] = useState<AdminPricingConfig>(DEFAULT_PRICING);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
 
   // Detect shared API & Supabase database connectivity on startup.
   useEffect(() => {
@@ -193,23 +185,25 @@ export function App() {
   async function syncLiveOverview() {
     try {
       const live = await fetchAdminOverview();
-      if (live.hubs.length) setHubs(live.hubs);
-      if (live.customers.length) setCustomers(live.customers);
-      if (live.users.length) setUsers(live.users);
-      if (live.buses.length) setBuses(live.buses);
-      if (live.routes.length) setRoutes(live.routes);
-      if (live.parcels.length) setParcels(live.parcels);
-      if (live.payouts.length) setPayouts(live.payouts);
-      if (live.incidents.length) setIncidents(live.incidents);
+      setHubs(live.hubs ?? []);
+      setCustomers(live.customers ?? []);
+      setUsers(live.users ?? []);
+      setBuses(live.buses ?? []);
+      setRoutes(live.routes ?? []);
+      setParcels(live.parcels ?? []);
+      setPayouts(live.payouts ?? []);
+      setConductorRevenue(live.conductorRevenue ?? []);
+      setIncidents(live.incidents ?? []);
       if (live.pricing) setPricing(live.pricing);
-      if (live.notifications.length) setNotifications(live.notifications);
+      setNotifications(live.notifications ?? []);
+      setSelectedBusPlate((prev) => prev ?? live.buses?.[0]?.plateNumber ?? null);
     } catch {
-      // Keep local fallback records if token expired or migration has not been applied yet.
+      // Leave current state untouched if the token expired or API is temporarily unreachable.
     }
   }
 
   // Live map selection and GPS motion simulator state.
-  const [selectedBusPlate, setSelectedBusPlate] = useState<string | null>(INITIAL_BUSES[0].plateNumber);
+  const [selectedBusPlate, setSelectedBusPlate] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
 
   // Active modal state for quick actions, notifications, and Customer Care.
@@ -591,7 +585,7 @@ export function App() {
 
         {activePage === "payments" ? (
           <AccountsPaymentsPage
-            conductorRevenue={INITIAL_CONDUCTOR_REVENUE}
+            conductorRevenue={conductorRevenue}
             payouts={payouts}
             onProcessPayout={handleProcessPayout}
           />

@@ -1,18 +1,40 @@
-import { useState } from "react";
+// Receiver OTP verification screen connected directly to live Supabase parcels & parcel_events.
+import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, KeyRound, Package, User } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface ReceiverCollectionPageProps {
   parcelId?: string;
   onBack?: () => void;
 }
 
-export function ReceiverCollectionPage({ parcelId = "BBX-90408", onBack }: ReceiverCollectionPageProps) {
+export function ReceiverCollectionPage({ parcelId = "", onBack }: ReceiverCollectionPageProps) {
+  const [parcel, setParcel] = useState<ParcelRecord | null>(null);
   const [otp, setOtp] = useState("");
+  const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
 
-  const handleVerify = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!parcelId) return;
+    let active = true;
+    hubApi.findParcelById(parcelId).then((data) => {
+      if (active) {
+        setParcel(data);
+        setVerified(data?.parcelStatus === "DELIVERED");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [parcelId]);
+
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    setVerified(true);
+    const targetId = parcel?.id || parcelId;
+    if (!targetId) return;
+    const res = await hubApi.verifyReceiverOtp(targetId, otp);
+    setResultMsg(res.message);
+    if (res.success) setVerified(true);
   };
 
   return (
@@ -30,11 +52,15 @@ export function ReceiverCollectionPage({ parcelId = "BBX-90408", onBack }: Recei
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
             <div>
-              <h2 className="text-lg font-bold text-[#111827]">Receiver Collection — Ready · {parcelId}</h2>
-              <p className="text-xs text-[#6B7280]">KDY-01 → CMB-01 · Ready at Colombo Central Hub</p>
+              <h2 className="text-lg font-bold text-[#111827]">
+                Receiver Collection · {parcel?.bookingNumber || parcelId || "Select a parcel"}
+              </h2>
+              <p className="text-xs text-[#6B7280]">
+                {parcel ? `${parcel.origin} → ${parcel.destination}` : "No parcel selected yet"}
+              </p>
             </div>
             <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
-              {verified ? "Collected" : "Ready for Collection"}
+              {verified ? "DELIVERED" : parcel?.parcelStatus ?? "Pending"}
             </span>
           </div>
 
@@ -44,16 +70,16 @@ export function ReceiverCollectionPage({ parcelId = "BBX-90408", onBack }: Recei
                 <User className="h-3.5 w-3.5" />
                 <span>RECEIVER</span>
               </div>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Malith Gunasekara</p>
-              <p className="text-xs text-[#6B7280]">071 234 5678</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.receiver ?? "—"}</p>
+              <p className="text-xs text-[#6B7280]">Sender: {parcel?.sender ?? "—"}</p>
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
                 <Package className="h-3.5 w-3.5" />
-                <span>PARCEL</span>
+                <span>PARCEL STATUS</span>
               </div>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Documents &amp; Books (1.5 kg)</p>
-              <p className="text-xs text-[#6B7280]">Arrived: 16 Dec 2026, 08:15</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.handoverStatus ?? "—"}</p>
+              <p className="text-xs text-[#6B7280]">Created: {parcel?.timestamp ?? "—"}</p>
             </div>
           </div>
         </div>
@@ -68,7 +94,7 @@ export function ReceiverCollectionPage({ parcelId = "BBX-90408", onBack }: Recei
           {verified ? (
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#ECFDF5] p-4 text-sm font-semibold text-[#059669]">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
-              <span>OTP verified! Parcel handed over to receiver.</span>
+              <span>{resultMsg || "OTP verified! Parcel marked DELIVERED."}</span>
             </div>
           ) : (
             <form onSubmit={handleVerify} className="mt-4 space-y-3">
@@ -80,6 +106,7 @@ export function ReceiverCollectionPage({ parcelId = "BBX-90408", onBack }: Recei
                 placeholder="Enter 6-digit OTP"
                 className="w-full rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none"
               />
+              {resultMsg && <p className="text-xs font-semibold text-[#DC2626]">{resultMsg}</p>}
               <button
                 type="submit"
                 className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"

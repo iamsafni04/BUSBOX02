@@ -16,9 +16,9 @@ export const HUB_STATUS = {
   complaintSubmitted: "Submitted",
 } as const;
 
-/** Default sample identifiers used for initial lookups and previews. */
+/** Default placeholder identifiers (empty until user searches a live booking). */
 export const DEFAULT_IDS = {
-  parcelId: "BBX-90421",
-  trackingParcelId: "BBX-90418",
-  bookingNumber: "BB-2026-0501",
+  parcelId: "",
+  trackingParcelId: "",
+  bookingNumber: "",
 } as const;
