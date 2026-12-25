@@ -1,21 +1,35 @@
-// Renders the Conductor sign-in screen and offers local demo access in development.
-import type { FormEvent } from "react";
+// Collects conductor credentials without storing the password.
+import { useState, type FormEvent } from "react";
 import { Button } from "@busbox/ui";
-import { Link } from "react-router-dom";
-import { isDemoAuthEnabled } from "../services/demoAuth";
+import { Link, useLocation } from "react-router-dom";
+import { authConfigured, signIn, type ConductorSession } from "../services/conductorAuth";
 import { ConductorAuthLayout } from "./ConductorAuthLayout";
 
 interface SignInPageProps {
-  onSignIn: (remember: boolean) => void;
+  onSignIn: (session: ConductorSession) => void;
 }
 
-/** Shows the preview sign-in form and opens the dashboard after form validation. */
+/** Only a verified active conductor may enter the portal. */
 export function SignInPage({ onSignIn }: SignInPageProps) {
-  /** Starts the preview session using only the selected persistence option. */
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const { search } = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  /** Submit once and keep the form available for retry on failure. */
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const fields = new FormData(event.currentTarget);
-    onSignIn(fields.has("remember"));
+    setBusy(true);
+    setError("");
+    try {
+      onSignIn(await signIn(String(fields.get("email")).trim(), String(fields.get("password")), fields.has("remember")));
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message.startsWith("Unable to verify")
+        ? cause.message : "Sign-in failed. Check your credentials and connection.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -25,16 +39,17 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
       brandDescription="Manage regional hubs, bus partners, tariffs, and live parcel movement."
       highlights={["Hub & Inter-City Route Governance", "Live Bus Fleet & Parcel Monitoring", "Role-Based Security Across All 5 Portals"]}
     >
-      {isDemoAuthEnabled ? (
+      {authConfigured ? (
         <form className="sign-in-demo" onSubmit={handleSubmit}>
-          <p className="sign-in-notice">Local preview. Use a test email and a password of at least 8 characters.</p>
+          {new URLSearchParams(search).get("passwordChanged") === "1" && <p role="status">Password updated. Sign in with your new password.</p>}
+          <p className="sign-in-notice">Use your assigned conductor account. Trip and parcel data are still examples.</p>
           <div className="sign-in-field">
             <label htmlFor="sign-in-email">Email address</label>
-            <input id="sign-in-email" type="email" autoComplete="off" required />
+            <input id="sign-in-email" name="email" type="email" autoComplete="username" required />
           </div>
           <div className="sign-in-field">
             <label htmlFor="sign-in-password">Password</label>
-            <input id="sign-in-password" type="password" autoComplete="new-password" minLength={8} required />
+            <input id="sign-in-password" name="password" type="password" autoComplete="current-password" required />
           </div>
           <div className="sign-in-options">
             <label className="sign-in-remember">
@@ -43,7 +58,8 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
             </label>
             <Link className="sign-in-link" to="/forgot-password">Forgot password?</Link>
           </div>
-          <Button className="sign-in-submit" type="submit">Sign in</Button>
+          {error && <p className="recovery-error" role="alert">{error}</p>}
+          <Button className="sign-in-submit" disabled={busy} type="submit">{busy ? "Signing in..." : "Sign in"}</Button>
         </form>
       ) : (
         <p className="sign-in-notice">Account sign-in is currently unavailable.</p>

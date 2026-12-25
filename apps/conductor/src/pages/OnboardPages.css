@@ -1,4 +1,25 @@
 /* Onboard capacity, custody history and declared parcel values. */
+.onboard-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.onboard-filter select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+
+.onboard-filter select:focus-visible { outline: 2px solid #dc2626; }
+
 .onboard-page {
   display: grid;
   justify-items: stretch;

@@ -1,4 +1,4 @@
-// sidebar
+// Shared sidebar and top bar used on all logged-in Customer Portal pages.
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -15,9 +15,11 @@ import {
   Plus,
   PlusCircle,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
-import { CUSTOMER_PROFILE } from "../services/customerData";
+import { useAuth } from "../context/AuthContext";
 
 type Props = {
   title: string;
@@ -27,6 +29,7 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// Main menu links in the left sidebar.
 const menuItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { path: "/new-booking", label: "New Booking", icon: PlusCircle },
@@ -37,6 +40,7 @@ const menuItems = [
   { path: "/complaints", label: "Complaints", icon: MessageSquareWarning },
 ];
 
+// Page wrapper with left sidebar, top bar, main content, and Customer Care button.
 export function CustomerPortalShell({
   title,
   subtitle,
@@ -44,9 +48,17 @@ export function CustomerPortalShell({
   children,
   onCustomerCareClick,
 }: Props) {
+  // Check the current page URL to highlight the active link.
   const location = useLocation();
   const navigate = useNavigate();
+  const { customer, signOut } = useAuth();
   const isProfilePage = location.pathname === "/profile";
+  const isNotificationsPage = location.pathname === "/notifications";
+
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login");
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F9FAFB] text-[#111827]">
@@ -88,7 +100,7 @@ export function CustomerPortalShell({
           </nav>
         </div>
 
-        {/* profile button*/}
+        {/* Bottom settings, profile card, and logout button */}
         <div className="space-y-2 border-t border-[#F3F4F6] p-3">
           <Link
             to="/profile"
@@ -105,24 +117,24 @@ export function CustomerPortalShell({
                 : "border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]"
             }`}
           >
-            <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link to={customer ? "/profile" : "/login"} className="flex min-w-0 flex-1 items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
-                {CUSTOMER_PROFILE.initials}
+                {customer ? customer.initials : "GT"}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#111827]">
-                  {CUSTOMER_PROFILE.name}
+                  {customer ? customer.fullName : "Guest Receiver"}
                 </p>
                 <p className="truncate text-[11px] text-[#6B7280]">
-                  {CUSTOMER_PROFILE.role}
+                  {customer ? customer.roleLabel : "Sign in to manage parcels"}
                 </p>
               </div>
             </Link>
 
             <button
               type="button"
-              onClick={() => navigate("/login")}
-              title="Sign out"
+              onClick={handleSignOut}
+              title={customer ? "Sign out" : "Go to login"}
               className="cursor-pointer rounded-lg p-1.5 text-[#9CA3AF] hover:bg-gray-100 hover:text-[#DC2626]"
             >
               <LogOut className="h-4 w-4" />
@@ -131,7 +143,7 @@ export function CustomerPortalShell({
         </div>
       </aside>
 
-      {/* Main area*/}
+      {/* Right side: top header bar and page content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-7 py-4">
           <div className="min-w-0">
@@ -141,15 +153,49 @@ export function CustomerPortalShell({
             )}
           </div>
 
-          {/* topbar icons  */}
+          {/* Mandatory Notification & Complaint icons, Admin KYC verification badge, and quick actions */}
           <div className="flex shrink-0 items-center gap-2.5">
-            <button
-              type="button"
+            {customer ? (
+              customer.verificationStatus === "VERIFIED" ? (
+                <span
+                  title="Verified by BusBox Admin"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Verified</span>
+                </span>
+              ) : customer.verificationStatus === "REJECTED" ? (
+                <Link
+                  to="/profile"
+                  title="Verification rejected by Admin — review profile & KYC details"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-[#FEF2F2] px-3 text-xs font-bold text-[#DC2626] hover:bg-red-100"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <span>Unverified · Rejected</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/profile"
+                  title="Pending BusBox Admin KYC review — your account will be confirmed once approved"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+                  <span>Unverified</span>
+                </Link>
+              )
+            ) : null}
+
+            <Link
+              to="/notifications"
               title="Notifications"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#F9FAFB] text-[#111827] hover:bg-gray-100"
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+                isNotificationsPage
+                  ? "bg-[#FEF2F2] text-[#DC2626]"
+                  : "bg-[#F9FAFB] text-[#111827] hover:bg-gray-100"
+              }`}
             >
               <Bell className="h-4.5 w-4.5" />
-            </button>
+            </Link>
 
             <Link
               to="/complaints"
@@ -184,6 +230,31 @@ export function CustomerPortalShell({
             </Link>
           </div>
         </header>
+
+        {customer && customer.verificationStatus !== "VERIFIED" ? (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-7 py-2.5 text-xs font-medium ${
+              customer.verificationStatus === "REJECTED"
+                ? "border-red-200 bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>
+                {customer.verificationStatus === "REJECTED"
+                  ? "Your account verification was rejected by Admin. Please review your profile details or contact Customer Care."
+                  : "Account Status: Unverified — BusBox Admin is reviewing your NIC / Business Registration details. Your account will be confirmed once approved."}
+              </span>
+            </div>
+            <Link
+              to="/profile"
+              className="shrink-0 font-bold underline hover:opacity-80"
+            >
+              View Profile
+            </Link>
+          </div>
+        ) : null}
 
         <main className="flex-1 p-7 pb-24">{children}</main>
       </div>

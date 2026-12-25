@@ -1,12 +1,15 @@
 // Shows the assigned bus inventory, remaining capacity, and declared parcel values.
-import { BackIconButton, StatusBadge } from "@busbox/ui";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BackIconButton, Button, StatusBadge } from "@busbox/ui";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import type { ConductorSession } from "../services/conductorAuth";
+import { loadOnboard } from "../services/onboardManifest";
 import type { AssignedTrip } from "../services/assignedTripService";
 import type { OnboardParcel } from "../services/onboardParcelService";
 import "./OnboardPages.css";
 
 interface OnboardPageProps {
-  trip: AssignedTrip;
+  trip: Pick<AssignedTrip, "parcelCapacity" | "parcelsOnBoard" | "parcelSpacesLeft" | "totalParcelValueLkr">;
   parcels: OnboardParcel[];
 }
 
@@ -14,12 +17,59 @@ const receivedTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
 });
 
-const valueFormat = new Intl.NumberFormat("en-LK");
+const valueFormat = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Never display the preview inventory when a live request fails. */
+export function CurrentOnboard({ session, values = false }: { session: ConductorSession; values?: boolean }) {
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof loadOnboard>> | "loading" | "error">("loading");
+  // Ignore responses for an earlier request or a signed-out user.
+  useEffect(() => {
+    const controller = new AbortController();
+    loadOnboard(session, controller.signal).then(
+      data => { if (!controller.signal.aborted) setResult(data); },
+      () => { if (!controller.signal.aborted) setResult("error"); },
+    );
+    return () => controller.abort();
+  }, [session, revision]);
+
+  if (result === "loading") return <p role="status">Loading onboard parcels…</p>;
+  const Page = values ? OnboardParcelValuePage : OnboardParcelsPage;
+  return <>
+    <div className="trip-card trip-card-heading">
+      {result === "error" ? <p role="alert">Could not verify onboard parcels. Check your connection and trip access.</p>
+        : <p role="status">{result ? "Current trip inventory" : "No trip assigned."}</p>}
+      <Button variant="outline" onClick={() => { setResult("loading"); setRevision(n => n + 1); }}>
+        {result === "error" ? "Retry" : "Refresh"}
+      </Button>
+    </div>
+    {result && result !== "error" && <Page {...result} />}
+  </>;
+}
+
+/** Keep the selected destination when switching between custody and value views. */
+function useDestination(parcels: OnboardParcel[]) {
+  const [params, setParams] = useSearchParams();
+  const stops = [...new Set(parcels.map(p => p.dropLocation))].sort();
+  const requested = params.get("stop") ?? "";
+  const stop = stops.includes(requested) ? requested : "";
+  const rows = stop ? parcels.filter(p => p.dropLocation === stop) : parcels;
+  const search = stop ? "?" + new URLSearchParams({ stop }) : "";
+  const filter = <label className="onboard-filter">Destination
+    <select value={stop} onChange={event => setParams(event.target.value ? { stop: event.target.value } : {}, { replace: true })}>
+      <option value="">All destinations</option>
+      {stops.map(place => <option key={place}>{place}</option>)}
+    </select>
+    <span aria-live="polite">{rows.length} of {parcels.length} parcels</span>
+  </label>;
+  return { rows, filter, search, stop };
+}
 
 /** Shows the bus capacity and every parcel currently held on board. */
 export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
   const navigate = useNavigate();
   const busIsFull = trip.parcelSpacesLeft === 0;
+  const { rows, filter, search } = useDestination(parcels);
 
   return (
     <div className="onboard-page">
@@ -30,7 +80,7 @@ export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
             <h2 id="onboard-details">Onboard parcel details</h2>
             <p className="trip-muted">Onboard load &amp; free slots</p>
           </div>
-          <Link className="onboard-value-link" to="/onboard/value">View parcel value</Link>
+          <Link className="onboard-value-link" to={"/onboard/value" + search}>View parcel value</Link>
         </div>
         <div className="trip-card-heading">
           <StatusBadge label={busIsFull ? "Fully loaded" : "Not fully loaded"} tone="red" />
@@ -45,13 +95,13 @@ export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
       </section>
 
       <section className="trip-card" aria-labelledby="onboard-history">
-        <h2 id="onboard-history">Onboard parcel history</h2>
-        <p className="trip-muted">Active onboard parcels</p>
+        <h2 id="onboard-history">Active onboard parcels</h2>
+        {filter}
         <div className="receive-table-scroll" role="region" aria-labelledby="onboard-history" tabIndex={0}>
           <table className="receive-table onboard-table" aria-labelledby="onboard-history">
             <thead><tr><th scope="col">Parcel reference</th><th scope="col">Stop</th><th scope="col">Date &amp; time</th></tr></thead>
             <tbody>
-              {parcels.map((parcel) => (
+              {rows.map((parcel) => (
                 <tr key={parcel.reference}>
                   <th scope="row">{parcel.reference}</th>
                   <td>{parcel.dropLocation}</td>
@@ -70,11 +120,13 @@ export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
 /** Lists the declared value of each parcel included in the dashboard total. */
 export function OnboardParcelValuePage({ trip, parcels }: OnboardPageProps) {
   const navigate = useNavigate();
-  const parcelsByReference = [...parcels].sort((a, b) => a.reference.localeCompare(b.reference));
+  const { rows, filter, search, stop } = useDestination(parcels);
+  const parcelsByReference = [...rows].sort((a, b) => a.reference.localeCompare(b.reference));
+  const subtotal = rows.reduce((sum, p) => sum + Math.round(p.valueLkr * 100), 0) / 100;
 
   return (
     <div className="onboard-page">
-      <BackIconButton ariaLabel="Back to onboard parcels" onClick={() => navigate("/onboard", { replace: true })} />
+      <BackIconButton ariaLabel="Back to onboard parcels" onClick={() => navigate("/onboard" + search, { replace: true })} />
       <section className="trip-card onboard-value-summary" aria-labelledby="onboard-value-title">
         <div>
           <h2 id="onboard-value-title">Total onboard parcel value</h2>
@@ -86,6 +138,8 @@ export function OnboardParcelValuePage({ trip, parcels }: OnboardPageProps) {
       </section>
 
       <section className="trip-card onboard-value-list" aria-label="Parcel value breakdown">
+        {filter}
+        {stop && <p aria-live="polite">Destination subtotal: LKR {valueFormat.format(subtotal)}</p>}
         <div className="receive-table-scroll" role="region" aria-label="Parcel value breakdown" tabIndex={0}>
           <table className="receive-table onboard-value-table" aria-label="Parcel value breakdown">
             <thead><tr><th scope="col">Parcel reference no.</th><th scope="col">Description</th><th scope="col">Parcel value (LKR)</th></tr></thead>

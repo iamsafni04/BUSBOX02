@@ -30,12 +30,12 @@ export function DashboardPage({
   onOpenIncidents,
   onOpenFullMap,
 }: DashboardPageProps) {
-  // Compute real-time parcel counts across the lifecycle stages.
-  const totalParcels = 1480 + parcels.length;
-  const createdCount = parcels.filter((p) => p.status === "BOOKED").length + 163;
-  const pickedUpCount = parcels.filter((p) => p.status === "PICKED_UP_ROADSIDE" || p.status === "AT_ORIGIN_HUB").length + 116;
-  const inTransitCount = parcels.filter((p) => p.status === "IN_TRANSIT" || p.status === "AT_TRANSFER_HUB").length + 52;
-  const deliveredCount = parcels.filter((p) => p.status === "DELIVERED").length + 1145;
+  // Compute exact real-time parcel counts directly from live Supabase records.
+  const totalParcels = parcels.length;
+  const createdCount = parcels.filter((p) => p.status === "BOOKED").length;
+  const pickedUpCount = parcels.filter((p) => p.status === "PICKED_UP_ROADSIDE" || p.status === "AT_ORIGIN_HUB").length;
+  const inTransitCount = parcels.filter((p) => p.status === "IN_TRANSIT" || p.status === "AT_TRANSFER_HUB").length;
+  const deliveredCount = parcels.filter((p) => p.status === "DELIVERED").length;
 
   const urgentIncidents = incidents.filter((i) => i.status !== "Resolved");
 
@@ -76,36 +76,42 @@ export function DashboardPage({
               </button>
             </div>
             <div className="mt-3 space-y-2.5">
-              {buses.slice(0, 4).map((bus) => {
-                const isSelected = selectedBusPlate === bus.plateNumber;
-                return (
-                  <button
-                    key={bus.id}
-                    type="button"
-                    onClick={() => onSelectBus(bus)}
-                    className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? "border-[#DC2626] bg-[#FEF2F2]"
-                        : "border-[#E5E7EB] bg-[#F8FAFC] hover:border-red-200"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-[#111827]">{bus.plateNumber}</span>
-                        <StatusBadge label={`${bus.activeParcels} boxes`} tone="red" />
+              {buses.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-4 text-center text-xs text-[#6B7280]">
+                  No buses registered yet. Add a bus from Buses &amp; Routes to track live telemetry.
+                </div>
+              ) : (
+                buses.slice(0, 4).map((bus) => {
+                  const isSelected = selectedBusPlate === bus.plateNumber;
+                  return (
+                    <button
+                      key={bus.id}
+                      type="button"
+                      onClick={() => onSelectBus(bus)}
+                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? "border-[#DC2626] bg-[#FEF2F2]"
+                          : "border-[#E5E7EB] bg-[#F8FAFC] hover:border-red-200"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold text-[#111827]">{bus.plateNumber}</span>
+                          <StatusBadge label={`${bus.activeParcels} boxes`} tone="red" />
+                        </div>
+                        <div className="mt-1 truncate text-xs font-medium text-[#374151]">{bus.routeName}</div>
+                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6B7280]">
+                          <MapPin className="h-3 w-3 text-[#DC2626]" />
+                          <span className="truncate">{bus.currentLocation}</span>
+                        </div>
                       </div>
-                      <div className="mt-1 truncate text-xs font-medium text-[#374151]">{bus.routeName}</div>
-                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6B7280]">
-                        <MapPin className="h-3 w-3 text-[#DC2626]" />
-                        <span className="truncate">{bus.currentLocation}</span>
+                      <div className="text-right text-xs font-bold text-[#111827]">
+                        {bus.speedKmh} km/h
                       </div>
-                    </div>
-                    <div className="text-right text-xs font-bold text-[#111827]">
-                      {bus.speedKmh} km/h
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -125,24 +131,30 @@ export function DashboardPage({
               </button>
             </div>
             <div className="mt-3 space-y-2.5">
-              {urgentIncidents.slice(0, 3).map((inc) => (
-                <div
-                  key={inc.id}
-                  className="rounded-xl border border-amber-200 bg-amber-50/60 p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <StatusBadge
-                      label={inc.type}
-                      tone={inc.type === "Conductor Accident" ? "red" : "amber"}
-                    />
-                    <span className="text-[11px] text-[#6B7280]">{inc.reportedAt}</span>
-                  </div>
-                  <div className="mt-1.5 text-xs font-bold text-[#111827]">{inc.title}</div>
-                  <div className="mt-0.5 text-[11px] text-[#4B5563]">
-                    {inc.location} · {inc.reporter}
-                  </div>
+              {urgentIncidents.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-4 text-center text-xs text-[#6B7280]">
+                  No open accidents, complaints, or exceptions.
                 </div>
-              ))}
+              ) : (
+                urgentIncidents.slice(0, 3).map((inc) => (
+                  <div
+                    key={inc.id}
+                    className="rounded-xl border border-amber-200 bg-amber-50/60 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusBadge
+                        label={inc.type}
+                        tone={inc.type === "Conductor Accident" ? "red" : "amber"}
+                      />
+                      <span className="text-[11px] text-[#6B7280]">{inc.reportedAt}</span>
+                    </div>
+                    <div className="mt-1.5 text-xs font-bold text-[#111827]">{inc.title}</div>
+                    <div className="mt-0.5 text-[11px] text-[#4B5563]">
+                      {inc.location} · {inc.reporter}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

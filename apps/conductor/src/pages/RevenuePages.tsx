@@ -22,6 +22,11 @@ export function RevenuePage({ revenue }: { revenue: TripRevenue }) {
   return (
     <div className="revenue-page">
       <BackIconButton className="revenue-mobile-back" ariaLabel="Back to delivery history" onClick={() => navigate("/delivered")} />
+      <dl className="revenue-total-list">
+        <div className="trip-card"><dt>Revenue from successful deliveries</dt><dd>{formatAmount(revenue.deliveryRevenueLkr)}</dd></div>
+        <div className="trip-card revenue-penalty"><dt>Missing-parcel penalties</dt><dd>{formatAmount(-revenue.penaltiesLkr)}</dd></div>
+        <div className="trip-card revenue-net"><dt>Total revenue after penalties</dt><dd>{formatAmount(revenue.netRevenueLkr)}</dd></div>
+      </dl>
       <section className="trip-card revenue-card" aria-labelledby="delivery-revenue-title">
         <div className="trip-card-heading">
           <div>
@@ -55,11 +60,6 @@ export function RevenuePage({ revenue }: { revenue: TripRevenue }) {
             </tbody>
           </table>
         </div>
-        <dl className="revenue-total-list">
-          <div><dt>Revenue from successful deliveries</dt><dd>{formatAmount(revenue.deliveryRevenueLkr)}</dd></div>
-          <div className="revenue-penalty"><dt>Missing-parcel penalties</dt><dd>{formatAmount(-revenue.penaltiesLkr)}</dd></div>
-          <div className="revenue-net"><dt>Total revenue after penalties</dt><dd>{formatAmount(revenue.netRevenueLkr)}</dd></div>
-        </dl>
       </section>
     </div>
   );

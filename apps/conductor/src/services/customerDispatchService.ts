@@ -1,5 +1,4 @@
 // Tracks completed roadside deliveries for the current Conductor demo tab.
-import type { ParcelStatus } from "@busbox/database";
 import type { OnboardParcel } from "./onboardParcelService";
 import { calculateDeliveryCommission } from "./revenueService";
 
@@ -15,7 +14,7 @@ export interface DispatchHistoryRow extends DispatchReceipt {
   confirmation: string;
   receiverName: string;
   revenueLkr: number;
-  status: Extract<ParcelStatus, "DELIVERED">;
+  status: "DELIVERED";
 }
 
 const SESSION_KEY = "busbox.conductor.customerDispatches";

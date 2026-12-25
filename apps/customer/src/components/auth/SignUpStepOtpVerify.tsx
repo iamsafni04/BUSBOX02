@@ -1,24 +1,19 @@
-//  OTP verification 
+// Reusable Sign-Up (6-digit OTP verification) shared by Individual and Corporate
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationPhoneVerification from "../../assets/auth/illustration-phone-verification.svg";
 
+// Inputs so Individual (SMS) and Corporate (Email) can set their own title and icon.
 interface SignUpStepOtpVerifyProps {
-
   eyebrow?: string;
-  /** Main card title */
   title?: string;
-
   subtitle?: string;
-
   illustration?: string;
   onBack: () => void;
-
   onVerify: (code: string) => void;
 }
 
-/**
- */
+//  6 auto-moving OTP digitbox and submit verficatin code
 export function SignUpStepOtpVerify({
   eyebrow = "05 . PHONE VERIFICATION",
   title = "Verify your phone number",
@@ -30,10 +25,11 @@ export function SignUpStepOtpVerify({
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
 
+  // Keep references to the 6 boxes so typing jumps to the next box.
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  // Save one number in the box and move to the next box.
   function handleDigitChange(index: number, rawValue: string) {
-
     const cleanDigit = rawValue.replace(/\D/g, "").slice(-1);
     const updated = [...digits];
     updated[index] = cleanDigit;
@@ -45,13 +41,14 @@ export function SignUpStepOtpVerify({
     }
   }
 
+  // Jump back to the previous box when pressing Backspace on an empty box.
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
-  
     if (event.key === "Backspace" && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
   }
 
+  // Make sure all 6 digits are entered before verifying.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const code = digits.join("");
@@ -65,7 +62,7 @@ export function SignUpStepOtpVerify({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* Header */}
+      {/* top header with logo and heading*/}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           {eyebrow}
@@ -82,7 +79,7 @@ export function SignUpStepOtpVerify({
         />
       </div>
 
-      {/*  verification code */}
+      {/* Six-digit numeric OTP input boxes */}
       <div className="flex flex-col gap-3.5">
         <span className="text-[13px] font-semibold text-[#111827]">
           Verification code

@@ -160,7 +160,10 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
           element={
             <SentParcelsPage
               mode="receiver"
-              onVerifyOtp={() => navigate("/parcels/collection")}
+              onVerifyOtp={(id) => {
+                setSelectedParcelId(id);
+                navigate("/parcels/collection");
+              }}
               onViewDetails={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -194,7 +197,15 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
             />
           }
         />
-        <Route path="/parcels/collection" element={<ReceiverCollectionPage onBack={() => navigate("/parcels/sent/receiver")} />} />
+        <Route
+          path="/parcels/collection"
+          element={
+            <ReceiverCollectionPage
+              parcelId={selectedParcelId}
+              onBack={() => navigate("/parcels/sent/receiver")}
+            />
+          }
+        />
         <Route path="/parcels/handover" element={<ConductorHandoverPage onBack={() => navigate("/parcels/sent/conductor")} />} />
         <Route path="/parcels/route" element={<AssignedParcelRoutePage onBack={() => navigate("/parcels/details")} />} />
         <Route path="/buses/incoming" element={<BusesPage mode="incoming" />} />

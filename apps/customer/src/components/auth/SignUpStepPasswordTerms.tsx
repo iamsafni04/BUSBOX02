@@ -1,9 +1,10 @@
-// Password 
+// Reusable Sign-Up-Password & Terms shared by Individual and Corporate registration .
 import { useState, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationSecureAccess from "../../assets/auth/illustration-secure-access.svg";
 import iconCheck from "../../assets/auth/icon-check.svg";
 
+// Password and terms checkbox values.
 export interface PasswordTermsData {
   password: string;
   confirmPassword: string;
@@ -20,8 +21,7 @@ interface SignUpStepPasswordTermsProps {
   onNext: () => void;
 }
 
-/**
- */
+// Shows the password inputs and terms checkbox.
 export function SignUpStepPasswordTerms({
   data,
   onChange,
@@ -30,6 +30,7 @@ export function SignUpStepPasswordTerms({
 }: SignUpStepPasswordTermsProps) {
   const [error, setError] = useState("");
 
+  // Validate password rules and Terms checkbox
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (data.password.length < 6) {
@@ -53,7 +54,7 @@ export function SignUpStepPasswordTerms({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
-      {/* Header */}
+      {/* top header with heading and logo*/}
       <div className="relative flex flex-col gap-2 pr-20">
         <span className="text-[11px] leading-[17px] font-bold tracking-wide text-[#B91C1C]">
           04 . PASSWORD &amp; TERMS
@@ -69,7 +70,7 @@ export function SignUpStepPasswordTerms({
         />
       </div>
 
-      {/* Password field*/}
+      {/* Password and confirm password inputs */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-password" className="text-[13px] font-semibold text-[#111827]">

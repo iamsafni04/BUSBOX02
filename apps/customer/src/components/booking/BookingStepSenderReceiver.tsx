@@ -1,8 +1,9 @@
-// sender and receiver details
+// Booking step 1: sender and receiver contact and address forms.
 import { useState } from "react";
 import senderImg from "../../assets/booking/illustration-sender.svg";
 import receiverImg from "../../assets/booking/illustration-receiver.svg";
 
+// Fields used for both sender and receiver.
 export type PartyDetails = {
   name: string;
   phone: string;
@@ -20,6 +21,7 @@ type Props = {
   onNext: () => void;
 };
 
+// Shows Sender and Receiver forms side by side.
 export function BookingStepSenderReceiver({
   sender,
   receiver,
@@ -29,6 +31,7 @@ export function BookingStepSenderReceiver({
 }: Props) {
   const [error, setError] = useState("");
 
+  // Make sure both sender and receiver names are filled before continuing.
   function handleContinue(e: React.FormEvent) {
     e.preventDefault();
     if (!sender.name.trim() || !receiver.name.trim()) {
@@ -45,7 +48,7 @@ export function BookingStepSenderReceiver({
   return (
     <form onSubmit={handleContinue} className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Sender information */}
+        {/* Left card: Sender details */}
         <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#111827]">Sender information</h2>
@@ -133,7 +136,7 @@ export function BookingStepSenderReceiver({
           </div>
         </div>
 
-        {/*  Receiver information */}
+        {/* Right card: Receiver details */}
         <div className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#111827]">Receiver information</h2>
@@ -228,7 +231,7 @@ export function BookingStepSenderReceiver({
         </p>
       )}
 
-      {/* Footer */}
+      {/* Bottom bar with Continue button */}
       <div className="flex items-center justify-between pt-1">
         <span className="text-xs font-medium text-[#6B7280]">Step 1 of 3</span>
         <button

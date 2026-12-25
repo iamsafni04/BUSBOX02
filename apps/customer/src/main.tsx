@@ -1,4 +1,4 @@
-// Entry point that mounts the BusBox Customer & Live Tracking React application.
+// Starts and renders the Customer Portal React app.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

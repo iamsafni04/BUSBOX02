@@ -1,9 +1,10 @@
-// Individual login
+//  Individual Login
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { AuthCardFooter } from "../../components/auth/AuthCardFooter";
+import { useAuth } from "../../context/AuthContext";
 import phoneImg from "../../assets/auth/illustration-phone-verification.svg";
 import checkIcon from "../../assets/auth/icon-check.svg";
 import arrowLeftIcon from "../../assets/auth/icon-arrow-left-red.svg";
@@ -12,21 +13,35 @@ type Props = {
   onCustomerCareClick?: () => void;
 };
 
+// showss the Individual customer login form and navigates to /dashboard
 export function IndividualLoginPage({ onCustomerCareClick }: Props) {
   const navigate = useNavigate();
+  const { signInIndividual } = useAuth();
+  // stores what user types in login form
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleLogin(e: React.FormEvent) {
+  // Check that phone and password are entered before going to the dashboard.
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!phone.trim() || !password.trim()) {
       setError("Please enter both your phone number and password.");
       return;
     }
+
     setError("");
-    navigate("/dashboard");
+    setSubmitting(true);
+    try {
+      await signInIndividual(phone, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -46,7 +61,7 @@ export function IndividualLoginPage({ onCustomerCareClick }: Props) {
         </div>
 
         <div className="space-y-4">
-          {/* +94 phone input */}
+          {/* +94 phone number input area*/}
           <div className="space-y-1.5">
             <label htmlFor="ind-phone" className="block text-xs font-semibold text-[#111827]">
               Phone number
@@ -118,9 +133,10 @@ export function IndividualLoginPage({ onCustomerCareClick }: Props) {
 
           <button
             type="submit"
-            className="h-13 flex-1 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C]"
+            disabled={submitting}
+            className="h-13 flex-1 cursor-pointer rounded-xl bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60"
           >
-            Sign in
+            {submitting ? "Signing in..." : "Sign in"}
           </button>
         </div>
 
