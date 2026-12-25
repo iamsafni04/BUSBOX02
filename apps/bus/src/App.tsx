@@ -27,7 +27,7 @@ import { Auth } from "./Auth";
 import { screens } from "./screens";
 import { logout } from "./services/account";
 import { Network } from "./Network";
-import { Conductors } from "./Conductors";
+import { Conductors, StaffPortal } from "./Conductors";
 import { Dispatch } from "./Dispatch";
 import { Operations } from "./Operations";
 import { profile } from "./services/fleet";
@@ -40,6 +40,7 @@ import { live, session, signOut, training } from "./services/backend";
 // Reset form drafts when a different vehicle or route opens.
 function Page() {
   const { pathname, search } = useLocation();
+  if (live && ["/conductors","/conductors/add","/conductors/register"].includes(pathname)) return <StaffPortal key={pathname+search}/>;
   if (live && dispatchPaths.includes(pathname)) return <LiveDispatch key={pathname + search} />;
   if (live) return <LiveFleet key={pathname + search} />;
   if (/^\/(buses|availability|schedules|routes)/.test(pathname))
@@ -76,7 +77,8 @@ function Workspace({ children }: { children: ReactNode }) {
   const fleet = /^\/(buses|availability|schedules)/.test(pathname);
   if (live ? !session() : !localStorage.getItem("bus-demo") && !sessionStorage.getItem("bus-demo"))
     return <Navigate to="/login" replace />;
-  if (live && ![...dispatchPaths, "/buses", "/buses/register", "/buses/details", "/routes", "/routes/details", "/schedules"].includes(pathname))
+  if(live && session()?.admin && !["/buses","/buses/details","/buses/register"].includes(pathname))return <Navigate to="/buses" replace/>;
+  if (live && ![...dispatchPaths, "/conductors/add", "/conductors/register", "/buses", "/buses/register", "/buses/details", "/routes", "/routes/details", "/schedules"].includes(pathname))
     return <Navigate to="/buses" replace />;
   return (
     <div className="workspace">
@@ -84,6 +86,7 @@ function Workspace({ children }: { children: ReactNode }) {
         <PortalLogo />
         <small>MAIN MENU</small>
         {menu.map(([path, Icon]) => {
+          if(live && session()?.admin && path!=="/buses")return null;
           if (live && ![...dispatchPaths, "/buses", "/routes", "/schedules"].includes(path)) return null;
           const nested = path === "/availability" || path === "/schedules";
           if (nested && !fleet) return null;
@@ -106,7 +109,7 @@ function Workspace({ children }: { children: ReactNode }) {
         <footer>
           <b>{live ? "BO" : "MA"}</b>
           <div>
-            {training ? "Practice depot" : live ? session()?.company || "BusBox" : profile.name}
+            {session()?.admin ? "Fleet admin" : training ? "Practice depot" : live ? session()?.company || "BusBox" : profile.name}
             <p>{training ? "Sample data" : "Bus Operator"}</p>
           </div>
           <Link aria-label="Sign out" to="/login" onClick={live ? signOut : logout}>
@@ -187,7 +190,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {live && !training && <Route path="/network" element={<PublicNetwork/>}/>}
+        {live && <Route path="/network" element={<PublicNetwork/>}/>}
         {Object.keys(screens).map((path, index) => (
           <Route
             key={path}

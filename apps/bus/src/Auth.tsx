@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bus, MapPin, Shield } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
 import * as account from "./services/account";
-import { live, signIn, training } from "./services/backend";
+import { canChooseBackend, live, signIn, training } from "./services/backend";
 import { screens } from "./screens";
 
 const steps = ["/login", "/forgot-password", "/verify-code", "/reset-password"];
@@ -105,7 +105,11 @@ export function Auth() {
           <PortalLogo />
           <div>
             <h1>{screens[pathname][0]}</h1>
-            <p>{training ? "Local practice only · Use batticaloa@example.test or colombo@example.test with password practice. All records are samples." : instructions[step]}</p>
+            <p>{training ? "Local practice only · Use batticaloa@busbox.lk or colombo@busbox.lk or kandy@busbox.lk with password practice. Plates and staff are fictional." : instructions[step]}</p>
+        {canChooseBackend && <a className="text-xs font-semibold underline" href={"/login?backend="+(training?"supabase":"local")}>
+          {training?"Switch to team Supabase":"Switch to local practice"}
+        </a>}
+
           </div>
           {step < 2 && (
             <label>
@@ -114,7 +118,7 @@ export function Auth() {
                 name="email"
                 type="email"
                 required
-                defaultValue={training ? "batticaloa@example.test" : live ? "" : account.email}
+                defaultValue={training ? "batticaloa@busbox.lk" : live ? "" : account.email}
               />
             </label>
           )}
@@ -175,7 +179,7 @@ export function Auth() {
           )}
           {!!step && <Link to="/login">Back to login</Link>}
         </form>
-        {live && !training && <Link className="mode-link" to="/network">View network and SLTB timetables</Link>}
+        {live && <Link className="mode-link" to="/network">View network and SLTB timetables</Link>}
       </article>
       <CustomerCareButton
         onClick={() =>

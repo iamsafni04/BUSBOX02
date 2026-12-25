@@ -1,5 +1,6 @@
 // Manage the roster and the two conductor registration options.
-import { useState, type FormEvent } from "react";
+import { backend, type Staff } from "./services/backend";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, Trash2 } from "lucide-react";
 import { Grid, Heading } from "./Common";
@@ -128,14 +129,14 @@ export function Conductors() {
 }
 
 // Preview local test images only. The browser discards them when leaving the form.
-function Photo({ label, live = false }: { label: string; live?: boolean }) {
+function Photo({ label, live = false, optional }: { label: string; live?: boolean; optional?:boolean }) {
   const [preview, setPreview] = useState("");
   return (
     <label>
-      {label} *
+      {label} {!optional && "*"}
       <input
         type="file"
-        required
+        required={!optional}
         accept="image/jpeg,image/png"
         capture={live ? "user" : undefined}
         onChange={(event) => {
@@ -161,21 +162,31 @@ function Photo({ label, live = false }: { label: string; live?: boolean }) {
 }
 
 // Collect either a profile-based or a manually entered conductor record.
-function Registration({ profile }: { profile: boolean }) {
+function Registration({ profile, roster, current }: { profile: boolean; roster?:Staff[]; current?:Staff }) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [saving,setSaving]=useState(false);
   const next =
     "CON-" +
     String(
-      Math.max(31, ...operators.map((p) => Number(p.id.slice(4)))) + 1,
+      Math.max(31, ...(roster?roster.map(p=>Number(p.employee.slice(4))):operators.map((p) => Number(p.id.slice(4))))) + 1,
     ).padStart(3, "0");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const read = (key: string) => String(form.get(key) || "").trim();
     const name = profile ? read("name") : read("first") + " " + read("last");
-    const id = profile ? read("id") : next;
+    const id = profile || roster ? read("id") : next;
     const nic = read("nic").toUpperCase();
+    if(roster){
+      if(saving || !confirm((current?"Save changes to ":"Register ")+name+"?"))return;
+      setSaving(true);
+      try{
+        await backend().saveStaff({id:current?.id,employee:id,name,nic,email:read("email"),phone:read("phone"),enabled:current?.enabled??true});
+        navigate("/conductors",{state:(current?"Updated ":"Registered ")+name});
+      }catch(e){setError(e instanceof Error?e.message:"Could not save.");setSaving(false);}
+      return;
+    }
     if (
       operators.some(
         (p) =>
@@ -202,7 +213,7 @@ function Registration({ profile }: { profile: boolean }) {
     <section className="panel">
       <Heading
         title={profile ? "Conductor details" : "Conductor registration"}
-        sub="All fields are required. Use fictional details and test photos only."
+        sub={roster?"Use test details only. Photo previews are optional and are never stored.":"All fields are required. Use fictional details and test photos only."}
         back="/conductors"
       />
       <form onSubmit={submit}>
@@ -223,7 +234,7 @@ function Registration({ profile }: { profile: boolean }) {
                   name="name"
                   required
                   pattern=".*\S.*"
-                  defaultValue="Nimal Jayasinghe"
+                  defaultValue={roster?current?.name:"Nimal Jayasinghe"}
                 />
               </label>
               <label>
@@ -232,7 +243,7 @@ function Registration({ profile }: { profile: boolean }) {
                   name="id"
                   required
                   pattern="CON-[0-9]+"
-                  defaultValue={next}
+                  defaultValue={current?.employee??next}
                 />
               </label>
               <label>
@@ -241,7 +252,7 @@ function Registration({ profile }: { profile: boolean }) {
                   type="email"
                   name="email"
                   required
-                  defaultValue="nimal@example.com"
+                  defaultValue={roster?current?.email:"nimal@example.com"}
                 />
               </label>
             </>
@@ -257,13 +268,17 @@ function Registration({ profile }: { profile: boolean }) {
               </label>
             </>
           )}
+          {roster && !profile && <>
+            <label>Conductor ID<input required name="id" pattern="CON-[0-9]+" defaultValue={next}/></label>
+            <label>Email address<input required type="email" name="email"/></label>
+          </>}
           <label>
             NIC number
             <input
               name="nic"
               pattern="[0-9]{12}|[0-9]{9}[VvXx]"
               required
-              defaultValue={profile ? "199800000119" : ""}
+              defaultValue={roster?current?.nic:profile ? "199800000119" : ""}
             />
           </label>
           <label>
@@ -273,7 +288,7 @@ function Registration({ profile }: { profile: boolean }) {
               type="tel"
               pattern="0[0-9]{9}"
               required
-              defaultValue={profile ? "0770001209" : ""}
+              defaultValue={roster?current?.phone:profile ? "0770001209" : ""}
             />
           </label>
         </div>
@@ -283,13 +298,13 @@ function Registration({ profile }: { profile: boolean }) {
           files stay on this page.
         </p>
         <div className="grid sm:grid-cols-3 gap-5 my-6">
-          <Photo label="NIC front photo" />
-          <Photo label="NIC back photo" />
-          <Photo label="Live photo" live />
+          <Photo optional={!!roster} label="NIC front photo" />
+          <Photo optional={!!roster} label="NIC back photo" />
+          <Photo optional={!!roster} label="Live photo" live />
         </div>
         <p role="alert">{error}</p>
-        <button className="primary mr-4">
-          {profile ? "Register Conductor" : "Save Conductor"}
+        <button disabled={saving} className="primary mr-4">
+          {current?"Save changes":profile ? "Register Conductor" : "Save Conductor"}
         </button>
         <Link className="chip" to="/conductors">
           Cancel
@@ -297,4 +312,58 @@ function Registration({ profile }: { profile: boolean }) {
       </form>
     </section>
   );
+}
+
+// Reuse the original registration forms and keep all access scoped to the signed-in depot.
+export function StaffPortal(){
+  const {pathname,search}=useLocation();
+  const [rows,setRows]=useState<Staff[]>();
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [query,setQuery]=useState("");
+  const [person,setPerson]=useState<Staff>();
+  const editId=new URLSearchParams(search).get("edit");
+  useEffect(()=>{
+    let active=true;
+    backend().roster().then(data=>{if(active)setRows(data);}).catch(e=>{if(active)setError(e.message);});
+    return ()=>{active=false;};
+  },[]);
+  if(!rows)return <section className="panel">{error||"Loading roster…"}</section>;
+  const current=rows.find(p=>p.id===editId);
+  if(editId&&!current)return <p>Conductor unavailable at this depot.</p>;
+  if(pathname!=="/conductors")return <Registration roster={rows} current={current} profile={pathname.endsWith("register")}/>;
+
+  // Keep past assignments intact when a conductor leaves the roster.
+  async function toggle(p:Staff){
+    if(!confirm((p.enabled?"Deactivate ":"Activate ")+p.name+"?"))return;
+    setBusy(true);setError("");
+    try{
+      await backend().saveStaff({...p,enabled:!p.enabled});
+      setRows(await backend().roster());
+      setPerson(undefined);
+    }catch(e){setError(e instanceof Error?e.message:"Unable to update.");}
+    finally{setBusy(false);}
+  }
+  return <>
+    {error&&<p role="alert">{error}</p>}
+    <label>Find conductor<input type="search" placeholder="Name, employee ID or phone" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    <Grid title="Conductor roster" extra={<Link className="primary" to="/conductors/add">+ Add New Conductor</Link>}
+      columns={["Conductor","Contact","NIC","Employee ID"]}
+      rows={rows.filter(p=>[p.name,p.employee,p.phone].join(" ").toLowerCase().includes(query.trim().toLowerCase())).map(p=>({
+        cells:[p.name,p.phone,"••••"+p.nic.slice(-4),p.employee],
+        status:!p.enabled?"Inactive":p.ready?"Active":"Pending profile",
+        action:<div className="flex gap-3">
+          <button aria-label={"View "+p.name} onClick={()=>setPerson(p)}><Eye size={18}/></button>
+          <Link to={"/conductors/register?edit="+p.id}>Edit</Link>
+          <button disabled={busy} onClick={()=>toggle(p)}>{p.enabled?"Deactivate":"Activate"}</button>
+          {p.enabled&&p.ready&&p.profile_id&&<Link to={"/assignments/new?conductor="+p.profile_id}>Assign trip</Link>}
+        </div>
+      }))}/>
+    {!rows.length&&<p>No staff records yet. Add your first conductor.</p>}
+    {person&&<dialog ref={node=>{if(node&&!node.open)node.showModal();}} onClose={()=>setPerson(undefined)}>
+      <h2>{person.name} · {person.employee}</h2>
+      <p>{person.phone} · {person.email}</p><p>NIC {person.nic}</p>
+      <button className="chip" onClick={()=>setPerson(undefined)}>Close</button>
+    </dialog>}
+  </>;
 }

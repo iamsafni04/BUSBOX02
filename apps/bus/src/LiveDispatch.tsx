@@ -32,6 +32,8 @@ export function LiveDispatch() {
   const {pathname,search} = useLocation();
   const navigate = useNavigate();
   const [data,setData] = useState<Operations>();
+  const [routeId,setRouteId]=useState(new URLSearchParams(search).get("route")||"");
+  const [filter,setFilter]=useState("");
   const [routes,setRoutes] = useState<Corridor[]>([]);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
@@ -50,12 +52,12 @@ export function LiveDispatch() {
       } catch (e) {
         if (active) { setError(e instanceof Error ? e.message : "Unable to load depot."); setData(undefined); }
       } finally {
-        if (active && (tracking || pathname==="/dashboard")) timer = window.setTimeout(load,15000);
+        if (active && (tracking || ["/dashboard","/assignments","/availability"].includes(pathname))) timer = window.setTimeout(load,15000);
       }
     }
     void load();
     return () => { active=false; window.clearTimeout(timer); };
-  },[creating,tracking,revision]);
+  },[creating,tracking,revision,pathname]);
 
   // Require a successful server response before showing the new assignment.
   async function change(write:()=>Promise<unknown>) {
@@ -80,10 +82,14 @@ export function LiveDispatch() {
       setError("Choose a future departure and a later arrival. For overnight trips select the next date.");
       return;
     }
-    void change(()=>backend().assign(read("bus"),read("route"),read("conductor"),start,end));
+    const target=data?.destinations.find(d=>d.name===read("destination"));
+    if(!target){setError("Select the receiving depot from the list.");return;}
+    if(!window.confirm("Dispatch to "+target.name+"? Only this depot can receive the bus."))return;
+    void change(()=>backend().assign(read("bus"),read("route"),read("conductor"),start,end,target.id));
   }
 
   if (!data) return <div className="panel">{error ? <><p role="alert">{error}</p><div className="row mt-3"><button className="soft" onClick={()=>reload(n=>n+1)}>Retry</button><Link to="/buses">My buses</Link><Link to="/network">Network totals</Link></div></> : "Loading depot..."}</div>;
+  const fixed=data.destinations.find(d=>d.id===data.targets[routeId]);
   const active = data.trips.filter(running);
   const incidents = data.trips.filter(t=>t.incident || t.status==="BREAKDOWN");
   const visible = pathname==="/breakdown" ? incidents : pathname==="/duty" ? active :
@@ -102,15 +108,19 @@ export function LiveDispatch() {
   if (pathname==="/assignments") return <>
     {error && <p role="alert">{error}</p>}
     <Metrics items={[
-      ["Partner Buses",data.fleet.length,"/buses","Registered at this depot"],
+      ["Available buses",data.fleet.filter(b=>b.available).length,"/availability","Ready for dispatch"],
       ["Conductors",data.conductors.length,"/conductors","Active roster"],
       ["In Transit Now",active.length,"/duty","On duty"],
       ["Open incidents",incidents.length,"/breakdown","Needs review"]
     ]}/>
+    <Link className="primary" to="/assignments/new">Assign trip</Link>
+    <Link className="soft" to="/availability">Incoming buses ({data.incoming.length})</Link>
     <Grid title="Daily dispatch" extra={<p>{data.depot}</p>} columns={["Bus plate","Conductor","Route corridor","Trip ID","Departure"]}
-      rows={visible.map(t=>({cells:[t.plate,t.conductor,t.route,t.number,clock.format(new Date(t.departure))],status:t.status,
-        action:t.status==="SCHEDULED" && Date.parse(t.departure)>Date.now() ?
-          <button disabled={busy} onClick={()=>{if(window.confirm("Cancel trip "+t.number+"?")) void change(()=>backend().cancel(t.id));}}>Cancel trip</button> :
+      rows={visible.map(t=>({cells:[t.plate,t.conductor,t.route+(t.destination?" / "+t.destination:""),t.number,clock.format(new Date(t.departure))],status:t.status,
+        action:t.status==="SCHEDULED" && t.destination ? <div className="grid gap-2">
+          <button disabled={busy} onClick={()=>{if(window.confirm("Confirm actual departure to "+t.destination+"?"))void change(()=>backend().transfer(t.id,"depart"));}}>Depart</button>
+          {Date.parse(t.departure)>Date.now() &&
+          <button disabled={busy} onClick={()=>{if(window.confirm("Cancel trip "+t.number+"?")) void change(()=>backend().cancel(t.id));}}>Cancel trip</button>}</div> :
           <Link to={"/monitoring?id="+t.id}>View</Link>}))}/>
     {!visible.length && <p>No matching trips.</p>}
   </>;
@@ -130,10 +140,13 @@ export function LiveDispatch() {
     {creating && <form className="panel grid gap-4" onSubmit={assign}>
       <Heading title="Bus and conductor" sub={(data.depot || "Depot")+" departures / Sri Lanka time"} back="/assignments"/>
       <div className="fields">
-      <label>Route<select required name="route" defaultValue={query.get("route") || ""}><option value="">Select a route</option>
-        {routes.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-      <label>Bus<select required name="bus" defaultValue=""><option value="">Select a bus</option>
-        {data.fleet.map(b=><option key={b.id} disabled={!!b.reason} value={b.id}>{b.plate}{b.reason ? " · Workshop" : ""}</option>)}</select></label>
+      <label>Find route<input type="search" value={filter} onChange={e=>{setFilter(e.target.value);setRouteId("");}} placeholder="Route number or town"/></label>
+      <label>Receiving depot<input key={routeId} readOnly={!!fixed} defaultValue={fixed?.name||""} name="destination" required list="targets" autoComplete="off" placeholder="Type depot name or code"/>
+        <datalist id="targets">{data.destinations.map(d=><option key={d.id} value={d.name}/>)}</datalist></label>
+      <label>Route<select required name="route" value={routeId} onChange={e=>setRouteId(e.target.value)}><option value="">Select a route</option>
+        {routes.filter(r=>r.name.toLowerCase().includes(filter.toLowerCase())).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+      <label>Bus<select required name="bus" defaultValue={query.get("bus")||""}><option value="">Select a bus</option>
+        {data.fleet.filter(b=>b.available).map(b=><option key={b.id} disabled={!!b.reason} value={b.id}>{b.plate}{b.reason ? " · Workshop" : ""}</option>)}</select></label>
       <label>Registered conductor<select required name="conductor" defaultValue={query.get("conductor") || ""}><option value="">Select conductor</option>
         {data.conductors.map(c=><option key={c.id} value={c.id}>{c.name} · {c.id.slice(-6)}</option>)}</select></label>
       {!data.conductors.length && <p>No active conductor linked to this depot.</p>}
@@ -143,11 +156,16 @@ export function LiveDispatch() {
       </div>
       <button className="primary justify-self-start" disabled={busy || !data.conductors.length}>Confirm assignment</button>
     </form>}
-    {["/availability","/maintenance"].includes(pathname) && data.fleet.map(b=>
+    {pathname==="/availability" && <>
+      {data.incoming.map(t=><section key={t.id} className="panel row"><div><h3>{t.plate} from {t.source}</h3><p>{t.number} · Incoming</p></div>
+        <button className="primary" disabled={busy} onClick={()=>{if(window.confirm("Has "+t.plate+" arrived here?"))void change(()=>backend().transfer(t.id,"receive"));}}>Confirm arrival</button></section>)}
+      <h3>Available now ({data.fleet.filter(b=>b.available).length})</h3>
+    </>}
+    {["/availability","/maintenance"].includes(pathname) && data.fleet.filter(b=>b.available || (pathname==="/maintenance" && b.reason)).map(b=>
       <section className="panel grid gap-3" key={b.id}>
         <h3>{b.plate} · {b.capacity} parcel capacity</h3>
         <p>{b.reason || (active.some(t=>t.plate===b.plate) ? "On duty" : "Out of workshop")}</p>
-        {pathname==="/availability" ? <Link to={"/buses/details?id="+b.id}>Edit capacity</Link> :
+        {pathname==="/availability" ? <Link to={"/assignments/new?bus="+b.id}>Assign trip</Link> :
           b.reason ? <button className="soft" disabled={busy} onClick={()=>change(()=>backend().workshop(b.id,null))}>Release from workshop</button> :
           <form className="grid gap-2" onSubmit={e=>{
             e.preventDefault();
@@ -179,11 +197,12 @@ function DepotDashboard({data,active}:{data:Operations;active:Trip[]}) {
   const departures = data.trips.filter(t=>t.status==="SCHEDULED" && Date.parse(t.departure)>now);
   return <>
     <Metrics items={[
-      ["Registered buses",data.fleet.length,"/buses"],
+      ["Available buses",data.fleet.filter(b=>b.available).length,"/availability"],
       ["Active buses",active.length,"/duty"],
       ["Arrived today",arrivals.length,"/assignments"],
       ["Leaving in 1 hour",departures.filter(t=>Date.parse(t.departure)<=now+3600000).length,"/schedules"]
     ]}/>
+    <div className="row"><Link className="soft" to="/network">Route and depot directory</Link><Link className="soft" to="/availability">Incoming buses ({data.incoming.length})</Link></div>
     <div className="split">
       <MapPanel live={false} tick={0} signals={active}/>
       <div className="grid gap-4 min-w-0">

@@ -6,13 +6,17 @@ From the repository root with the workspace dependencies installed, use Node 22.
     npm test --prefix apps/bus/tests
     npm run local --prefix apps/bus/tests
 
-Open http://127.0.0.1:3015/ and use batticaloa@example.test or colombo@example.test with the practice-only password practice. Never enter real credentials. The database is isolated in memory and resets on process restart. Stop the server with Ctrl+C before re-running tests.
+Use npm run dev -w apps/bus from the repository root and open http://localhost:3005/login. The development server defaults to local PostgreSQL on port 3005. It saves data in apps/bus/node_modules/.bus-local-v3, which a dependency reinstall can clear. Use fictional details only. VITE_BUS_LOCAL=off explicitly selects the configured Supabase environment after a restart. Production builds do not include the development API. The optional npm run local command above starts a separate disposable test server.
 
-1. Sign in as Batticaloa and open Dashboard. Select Conductors, then Sample 3.
-2. Choose TEST-001, a route and future times in Sri Lanka. Confirm assignment. Refresh to check it persists while the server runs.
-3. Try the same times again to see the conflict. Cancel the future booking from Trip Assignments.
-4. Visit Live Monitoring for a stationary sample phone fix. After two minutes the service labels it last known. No real phone data is sent. Visit Breakdown for the sample incident.
-5. In Maintenance send TEST-001 to the workshop and release it. Register another bus, edit capacity and add a route with stops.
-6. Sign out and choose Colombo. Its fleet and assignments are separate. All names, plates and GPS in this practice database are synthetic.
+Go to Conductors, Add New Conductor, then enter name, employee ID, email, NIC and phone. Register from profile opens the full-name form. Photos are preview only. Use Edit to update details and Deactivate to preserve history. Assign trip selects the active conductor. Local identities cannot log in to the separate conductor portal. Never run tests/fixture.sql in Supabase.
 
-Port 3005 now defaults to live data even if the old demo URL is bookmarked. The public /network page shows only Supabase counts and the historical NTC schedule. The normal app uses the separate .env.local configuration. Never run tests/fixture.sql in Supabase. See sql/README.md before team review.
+Use colombo@example.test (MK, Mattakkuliya), kandy@example.test (KN, Kandy North), batticaloa@example.test (BT) or the lowercase depot code followed by @example.test. The local password is practice. Plates, operator accounts, capacities, staff, incident and GPS are synthetic. There is one generated bus per directory entry plus one incident vehicle at BT.
+
+1. Sign in at Colombo. Open Assignments and select Assign trip. Select 1 Colombo to Kandy, WP 2309, a conductor and future Sri Lanka departure and arrival times. Kandy North is preselected.
+2. Confirm assignment, then use Depart when the vehicle leaves. Neither depot can dispatch it in transit.
+3. Sign in at Kandy and open Availability. Confirm arrival only after physical arrival. WP 2309 is now available at Kandy and can return on route 1. Colombo can see its home registration but cannot book it.
+4. At Batticaloa try EP 2345 for scheduling or maintenance. EP 3456 has a sample incident and a stationary phone fix.
+
+The historical EX-1-1 times never create trips. The Sri Lankan postal file supplied as LK.zip is credited to GeoNames under CC BY 4.0. Its coordinates are approximate. The directory omits personal contact details.
+
+Port 3005 local aliases are in local-depot-logins.csv. Use practice only in the loopback portal. The local admin alias is admin@busbox.lk. Colombo and Kandy shortcuts select MK and KN. No mailboxes or Auth users are provisioned. All approved linked operators can read fleet details. Only the current depot or admin may edit capacity on a bus without an open trip. Admin selects the destination depot on registration. Apply 11-fleet-access.sql in staging after part4-install before switching to a connected build. Existing public read policies are unchanged.

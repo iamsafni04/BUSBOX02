@@ -8,6 +8,8 @@ DECLARE
   v_conductor uuid := NULL;
   v_code text := NULL;
   v_name text := NULL;
+  -- Optional private record from the operator form. Verify identity before linking.
+  v_staff uuid := NULL;
 BEGIN
   IF nullif(trim(v_code),'') IS NULL OR nullif(trim(v_name),'') IS NULL
     OR NOT EXISTS(SELECT FROM public.profiles WHERE id=v_operator AND active AND role='BUS_OPERATOR')
@@ -19,5 +21,10 @@ BEGIN
     THEN RAISE EXCEPTION 'Operator already belongs to another depot'; END IF;
   INSERT INTO public.bus_depot_conductors(operator_id,conductor_id) VALUES(v_operator,v_conductor)
     ON CONFLICT DO NOTHING;
+  IF v_staff IS NOT NULL THEN
+    UPDATE public.bus_staff SET profile_id=v_conductor
+    WHERE id=v_staff AND operator_id=v_operator AND (profile_id IS NULL OR profile_id=v_conductor);
+    IF NOT FOUND THEN RAISE EXCEPTION 'Check the staff record and depot'; END IF;
+  END IF;
 END $link$;
 COMMIT;

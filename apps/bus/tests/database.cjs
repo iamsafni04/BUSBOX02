@@ -6,8 +6,9 @@ const path = require("node:path");
 const id = n => "00000000-0000-4000-8000-"+String(n).padStart(12,"0");
 
 // Seed two independent depots and staff for access and overlap checks.
-async function fixture() {
-  const db = new PGlite();
+async function fixture(folder) {
+  const db = new PGlite(folder);
+  if(folder && (await db.query("SELECT to_regclass('public.local_ready') AS done")).rows[0].done)return db;
   for (const file of ["fixture.sql","../sql/05-atheef-bus-management.sql","../sql/06-bus-dispatch.sql"])
     await db.exec(fs.readFileSync(path.join(__dirname,file),"utf8"));
   for (const [n,role] of ["BUS_OPERATOR","BUS_OPERATOR","CONDUCTOR","CONDUCTOR","ADMIN","CUSTOMER","CONDUCTOR","CONDUCTOR"].entries())
@@ -56,8 +57,8 @@ async function testDatabase() {
     assert.equal((await asUser(db,2,"SELECT * FROM bus_timetable_entries")).length,0);
     const ops = async n => (await asUser(db,n,"SELECT bus_operations() AS state"))[0].state;
     const assign = (n,b,r,c,h=1) => asUser(db,n,
-      "SELECT bus_assign($1,$2,$3,now()+$4::int*interval '1 hour',now()+($4::int+2)*interval '1 hour') AS trip",
-      [id(b),id(r),id(c),h]);
+      "SELECT bus_assign($1,$2,$3,now()+$4::int*interval '1 hour',now()+($4::int+2)*interval '1 hour',$5) AS trip",
+      [id(b),id(r),id(c),h,id(n===1?2:1)]);
     const blocked = (promise,code="42501") => assert.rejects(promise,e=>e.code===code);
     assert.equal((await ops(1)).conductors.length,2);
     assert.equal((await ops(2)).fleet.length,1);
@@ -72,7 +73,21 @@ async function testDatabase() {
     await blocked(assign(1,11,21,4));
     await blocked(assign(1,11,21,7));
     await blocked(assign(1,11,21,3,-1),"22023");
+    await db.exec(fs.readFileSync(path.join(__dirname,"staff.sql"),"utf8"));
+    const save=(n,row)=>asUser(db,n,"SELECT bus_save_staff($1::jsonb) AS id",[JSON.stringify(row)]);
+    const staff={name:"Local Test",employee:"CON-777",nic:"000000098765",email:"staff-new@example.test",phone:"0000000000",enabled:true};
+    const [created]=await save(1,staff);
+    await blocked(save(1,staff),"23505");
+    await blocked(save(2,{...staff,...created}));
+    await blocked(save(6,staff));
+    const roster=async n=>(await asUser(db,n,"SELECT bus_roster() AS list"))[0].list;
+    assert.equal((await roster(2)).some(row=>row.id===created.id),false);
+    await save(1,{...staff,...created,enabled:false});
+    assert.equal((await ops(1)).conductors.some(row=>row.name===staff.name),false);
+    const booked=(await roster(1)).find(row=>row.profile_id===id(3));
     const [{trip}]=await assign(1,11,21,3);
+    await blocked(save(1,{...booked,enabled:false}),"23503");
+    console.log("PASS: staff isolation, duplicate prevention and active trip protection");
     await blocked(assign(1,11,21,8),"23505");
     await blocked(assign(1,13,21,3),"23505");
     await blocked(asUser(db,2,"SELECT bus_cancel($1)",[trip]));
@@ -92,6 +107,39 @@ async function testDatabase() {
     assert.equal((await ops(2)).trips.length,0);
     assert.equal((await asUser(db,5,"SELECT * FROM bus_admin_overview()")).length,2);
     assert.equal((await asUser(db,1,"SELECT * FROM bus_admin_overview()")).length,0);
+    const step=(n,action)=>asUser(db,n,"SELECT bus_transfer_step($1,$2)",[transfer,action]);
+    await db.exec(template("11-fleet-access.sql"));
+    const directory=async n=>(await asUser(db,n,"SELECT bus_fleet_directory() AS data"))[0].data;
+    const vehicle=(n,b,d,plate)=>asUser(db,n,"SELECT bus_save_vehicle($1,$2,$3,21)",[b?id(b):null,id(d),plate]);
+    assert.equal((await directory(1)).vehicles.length,3);
+    assert.equal((await directory(5)).depots.length,2);
+    await blocked(directory(6));
+    await blocked(vehicle(1,null,2,"TEST-X"));
+    await blocked(vehicle(1,12,1,""));
+    await vehicle(5,null,2,"ADMIN-X");
+    await vehicle(2,null,2,"DEPOT-X");
+    const [{trip:transfer}]=await assign(2,12,22,4);
+    const available=async n=>(await ops(n)).fleet.some(b=>b.id===id(12)&&b.available);
+    assert.equal(await available(2),false);
+    await blocked(step(1,"depart"));
+    await blocked(step(1,"receive"));
+    await step(2,"depart");
+    await blocked(vehicle(2,12,2,""),"23505");
+    await blocked(step(2,"receive"));
+    assert.equal(await available(1),false);
+    assert.equal((await ops(1)).incoming.length,1);
+    await step(1,"receive");
+    await blocked(step(1,"receive"));
+    assert.equal(await available(1),true);
+    assert.equal(await available(2),false);
+    await blocked(assign(2,12,22,4));
+    await blocked(vehicle(2,12,2,""));
+    await vehicle(1,12,1,"");
+    console.log("PASS: all-depot reads, admin registration, depot-only writes and transfer permissions");
+    await assign(1,12,21,8);
+    for(let i=0;i<2;i++)await db.exec(template("09-reference.sql"));
+    assert.deepEqual((await db.query("SELECT count(*)::int AS n FROM bus_reference_v1 GROUP BY kind ORDER BY kind")).rows.map(r=>r.n),[200,109,5,1837]);
+    console.log("PASS: reference counts, handover and onward assignment");
     console.log("PASS: depot isolation, staff roles, trip conflicts, cancellation, workshop, GPS, incidents and admin overview");
   } finally { await db.close(); }
 }

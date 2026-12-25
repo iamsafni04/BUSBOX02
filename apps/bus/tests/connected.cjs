@@ -18,6 +18,7 @@ async function test() {
     for (const width of [1440,390]) {
     const page = await browser.newPage({baseURL:server.resolvedUrls.local[0],viewport:{width,height:850}});
     page.setDefaultTimeout(5000);
+    let admin=false;
     const tables = {buses:[], routes:[], route_stops:[], bus_timetable_entries:[]};
     let active = false;
     await page.route("https://test.supabase.co/**", async route => {
@@ -26,10 +27,23 @@ async function test() {
       const name = url.pathname.split("/").pop();
       if (name === "token") return route.fulfill({json:{access_token:"mock",expires_in:3600,user:{id:"owner"}}});
       assert.equal(req.headers().authorization,"Bearer mock");
-      if (name === "profiles") return route.fulfill({json:active ? [{id:"owner"}] : []});
+      if (name === "profiles") return route.fulfill({json:active ? [{id:"owner",role:admin?"ADMIN":"BUS_OPERATOR"}] : []});
       if (name === "bus_operators") return route.fulfill({json:[{company_name:"Operator",approval_status:"APPROVED"}]});
       if (name === "logout") return route.fulfill({status:204});
-      if(name==="bus_operations")return route.fulfill({json:{fleet:[],trips:[],conductors:[],depot:"Test"}});
+      if(name==="bus_operations")return route.fulfill({json:{incoming:[],targets:{},destinations:[],fleet:[],trips:[],conductors:[],depot:"Test"}});
+      if(name==="bus_review_batch"){
+        const ids=req.postDataJSON().p_ids;
+        if(ids.length)assert.deepEqual(ids,["bt"]);
+        return route.fulfill({json:ids.length?[]:[{uid:"bt",code:"BT",depot:"Batticaloa",login:"batticaloa@busbox.lk"}]});
+      }
+      if(name==="bus_fleet_directory")return route.fulfill({json:{depots:[{id:"owner",name:"Test"}],vehicles:tables.buses}});
+      if(name==="bus_save_vehicle"){
+        const b=req.postDataJSON();
+        if(b.p_bus)tables.buses[0].parcel_capacity=b.p_capacity;
+        else if(tables.buses.length)return route.fulfill({status:409,json:{}});
+        else tables.buses.push({id:"1",editable:true,operator_id:b.p_depot,plate_number:b.p_plate,parcel_capacity:b.p_capacity});
+        return route.fulfill({json:"1"});
+      }
       const rows = tables[name];
       if (req.method() === "POST" && name === "buses" && rows.length)
         return route.fulfill({status:409,json:{}});
@@ -80,6 +94,15 @@ async function test() {
     await page.click('[aria-label="Sign out"]');
     await page.goto("/buses");
     await page.waitForURL("**/login");
+    admin=true;
+    await page.fill("input[type=email]","admin@example.org");
+    await page.fill("input[type=password]","test");
+    await submit();
+    await page.getByText("Review depots").click();
+    await page.getByText("Select all",{exact:true}).click();
+    page.once("dialog",d=>d.accept());
+    await page.getByText("Approve and link (1)").click();
+    await page.getByText("1 linked. 0 awaiting review.").waitFor();
     await page.close();
     console.log(width,"Connected portal mock checks passed");
     }
