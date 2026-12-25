@@ -38,11 +38,27 @@ import {
   type AdminHub,
   type AdminIncident,
   type AdminNotification,
+  type AdminParcel,
   type AdminPayout,
   type AdminPricingConfig,
   type AdminRoute,
   type AdminUserRole,
 } from "./services/adminData";
+import {
+  checkApiHealth,
+  createBusViaApi,
+  createHubViaApi,
+  createRouteViaApi,
+  createStaffUserViaApi,
+  fetchAdminOverview,
+  getStoredAdminToken,
+  loginAdminViaApi,
+  paySettlementViaApi,
+  resolveIncidentViaApi,
+  savePricingViaApi,
+  setStoredAdminToken,
+  updateUserActiveViaApi,
+} from "./services/adminApi";
 import {
   AddBusModal,
   AddHubModal,
@@ -133,9 +149,11 @@ export function App() {
   );
   const [demoAccount, setDemoAccount] = useState<DemoAdmin>();
   const [adminName, setAdminName] = useState("Ahamed");
+  const [apiMode, setApiMode] = useState<"checking" | "live" | "demo">("checking");
 
   // Return to the login screen without leaving a dashboard link in the address bar.
   function handleLogout() {
+    setStoredAdminToken(null);
     setIsSimulating(false);
     setModal(null);
     setDestination("dashboard");
@@ -143,17 +161,51 @@ export function App() {
     setActivePage("login");
   }
 
-  // Interactive frontend state backed by realistic Sri Lankan demo data.
+  // Interactive frontend state backed by shared Supabase API (with demo fallback when unconfigured).
   const [hubs, setHubs] = useState<AdminHub[]>(INITIAL_HUBS);
   const [customers, setCustomers] = useState<AdminCustomer[]>(INITIAL_CUSTOMERS);
   const [users, setUsers] = useState<AdminUserRole[]>(INITIAL_USERS);
   const [buses, setBuses] = useState<AdminBus[]>(INITIAL_BUSES);
   const [routes, setRoutes] = useState<AdminRoute[]>(INITIAL_ROUTES);
-  const [parcels] = useState(INITIAL_PARCELS);
+  const [parcels, setParcels] = useState<AdminParcel[]>(INITIAL_PARCELS);
   const [payouts, setPayouts] = useState<AdminPayout[]>(INITIAL_PAYOUTS);
-  const [incidents, setIncidents] = useState<AdminIncident[]>(INITIAL_INCIDENTS);
+  const [incidents, setIncidents] = useState<(AdminIncident & { kind?: "complaint" | "breakdown" | "exception" })[]>(INITIAL_INCIDENTS);
   const [pricing, setPricing] = useState<AdminPricingConfig>(INITIAL_PRICING);
   const [notifications, setNotifications] = useState<AdminNotification[]>(INITIAL_NOTIFICATIONS);
+
+  // Detect shared API & Supabase database connectivity on startup.
+  useEffect(() => {
+    void (async () => {
+      const health = await checkApiHealth();
+      if (health?.supabaseConfigured && health.databaseStatus === "connected") {
+        setApiMode("live");
+        if (getStoredAdminToken()) {
+          await syncLiveOverview();
+        }
+      } else {
+        setApiMode("demo");
+      }
+    })();
+  }, []);
+
+  /** Pulls live data from all shared Supabase tables via apps/api when authenticated. */
+  async function syncLiveOverview() {
+    try {
+      const live = await fetchAdminOverview();
+      if (live.hubs.length) setHubs(live.hubs);
+      if (live.customers.length) setCustomers(live.customers);
+      if (live.users.length) setUsers(live.users);
+      if (live.buses.length) setBuses(live.buses);
+      if (live.routes.length) setRoutes(live.routes);
+      if (live.parcels.length) setParcels(live.parcels);
+      if (live.payouts.length) setPayouts(live.payouts);
+      if (live.incidents.length) setIncidents(live.incidents);
+      if (live.pricing) setPricing(live.pricing);
+      if (live.notifications.length) setNotifications(live.notifications);
+    } catch {
+      // Keep local fallback records if token expired or migration has not been applied yet.
+    }
+  }
 
   // Live map selection and GPS motion simulator state.
   const [selectedBusPlate, setSelectedBusPlate] = useState<string | null>(INITIAL_BUSES[0].plateNumber);
@@ -188,7 +240,7 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [isSimulating]);
 
-  // --- Interactive Admin Actions ---
+  // --- Interactive Admin Actions (Synced to Shared Supabase API when live) ---
 
   function handleAddHub(data: {
     code: string;
@@ -209,6 +261,9 @@ export function App() {
       ...prev,
     ]);
     setActivePage("hubs");
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void createHubViaApi(data).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleAddRoute(data: {
@@ -228,6 +283,12 @@ export function App() {
       ...prev,
     ]);
     setActivePage("buses-routes");
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void createRouteViaApi({
+        name: `${data.origin} → ${data.destination}`,
+        stops: data.stops,
+      }).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleAddBus(data: {
@@ -252,6 +313,12 @@ export function App() {
       ...prev,
     ]);
     setActivePage("buses-routes");
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void createBusViaApi({
+        plateNumber: data.plateNumber,
+        parcelCapacity: Math.max(10, Math.round(data.capacityKg / 10)),
+      }).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleCreateRoleUser(data: {
@@ -270,9 +337,27 @@ export function App() {
       ...prev,
     ]);
     setActivePage("roles");
+    if (apiMode === "live" && getStoredAdminToken()) {
+      const dbRole =
+        data.role === "Super Admin"
+          ? "ADMIN"
+          : data.role === "Bus Manager"
+            ? "BUS_OPERATOR"
+            : data.role === "Hub Operator"
+              ? "HUB_OPERATOR"
+              : "CONDUCTOR";
+      void createStaffUserViaApi({
+        name: data.name,
+        email: data.email,
+        role: dbRole,
+        companyName: data.assignedScope,
+      }).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleToggleCustomerBan(customerId: string) {
+    const target = customers.find((c) => c.id === customerId);
+    const nextActive = target ? target.status !== "Active" : false;
     setCustomers((prev) =>
       prev.map((c) =>
         c.id === customerId
@@ -284,22 +369,48 @@ export function App() {
           : c
       )
     );
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void updateUserActiveViaApi(
+        customerId,
+        nextActive,
+        nextActive ? null : "Suspended by Admin moderation"
+      ).catch(() => {});
+    }
   }
 
   function handleToggleUserStatus(userId: string) {
+    const target = users.find((u) => u.id === userId);
+    const nextActive = target ? target.status !== "Active" : false;
     setUsers((prev) =>
       prev.map((u) =>
         u.id === userId ? { ...u, status: u.status === "Active" ? "Suspended" : "Active" } : u
       )
     );
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void updateUserActiveViaApi(userId, nextActive).catch(() => {});
+    }
   }
 
   function handleProcessPayout(payoutId: string) {
     setPayouts((prev) => prev.map((p) => (p.id === payoutId ? { ...p, status: "Paid" } : p)));
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void paySettlementViaApi(payoutId).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleResolveIncident(incidentId: string) {
+    const target = incidents.find((i) => i.id === incidentId);
     setIncidents((prev) => prev.map((i) => (i.id === incidentId ? { ...i, status: "Resolved" } : i)));
+    if (apiMode === "live" && getStoredAdminToken() && target?.kind) {
+      void resolveIncidentViaApi(target.kind, incidentId).then(syncLiveOverview).catch(() => {});
+    }
+  }
+
+  function handleSavePricing(nextPricing: AdminPricingConfig) {
+    setPricing(nextPricing);
+    if (apiMode === "live" && getStoredAdminToken()) {
+      void savePricingViaApi(nextPricing).then(syncLiveOverview).catch(() => {});
+    }
   }
 
   function handleMarkAllNotificationsRead() {
@@ -313,6 +424,22 @@ export function App() {
         <LoginPage
           demoAccount={demoAccount}
           onSignUp={setDemoAccount}
+          onApiLogin={
+            apiMode === "live"
+              ? async (email, password) => {
+                  try {
+                    const user = await loginAdminViaApi(email, password);
+                    await syncLiveOverview();
+                    return { ok: true, name: user.displayName };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : "Admin login failed.",
+                    };
+                  }
+                }
+              : undefined
+          }
           onLoginSuccess={(name) => {
             setAdminName(name);
             setActivePage(destination === "login" || destination === "forgot-password" ? "dashboard" : destination);
@@ -433,7 +560,7 @@ export function App() {
         ) : null}
 
         {activePage === "pricing" ? (
-          <PricingPage pricing={pricing} onSavePricing={setPricing} />
+          <PricingPage pricing={pricing} onSavePricing={handleSavePricing} />
         ) : null}
 
         {activePage === "live-map" ? (

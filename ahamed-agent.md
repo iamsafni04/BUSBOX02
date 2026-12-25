@@ -26,3 +26,4 @@
 ## Ordered Feature & Integration Log
 - `#001` — Initialized clean React + Vite + TypeScript + Tailwind monorepo (`iamsafni04/BUSBOX02`) with `main`, `dev`, 5 member branches, `@busbox/ui`, `@busbox/database`, and 5 portal starters.
 - `#002` — Built full interactive Admin Portal frontend (`apps/admin`) covering all 14 Figma screens, directional Sri Lanka Live Map, action modals, and frontend-first service layer (`apps/admin/src/services/adminData.ts`).
+- `#003` — Added additive Supabase SQL migration (`supabase/migrations/20261225_01_admin_and_shared_api.sql`) extending the 26 existing team tables with `bus_operators`, `pricing_rules`, `settlements`, `audit_logs` and Admin RLS policies; built shared Node.js + Express + TypeScript API (`apps/api` on `:4000`) with Supabase Auth, RBAC, HMAC-SHA256 QR/OTP security, idempotent server payment verification, and connected `apps/admin/src/services/adminApi.ts`.

@@ -15,6 +15,8 @@ const sampleAdmin = { name: "Ahamed", email: "ahamed@busbox.lk", password: "BusB
 interface LoginPageProps {
   demoAccount?: DemoAdmin;
   onSignUp: (account: DemoAdmin) => void;
+  /** Optional real Supabase API login handler when apps/api is configured. */
+  onApiLogin?: (email: string, password: string) => Promise<{ ok: boolean; name?: string; error?: string }>;
   /** Called once the administrator submits valid sign-in credentials. */
   onLoginSuccess: (name: string) => void;
   /** Navigates to the Admin Forgot Password recovery screen. */
@@ -29,6 +31,7 @@ interface LoginPageProps {
 export function LoginPage({
   demoAccount,
   onSignUp,
+  onApiLogin,
   onLoginSuccess,
   onForgotPassword,
   onCustomerCare,
@@ -52,9 +55,10 @@ export function LoginPage({
     setCreated(false);
   }
 
-  // Simulate registration and sign-in for the frontend presentation.
-  function handleSubmit(e: FormEvent) {
+  // Authenticate against the shared Supabase API when live, or fall back to local demo sign-in.
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setError("");
     const address = email.trim().toLowerCase();
     const account = [sampleAdmin, demoAccount].find((item) => item?.email === address);
     if (signup) {
@@ -66,6 +70,15 @@ export function LoginPage({
       switchForm(false);
       setEmail(address);
       setCreated(true);
+      return;
+    }
+    if (onApiLogin) {
+      const apiRes = await onApiLogin(address, password);
+      if (apiRes.ok) {
+        onLoginSuccess(apiRes.name || "Ahamed");
+        return;
+      }
+      setError(apiRes.error || "Invalid administrator credentials.");
       return;
     }
     if (!account || account.password !== password) {

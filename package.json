@@ -8,12 +8,14 @@
     "apps/*"
   ],
   "scripts": {
+    "dev:api": "npm run dev -w apps/api",
     "dev:admin": "npm run dev -w apps/admin",
     "dev:customer": "npm run dev -w apps/customer",
     "dev:hub": "npm run dev -w apps/hub",
     "dev:conductor": "npm run dev -w apps/conductor",
     "dev:bus": "npm run dev -w apps/bus",
     "build:all": "npm run build --workspaces --if-present",
+    "build:api": "npm run build -w apps/api",
     "build:admin": "npm run build -w apps/admin",
     "build:customer": "npm run build -w apps/customer",
     "build:hub": "npm run build -w apps/hub",
