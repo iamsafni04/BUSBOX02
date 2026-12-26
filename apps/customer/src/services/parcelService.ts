@@ -53,16 +53,40 @@ export type CreateBookingInput = {
   serviceType: "hub-roadside" | "door-to-door";
   originMethod: "roadside" | "nearest-hub";
   destinationMethod: "roadside" | "nearest-hub";
+  originHubId?: string;
+  destinationHubId?: string;
+  originStopLabel?: string;
+  destinationStopLabel?: string;
   weightKg: number;
   dimensionsCm: string;
   category: string;
   photoFile?: File | null;
 };
 
+// Live hub fetched from public.hubs (managed by Admin & Hub Management).
+export type AvailableHub = {
+  id: string;
+  code: string;
+  name: string;
+  city: string;
+  province: string;
+  status: string;
+};
+
+// Live roadside bus stop fetched from public.route_stops (managed by Admin & Bus Management).
+export type AvailableRoadsideStop = {
+  id: string;
+  name: string;
+  routeName: string;
+};
+
 type HubRow = {
   id: string;
   code: string;
   name: string;
+  city?: string | null;
+  province?: string | null;
+  status?: string | null;
 };
 
 type ParcelRow = {
@@ -194,18 +218,103 @@ export function calculateBookingFee(
   };
 }
 
-// Match typed city names to two distinct real hub records in public.hubs (required by orders constraint).
-async function pickOriginAndDestinationHubs(
-  originText: string,
-  destinationText: string
-): Promise<{ originHub: HubRow; destinationHub: HubRow }> {
-  const { data: hubs, error } = await supabase
+// Fetch active BusBox hubs from public.hubs (added by Admin & Hub Management).
+export async function getAvailableHubs(): Promise<AvailableHub[]> {
+  const { data, error } = await supabase
     .from("hubs")
-    .select("id, code, name")
+    .select("*")
     .order("name", { ascending: true });
 
   if (error) throw new Error(error.message);
-  if (!hubs || hubs.length < 2) {
+
+  return ((data as HubRow[] | null) ?? [])
+    .filter((h) => (h.status ?? "Active") !== "Maintenance")
+    .map((h) => ({
+      id: h.id,
+      code: h.code,
+      name: h.name,
+      city: h.city?.trim() || h.name.split(" ")[0] || "",
+      province: h.province?.trim() || "",
+      status: h.status?.trim() || "Active",
+    }));
+}
+
+// Fetch roadside bus stops from public.route_stops (added by Admin & Bus Management).
+export async function getAvailableRoadsideStops(): Promise<AvailableRoadsideStop[]> {
+  const { data, error } = await supabase
+    .from("route_stops")
+    .select("id, roadside_name, routes(name)")
+    .not("roadside_name", "is", null)
+    .order("roadside_name", { ascending: true });
+
+  if (error) {
+    // Return empty list gracefully if route_stops read policy has not been enabled yet.
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const stops: AvailableRoadsideStop[] = [];
+
+  for (const row of data ?? []) {
+    const rawName = (row.roadside_name as string | null)?.trim();
+    if (!rawName) continue;
+
+    const routeObj = Array.isArray(row.routes) ? row.routes[0] : row.routes;
+    const routeName = (routeObj as { name?: string } | null)?.name ?? "BusBox Corridor";
+    const key = `${rawName.toLowerCase()}::${routeName.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    stops.push({
+      id: row.id as string,
+      name: rawName,
+      routeName,
+    });
+  }
+
+  return stops;
+}
+
+// Sort hubs so those in the customer's district/city or province appear first as "Nearby".
+export function sortHubsByNearby(
+  hubs: AvailableHub[],
+  district: string,
+  province: string
+): Array<AvailableHub & { isNearby: boolean }> {
+  const cleanDistrict = district.trim().toLowerCase();
+  const cleanProvince = province.trim().toLowerCase();
+
+  function score(hub: AvailableHub): number {
+    const nameLower = hub.name.toLowerCase();
+    const cityLower = hub.city.toLowerCase();
+    const provLower = hub.province.toLowerCase();
+
+    if (cleanDistrict && (cityLower.includes(cleanDistrict) || nameLower.includes(cleanDistrict))) {
+      return 2;
+    }
+    if (cleanProvince && provLower.includes(cleanProvince)) {
+      return 1;
+    }
+    return 0;
+  }
+
+  return [...hubs]
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name))
+    .map((hub) => ({
+      ...hub,
+      isNearby: score(hub) > 0,
+    }));
+}
+
+// Match chosen hub IDs (or typed cities) to two distinct real hub records in public.hubs.
+async function pickOriginAndDestinationHubs(
+  originText: string,
+  destinationText: string,
+  preferredOriginHubId?: string,
+  preferredDestinationHubId?: string
+): Promise<{ originHub: AvailableHub; destinationHub: AvailableHub }> {
+  const hubs = await getAvailableHubs();
+  if (hubs.length < 2) {
     throw new Error("At least 2 hubs must exist in public.hubs to create an order.");
   }
 
@@ -213,21 +322,29 @@ async function pickOriginAndDestinationHubs(
   const destQuery = destinationText.trim().toLowerCase();
 
   const originHub =
+    (preferredOriginHubId ? hubs.find((h) => h.id === preferredOriginHubId) : undefined) ??
     hubs.find(
       (h) =>
         originQuery.length > 0 &&
         (h.name.toLowerCase().includes(originQuery) ||
+          h.city.toLowerCase().includes(originQuery) ||
           originQuery.includes(h.name.toLowerCase().split(" ")[0]))
-    ) ?? hubs[0];
+    ) ??
+    hubs[0];
 
   const otherHubs = hubs.filter((h) => h.id !== originHub.id);
   const destinationHub =
+    (preferredDestinationHubId
+      ? otherHubs.find((h) => h.id === preferredDestinationHubId)
+      : undefined) ??
     otherHubs.find(
       (h) =>
         destQuery.length > 0 &&
         (h.name.toLowerCase().includes(destQuery) ||
+          h.city.toLowerCase().includes(destQuery) ||
           destQuery.includes(h.name.toLowerCase().split(" ")[0]))
-    ) ?? otherHubs[0];
+    ) ??
+    otherHubs[0];
 
   return { originHub, destinationHub };
 }
@@ -346,11 +463,17 @@ export async function createParcelBooking(
 
   const { originHub, destinationHub } = await pickOriginAndDestinationHubs(
     input.originCity,
-    input.destinationCity
+    input.destinationCity,
+    input.originHubId,
+    input.destinationHubId
   );
 
   const handoverStatus =
-    input.destinationMethod === "nearest-hub" ? "Nearest Hub" : "Roadside";
+    input.destinationMethod === "nearest-hub"
+      ? `Nearest Hub (${destinationHub.name})`
+      : input.destinationStopLabel?.trim()
+        ? `Roadside (${input.destinationStopLabel.trim()})`
+        : "Roadside";
 
   // 1. Insert the parcel record into public.parcels.
   const { data: parcelRow, error: parcelError } = await supabase
