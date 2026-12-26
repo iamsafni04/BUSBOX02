@@ -12,6 +12,9 @@ async function test(){
   }
   await db.exec(sql("14-link-bt"));
   await db.exec(sql("15-depot-batch"));
+  const seed=async()=> (await db.exec(sql("17-route-stops"))).find(r=>r.rows.length).rows;
+  assert.equal((await db.exec(sql("16-check-stops")))[0].rows[0].pending_candidates,109);
+  assert.ok((await seed()).every(r=>r.stops_added===0));
   const review=async(n,ids)=>(await asUser(db,n,"select bus_review_batch($1) as rows",[ids]))[0].rows;
   await assert.rejects(review(1,[]),e=>e.code==="42501");
   const ids=(await review(5,[])).map(r=>r.uid);
@@ -19,6 +22,15 @@ async function test(){
   await assert.rejects(review(5,[ids[0],id(6)]));
   assert.equal((await review(5,[])).length,109);
   assert.equal((await review(5,ids)).length,0);
+  assert.deepEqual((await seed()).map(r=>r.stops_added),[2,2,2,2]);
+  assert.ok((await seed()).every(r=>r.stops_added===0));
+  assert.equal((await db.exec(sql("16-check-stops")))[0].rows[0].stops,8);
+  const routes=await db.query(`SELECT r.name,d.code,string_agg(s.roadside_name,' → ' ORDER BY s.position) AS path
+    FROM routes r JOIN route_stops s ON s.route_id=r.id JOIN bus_route_targets t ON t.route_id=r.id
+    JOIN bus_depots d ON d.operator_id=t.destination_id GROUP BY r.name,d.code ORDER BY d.code`);
+  assert.deepEqual(routes.rows.map(r=>r.code),["BT","JF","KN","TM"]);
+  assert.ok(routes.rows.every(r=>r.path===r.name));
+  console.log("PASS pending guard, ordered endpoints, destination links and repeat import");
   await db.exec(sql("15-depot-batch"));
   assert.equal((await review(5,[])).length,0);
   assert.equal((await db.query("select count(*)::int n from bus_operators where approved_by=$1",[id(5)])).rows[0].n,109);

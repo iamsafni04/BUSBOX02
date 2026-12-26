@@ -1,0 +1,7 @@
+depot_code,depot,practice_operator,registration_form,first_name,last_name,full_name,conductor_id,nic,contact_number,email
+BT,Batticaloa,batticaloa@example.test,Manual,Kavin,Tharmalingam,Kavin Tharmalingam,CON-701,199600000701,0770000701,kavin.tharmalingam@example.test
+BT,Batticaloa,batticaloa@example.test,From profile,Farhan,Nazeer,Farhan Nazeer,CON-702,950000702V,0760000702,farhan.nazeer@example.test
+MK,Mattakkuliya (Colombo),colombo@example.test,Manual,Kasun,Jayawardena,Kasun Jayawardena,CON-703,199400000703,0710000703,kasun.jayawardena@example.test
+MK,Mattakkuliya (Colombo),colombo@example.test,From profile,Imran,Farook,Imran Farook,CON-704,930000704V,0750000704,imran.farook@example.test
+KN,Kandy North,kandy@example.test,Manual,Tharindu,Wijesinghe,Tharindu Wijesinghe,CON-705,199700000705,0700000705,tharindu.wijesinghe@example.test
+KN,Kandy North,kandy@example.test,From profile,Arun,Selvarajah,Arun Selvarajah,CON-706,920000706V,0780000706,arun.selvarajah@example.test

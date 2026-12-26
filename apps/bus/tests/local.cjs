@@ -1,6 +1,7 @@
 // Isolated practice portal. Only listens on loopback and never contacts Supabase.
 const {fixture,asUser,id}=require("./database.cjs");
 const path=require("node:path");
+const {readFileSync}=require("node:fs");
 const {randomUUID}=require("node:crypto");
 const root=path.resolve(__dirname,"..");
 
@@ -41,6 +42,46 @@ async function seed(db) {
   await db.query("INSERT INTO breakdown_reports(trip_id,location,description) VALUES ($1,'Sample stop','Inspect tyre')",[id(31)]);
 }
 
+// Give the existing practice routes ordered stops, including the two practice return routes.
+async function installPracticeStops(db) {
+  const {done}=(await db.query("SELECT to_regclass('public.local_stop_seed_v1') AS done")).rows[0];
+  if(done)return;
+  await db.exec(readFileSync(path.join(root,"sql/18-stop-reference.sql"),"utf8"));
+  await db.transaction(async tx=>{
+    await tx.exec(`
+      WITH added AS (
+        INSERT INTO routes(operator_id,name)
+        SELECT operator_id,'EX-1-1 Matara → Maharagama' FROM bus_depots WHERE code='MT'
+        ON CONFLICT (operator_id,name) DO NOTHING
+        RETURNING id
+      )
+      INSERT INTO bus_route_targets(route_id,destination_id)
+      SELECT added.id,d.operator_id FROM added CROSS JOIN bus_depots d WHERE d.code='MH';
+
+      WITH practice(route_number, label, depot, reverse) AS (
+        VALUES ('1','1 Colombo → Kandy','MK',false),
+          ('1','1 Kandy → Colombo','KN',true),
+          ('48-1','48-1 Colombo → Batticaloa','MK',false),
+          ('48-1','48-1 Batticaloa → Colombo','BT',true),
+          ('49','49 Colombo → Trincomalee','MK',false),
+          ('87','87 Colombo → Jaffna','MK',false),
+          ('EX-1-1','EX-1-1 Matara → Maharagama','MT',false)
+      )
+      INSERT INTO route_stops(route_id,position,roadside_name)
+      SELECT r.id, row_number() OVER (
+        PARTITION BY r.id ORDER BY CASE WHEN p.reverse THEN -s.position ELSE s.position END
+      ), s.stop_name
+      FROM practice p
+      JOIN bus_depots d ON d.code=p.depot
+      JOIN routes r ON r.name=p.label AND r.operator_id=d.operator_id
+      JOIN bus_stop_reference_v1 s ON s.route_number=p.route_number
+      WHERE NOT EXISTS (SELECT FROM route_stops existing WHERE existing.route_id=r.id);
+
+      CREATE TABLE public.local_stop_seed_v1 (installed boolean);
+    `);
+  });
+}
+
 // Allowlist each operation so the practice server cannot execute arbitrary SQL.
 async function start(port=3016) {
   const db=await initialize();
@@ -64,15 +105,16 @@ async function initialize(folder){
   const db=await fixture(folder);
   if(!(await db.query("SELECT to_regprocedure('public.bus_fleet_directory()') AS installed")).rows[0].installed)
     await db.exec(require("node:fs").readFileSync(path.join(root,"sql/11-fleet-access.sql"),"utf8"));
-  if((await db.query("SELECT to_regclass('public.local_ready') AS done")).rows[0].done){
-    for(const {code,operator_id} of (await db.query("SELECT code,operator_id FROM bus_depots")).rows)
-      accounts.set(code.toLowerCase(),Number(operator_id.slice(-12)));
-    return db;
+  if(!(await db.query("SELECT to_regclass('public.local_ready') AS done")).rows[0].done){
+    await directory(db);
+    await seed(db);
+    await db.exec(readFileSync(path.join(__dirname,"staff.sql"),"utf8"));
+    await db.exec("CREATE TABLE local_ready(id int)");
   }
-  await directory(db);
-  await seed(db);
-  await db.exec(require("node:fs").readFileSync(path.join(__dirname,"staff.sql"),"utf8"));
-  await db.exec("CREATE TABLE local_ready(id int)");
+  for(const {code,operator_id} of (await db.query("SELECT code,operator_id FROM bus_depots")).rows)
+    accounts.set(code.toLowerCase(),Number(operator_id.slice(-12)));
+  await installPracticeStops(db);
+  await db.exec(readFileSync(path.join(__dirname,"practice-roster.sql"),"utf8"));
   return db;
 }
 
