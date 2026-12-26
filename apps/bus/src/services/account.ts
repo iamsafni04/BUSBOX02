@@ -1,12 +1,12 @@
 // Local demo account only. No credentials or recovery requests go to a server.
 export const email = "atheef@busbox.lk";
-let password = "BusBox@123";
+let password = import.meta.env.VITE_BUS_TEST_PASSWORD ?? "";
 let code = "";
 let verified = false;
 
 // Save only a demo session flag when the login matches.
 export function login(address: string, input: string, remember: boolean) {
-  if (address !== email || input !== password) return false;
+  if (!password || address !== email || input !== password) return false;
   (remember ? localStorage : sessionStorage).setItem("bus-demo", "yes");
   return true;
 }

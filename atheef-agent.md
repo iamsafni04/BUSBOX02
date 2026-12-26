@@ -67,3 +67,4 @@
 - #026 - Fetched team dev and confirmed a83a89c is already in Bus-Management-Atheef. Local practice now creates one named conductor for each of the 109 depots using the existing staff and depot links. Tested every depot selector, repeat initialization and a Colombo–Kandy assignment.
 - #027 - Exported the 109 linked practice conductor records and documented the handoff from Bus Management registration and assignment to the Conductor portal's profile-based trip lookup.
 - #028 - Added SQL 19 for the private conductor practice catalogue. Verified the 109-row import and rerun in local PostgreSQL. Bus build, typecheck and depot assignment tests passed against the current dev base.
+- #029 - Removed fixed passwords from the isolated Bus portal login fixture. The browser test generates its own password per run. Verified sign-in and 30 routes at desktop and mobile widths, plus build and typecheck.
