@@ -11,5 +11,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4"
   }
 }

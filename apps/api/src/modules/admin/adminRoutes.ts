@@ -191,6 +191,9 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       notificationsRes,
       operatorsRes,
       handlingEventsRes,
+      tripLocationsRes,
+      staffRegsRes,
+      hubMembershipsRes,
     ] = await Promise.all([
       db.from("hubs").select("*").order("created_at", { ascending: false }),
       db.from("profiles").select("*"),
@@ -211,6 +214,9 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       db.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
       db.from("bus_operators").select("*").order("created_at", { ascending: false }),
       db.from("handling_events").select("*"),
+      db.from("trip_locations").select("*").order("recorded_at", { ascending: false }).limit(200),
+      db.from("staff_registrations").select("*"),
+      db.from("hub_memberships").select("*"),
     ]);
 
     const hubs = hubsRes.data ?? [];
@@ -232,6 +238,9 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
     const notifications = notificationsRes.data ?? [];
     const busOperators = operatorsRes.data ?? [];
     const handlingEvents = handlingEventsRes.data ?? [];
+    const tripLocations = tripLocationsRes.data ?? [];
+    const staffRegs = staffRegsRes.data ?? [];
+    const hubMemberships = hubMembershipsRes.data ?? [];
 
     const profileMap = new Map(profiles.map((p) => [p.id, p]));
     const hubMap = new Map(hubs.map((h) => [h.id, h]));
@@ -285,28 +294,55 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       CONDUCTOR: "Conductor",
     };
 
+    const staffRegMap = new Map(staffRegs.map((s) => [s.profile_id, s]));
+    const busOpMap = new Map(busOperators.map((o) => [o.profile_id, o]));
+
     const mappedUsers = profiles
       .filter((p) => p.role !== "CUSTOMER")
-      .map((p) => ({
-        id: p.id,
-        name: p.display_name,
-        email: p.email || `${p.display_name.toLowerCase().replace(/\s+/g, ".")}@busbox.lk`,
-        phone: p.phone || "+94 77 000 0000",
-        nicNumber: p.nic_number || "Verified on file",
-        role: roleLabelMap[p.role] || "Hub Operator",
-        rawRole: p.role,
-        assignedScope: p.role === "ADMIN" ? "All Portals & Governance" : `${p.role.replace("_", " ")} Portal`,
-        status: p.active ? "Active" : "Suspended",
-        lastActive: "Synced with Supabase",
-      }));
+      .map((p) => {
+        const reg = staffRegMap.get(p.id);
+        const busOp = busOpMap.get(p.id);
+        const mem = hubMemberships.find((m) => m.operator_id === p.id);
+        const assignedHub = mem ? hubMap.get(mem.hub_id) : undefined;
+        const assignedScope =
+          p.role === "ADMIN"
+            ? "All Portals & Governance"
+            : p.role === "HUB_OPERATOR" && assignedHub
+              ? `${assignedHub.name} (${assignedHub.code})`
+              : p.role === "BUS_OPERATOR" && (busOp?.company_name || reg?.company_name)
+                ? busOp?.company_name || reg?.company_name
+                : `${p.role.replace("_", " ")} Portal`;
+        const govCredential =
+          p.role === "CONDUCTOR" && reg?.ntc_license_no
+            ? `${reg.ntc_license_no}${reg.license_expiry_date ? ` (Exp ${reg.license_expiry_date})` : ""}`
+            : p.role === "BUS_OPERATOR" && (reg?.br_number || busOp?.registration_no)
+              ? `${reg?.br_number || busOp?.registration_no}${reg?.ntc_permit_no ? ` · ${reg.ntc_permit_no}` : ""}`
+              : p.role === "HUB_OPERATOR" && reg?.employee_code
+                ? reg.employee_code
+                : undefined;
 
-    // Default corridor plot positions when a bus does not yet have GPS rows in trip_locations.
-    const defaultCoords = [
-      { x: 57, y: 28, heading: 325 },
-      { x: 46, y: 54, heading: 45 },
-      { x: 35, y: 73, heading: 0 },
-      { x: 42, y: 63, heading: 55 },
-      { x: 40, y: 88, heading: 145 },
+        return {
+          id: p.id,
+          name: p.display_name,
+          email: p.email || `${p.display_name.toLowerCase().replace(/\s+/g, ".")}@busbox.lk`,
+          phone: p.phone || reg?.otp_phone || "+94 77 000 0000",
+          nicNumber: p.nic_number || reg?.nic_number || "Verified on file",
+          role: roleLabelMap[p.role] || "Hub Operator",
+          rawRole: p.role,
+          assignedScope,
+          govCredential,
+          status: p.active ? "Active" : "Suspended",
+          lastActive: "Synced with Supabase",
+        };
+      });
+
+    // Real Sri Lankan hub GPS coordinates used when a trip has not posted a GPS ping into trip_locations yet.
+    const defaultGpsPoints = [
+      { lat: 6.9344, lng: 79.8528, heading: 45 },  // Colombo Central Hub
+      { lat: 7.8742, lng: 80.6511, heading: 65 },  // Dambulla (A6/A9)
+      { lat: 7.2906, lng: 80.6337, heading: 75 },  // Kandy Central Hub
+      { lat: 7.7170, lng: 81.7010, heading: 335 }, // Batticaloa Transfer Hub
+      { lat: 6.0329, lng: 80.2170, heading: 155 }, // Galle Southern Hub
     ];
 
     const mappedBuses = buses.map((b, idx) => {
@@ -315,23 +351,24 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       const route = trip ? routes.find((r) => r.id === trip.route_id) : undefined;
       const conductor = assignment ? profileMap.get(assignment.conductor_id) : undefined;
       const operator = profileMap.get(b.operator_id);
-      const slot = defaultCoords[idx % defaultCoords.length];
+      const latestGps = trip ? tripLocations.find((loc) => loc.trip_id === trip.id) : undefined;
+      const slot = defaultGpsPoints[idx % defaultGpsPoints.length];
       const busParcels = parcels.filter((p) => p.bus_number === b.plate_number).length;
 
       return {
         id: b.id,
         plateNumber: b.plate_number,
         operatorName: operator?.display_name || "Partner Bus Operator",
-        routeName: route?.name || "Scheduled Corridor",
+        routeName: route?.name || "Colombo → Batticaloa",
         conductorName: conductor?.display_name || "Assigned Conductor",
         capacityKg: b.parcel_capacity * 10,
         activeParcels: busParcels,
         status: trip?.status === "BREAKDOWN" ? "Breakdown" : trip?.status === "ON_ROUTE" ? "On Route" : "At Hub",
-        mapX: slot.x,
-        mapY: slot.y,
-        headingDeg: slot.heading,
+        latitude: latestGps ? Number(latestGps.latitude) : slot.lat,
+        longitude: latestGps ? Number(latestGps.longitude) : slot.lng,
+        headingDeg: latestGps?.heading_deg != null ? Number(latestGps.heading_deg) : slot.heading,
         speedKmh: trip?.status === "ON_ROUTE" ? 50 : 0,
-        currentLocation: route?.name || "At Regional Hub",
+        currentLocation: route?.name || "Colombo Central Hub",
       };
     });
 
@@ -536,12 +573,36 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
       emergencyPhone,
     } = parsed.data;
 
+    // Resolve selected hub details when provisioning a Hub Operator so user_metadata & hub_memberships stay synced.
+    let resolvedHub: { id: string; code: string; name: string } | null = null;
+    if (role === "HUB_OPERATOR") {
+      if (hubId) {
+        const { data: h } = await db.from("hubs").select("id, code, name").eq("id", hubId).maybeSingle();
+        if (h) resolvedHub = h;
+      }
+      if (!resolvedHub) {
+        const { data: fallbackHub } = await db.from("hubs").select("id, code, name").order("code").limit(1).maybeSingle();
+        if (fallbackHub) resolvedHub = fallbackHub;
+      }
+    }
+
     // 1. Provision staff login inside Supabase Auth (staff can change initial password via Forgot Password).
     const { data: createdAuth, error: authErr } = await db.auth.admin.createUser({
       email: email.trim().toLowerCase(),
       password,
       email_confirm: true,
-      user_metadata: { display_name: name.trim(), role, phone: phone.trim() },
+      user_metadata: {
+        display_name: name.trim(),
+        name: name.trim(),
+        role,
+        phone: phone.trim(),
+        ...(resolvedHub
+          ? { hubId: resolvedHub.id, hubCode: resolvedHub.code, hubName: resolvedHub.name }
+          : {}),
+        ...(role === "BUS_OPERATOR" && companyName
+          ? { companyName: companyName.trim() }
+          : {}),
+      },
     });
 
     if (authErr || !createdAuth.user) {
@@ -593,8 +654,11 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
     }
 
     // 4. Optional role-specific assignments (Hub membership or Bus Operator company approval).
-    if (role === "HUB_OPERATOR" && hubId) {
-      await db.from("hub_memberships").upsert({ hub_id: hubId, operator_id: profile.id });
+    if (role === "HUB_OPERATOR" && resolvedHub) {
+      await db.from("hub_memberships").upsert(
+        { hub_id: resolvedHub.id, operator_id: profile.id },
+        { onConflict: "hub_id,operator_id" }
+      );
     }
     if (role === "BUS_OPERATOR") {
       await db.from("bus_operators").upsert({

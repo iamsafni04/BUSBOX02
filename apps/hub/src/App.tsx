@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
 import { type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubPortalLayout } from "./components/HubPortalLayout";
 import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
+import { hubApi, type HubUser } from "./services/hubApi";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -47,7 +48,13 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   "/settings": { title: "Settings", subtitle: "Hub Portal / Settings" },
 };
 
-function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
+function HubPortalRoutes({
+  currentUser,
+  onOpenCare,
+}: {
+  currentUser: HubUser;
+  onOpenCare: () => void;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const [openReceived, setOpenReceived] = useState(true);
@@ -107,8 +114,8 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
       pageSubtitle={meta.subtitle}
       navItems={navItems}
       quickActions={quickActions}
-      userName={HUB_CONFIG.operatorName}
-      userRole={HUB_CONFIG.hubName}
+      userName={currentUser.name}
+      userRole={`${currentUser.hubName} (${currentUser.hubCode})`}
       onProfileClick={() => navigate("/profile")}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
@@ -207,7 +214,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
           }
         />
         <Route path="/parcels/handover" element={<ConductorHandoverPage onBack={() => navigate("/parcels/sent/conductor")} />} />
-        <Route path="/parcels/route" element={<AssignedParcelRoutePage onBack={() => navigate("/parcels/details")} />} />
+        <Route path="/parcels/route" element={<AssignedParcelRoutePage parcelId={selectedParcelId} onBack={() => navigate("/parcels/details")} />} />
         <Route path="/buses/incoming" element={<BusesPage mode="incoming" />} />
         <Route path="/buses/incoming/details" element={<IncomingBusDetailsPage onBack={() => navigate("/buses/incoming")} />} />
         <Route path="/buses/outgoing" element={<BusesPage mode="outgoing" />} />
@@ -225,26 +232,53 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
 }
 
 export function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState<HubUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [careOpen, setCareOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getCurrentUser()
+      .then((user) => {
+        if (active) {
+          setCurrentUser(user);
+          setCheckingAuth(false);
+        }
+      })
+      .catch(() => {
+        if (active) setCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (checkingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white text-sm font-semibold text-[#6B7280]">
+        Verifying Hub Operator session...
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>
-      {!isLoggedIn ? (
+      {!currentUser ? (
         <Routes>
           <Route path="/forgot-password" element={<ForgotPasswordPage onBackToLogin={() => (window.location.href = "/login")} />} />
           <Route
             path="*"
             element={
               <HubLoginPage
-                onLoginSuccess={() => setIsLoggedIn(true)}
+                onLoginSuccess={(user) => setCurrentUser(user)}
                 onForgotPassword={() => (window.location.href = "/forgot-password")}
               />
             }
           />
         </Routes>
       ) : (
-        <HubPortalRoutes onOpenCare={() => setCareOpen(true)} />
+        <HubPortalRoutes currentUser={currentUser} onOpenCare={() => setCareOpen(true)} />
       )}
 
       {careOpen && (

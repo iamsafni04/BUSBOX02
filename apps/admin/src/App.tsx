@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 import {
   PortalLayout,
+  SRI_LANKA_ROAD_CORRIDORS,
+  computeRoadBearingDeg,
+  findRoadCorridor,
   type SidebarNavItem,
   type TopbarQuickAction,
 } from "@busbox/ui";
@@ -211,27 +214,33 @@ export function App() {
     null | "add-hub" | "add-route" | "add-bus" | "create-role" | "notifications" | "customer-care"
   >(null);
 
-  // Smoothly nudges buses along their compass headings when Live GPS Simulation is enabled.
+  // Smoothly drives buses along authentic OpenStreetMap Sri Lankan highway coordinates with exact road bearing rotation.
   useEffect(() => {
     if (!isSimulating) return;
     const timer = window.setInterval(() => {
       setBuses((prev) =>
-        prev.map((bus) => {
-          if (bus.status !== "On Route") return bus;
-          const rad = ((bus.headingDeg - 90) * Math.PI) / 180;
-          const nextX = Math.max(25, Math.min(72, bus.mapX + Math.cos(rad) * 1.1));
-          const nextY = Math.max(14, Math.min(86, bus.mapY + Math.sin(rad) * 1.1));
-          // Gently turn the bus around when reaching corridor endpoints for continuous demo motion.
-          const reachedEdge = nextX <= 26 || nextX >= 71 || nextY <= 15 || nextY >= 85;
+        prev.map((bus, busIdx) => {
+          const [orig, dest] = bus.routeName.split(/→|->|-/).map((s) => s.trim());
+          const corridor =
+            findRoadCorridor(orig, dest) ??
+            SRI_LANKA_ROAD_CORRIDORS[busIdx % SRI_LANKA_ROAD_CORRIDORS.length];
+          const pts = corridor.coordinates;
+          if (pts.length < 2) return bus;
+          const nextIdx = ((bus.roadStepIndex ?? 0) + 1) % (pts.length - 1);
+          const currentPt = pts[nextIdx];
+          const lookAheadPt = pts[Math.min(pts.length - 1, nextIdx + 1)];
           return {
             ...bus,
-            mapX: Number(nextX.toFixed(1)),
-            mapY: Number(nextY.toFixed(1)),
-            headingDeg: reachedEdge ? (bus.headingDeg + 180) % 360 : bus.headingDeg,
+            status: "On Route",
+            speedKmh: bus.speedKmh > 0 ? bus.speedKmh : 52,
+            latitude: currentPt[0],
+            longitude: currentPt[1],
+            roadStepIndex: nextIdx,
+            headingDeg: computeRoadBearingDeg(currentPt, lookAheadPt),
           };
         })
       );
-    }, 1400);
+    }, 900);
     return () => window.clearInterval(timer);
   }, [isSimulating]);
 
@@ -293,16 +302,22 @@ export function App() {
     conductorName: string;
     capacityKg: number;
   }) {
+    const [orig, dest] = data.routeName.split(/→|->|-/).map((s) => s.trim());
+    const corridor = findRoadCorridor(orig, dest) ?? SRI_LANKA_ROAD_CORRIDORS[0];
+    const startPt = corridor.coordinates[0] ?? [6.9344, 79.8528];
+    const nextPt = corridor.coordinates[1] ?? [7.2906, 80.6337];
+
     setBuses((prev) => [
       {
         id: `bus-${Date.now()}`,
         activeParcels: 0,
         status: "On Route",
-        mapX: 48,
-        mapY: 50,
-        headingDeg: 45,
+        latitude: startPt[0],
+        longitude: startPt[1],
+        roadStepIndex: 0,
+        headingDeg: computeRoadBearingDeg(startPt, nextPt),
         speedKmh: 45,
-        currentLocation: "Departed Colombo Hub",
+        currentLocation: `${orig || "Colombo Central Hub"}`,
         ...data,
       },
       ...prev,
@@ -324,6 +339,7 @@ export function App() {
     nicNumber: string;
     address: string;
     role: AdminUserRole["role"];
+    hubId?: string;
     assignedScope: string;
     govCredential: string;
     employeeCode?: string;
@@ -367,6 +383,7 @@ export function App() {
         nicNumber: data.nicNumber,
         address: data.address,
         role: dbRole,
+        hubId: data.hubId,
         employeeCode: data.employeeCode,
         ntcLicenseNo: data.ntcLicenseNo,
         licenseExpiryDate: data.licenseExpiryDate,
@@ -638,7 +655,7 @@ export function App() {
         <AddBusModal onClose={() => setModal(null)} onSubmit={handleAddBus} />
       ) : null}
       {modal === "create-role" ? (
-        <CreateRoleUserModal onClose={() => setModal(null)} onSubmit={handleCreateRoleUser} />
+        <CreateRoleUserModal hubs={hubs} onClose={() => setModal(null)} onSubmit={handleCreateRoleUser} />
       ) : null}
       {modal === "notifications" ? (
         <NotificationsModal

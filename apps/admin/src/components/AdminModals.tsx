@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { Headphones, Phone, X } from "lucide-react";
 import { Button } from "@busbox/ui";
-import type { AdminNotification, AdminUserRole } from "../services/adminData";
+import type { AdminHub, AdminNotification, AdminUserRole } from "../services/adminData";
 
 /** Reusable clean white modal shell matching the BusBox Light Red & White theme. */
 function ModalBackdrop({
@@ -357,9 +357,11 @@ export function AddBusModal({
 
 /** Modal form allowing the Admin to provision Hub Operators, Conductors, and Bus Management with full government details. */
 export function CreateRoleUserModal({
+  hubs,
   onClose,
   onSubmit,
 }: {
+  hubs: AdminHub[];
   onClose: () => void;
   onSubmit: (user: {
     name: string;
@@ -369,6 +371,7 @@ export function CreateRoleUserModal({
     nicNumber: string;
     address: string;
     role: AdminUserRole["role"];
+    hubId?: string;
     assignedScope: string;
     govCredential: string;
     employeeCode?: string;
@@ -387,7 +390,7 @@ export function CreateRoleUserModal({
   const [phone, setPhone] = useState("+94 77 ");
   const [nicNumber, setNicNumber] = useState("");
   const [address, setAddress] = useState("");
-  const [assignedScope, setAssignedScope] = useState("Colombo Central Hub (CMB-01)");
+  const [selectedHubId, setSelectedHubId] = useState(hubs[0]?.id ?? "");
   const [employeeCode, setEmployeeCode] = useState("EMP-HUB-019");
   const [ntcLicenseNo, setNtcLicenseNo] = useState("NTC-COND-");
   const [licenseExpiryDate, setLicenseExpiryDate] = useState("2028-12-31");
@@ -395,6 +398,8 @@ export function CreateRoleUserModal({
   const [companyName, setCompanyName] = useState("");
   const [brNumber, setBrNumber] = useState("BR-PV-");
   const [ntcPermitNo, setNtcPermitNo] = useState("NTC-RT-");
+
+  const chosenHub = hubs.find((h) => h.id === selectedHubId) ?? hubs[0];
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -417,10 +422,13 @@ export function CreateRoleUserModal({
       nicNumber: nicNumber.trim(),
       address: address.trim() || "Colombo, Sri Lanka",
       role,
+      hubId: role === "Hub Operator" ? chosenHub?.id : undefined,
       assignedScope:
         role === "Bus Manager" && companyName.trim()
           ? companyName.trim()
-          : assignedScope.trim() || "Assigned Operations",
+          : role === "Hub Operator" && chosenHub
+            ? `${chosenHub.name} (${chosenHub.code})`
+            : `${role} Portal`,
       govCredential,
       employeeCode: role === "Hub Operator" ? employeeCode.trim() : undefined,
       ntcLicenseNo: role === "Conductor" ? ntcLicenseNo.trim() : undefined,
@@ -534,12 +542,22 @@ export function CreateRoleUserModal({
         {role === "Hub Operator" ? (
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-red-100 bg-[#FEF2F2]/60 p-3">
             <div>
-              <label className="text-xs font-semibold text-[#374151]">Assigned Hub</label>
-              <input
-                value={assignedScope}
-                onChange={(e) => setAssignedScope(e.target.value)}
+              <label className="text-xs font-semibold text-[#374151]">Assigned Regional Hub</label>
+              <select
+                value={selectedHubId || hubs[0]?.id || ""}
+                onChange={(e) => setSelectedHubId(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-              />
+              >
+                {hubs.length === 0 ? (
+                  <option value="">No hubs registered yet</option>
+                ) : (
+                  hubs.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name} ({h.code})
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
             <div>
               <label className="text-xs font-semibold text-[#374151]">Staff ID / Police Clearance Ref</label>
