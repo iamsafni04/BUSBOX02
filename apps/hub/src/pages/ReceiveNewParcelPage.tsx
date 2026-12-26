@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Printer, QrCode, Search, X } from "lucide-react";
+import QRCode from "qrcode";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 export function ReceiveNewParcelPage() {
@@ -8,8 +9,17 @@ export function ReceiveNewParcelPage() {
   const [showDetails, setShowDetails] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [qrGenerated, setQrGenerated] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const handleGenerateQr = async () => {
+    if (!bookingParcel) return;
+    await hubApi.acceptParcel(bookingParcel.id);
+    const dataUrl = await QRCode.toDataURL(bookingParcel.id, { width: 160, margin: 1 });
+    setQrDataUrl(dataUrl);
+    setQrGenerated(true);
+  };
 
   const handleLookup = async (bookingNo: string) => {
     const found = await hubApi.lookupBooking(bookingNo);
@@ -142,8 +152,8 @@ export function ReceiveNewParcelPage() {
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">PARCEL INFORMATION</p>
-              <p className="mt-1 text-sm font-bold text-[#111827]">Laptop &amp; Accessories Box</p>
-              <p className="mt-0.5 text-xs text-[#6B7280]">Category: Electronics · Weight: 2.8 kg</p>
+              <p className="mt-1 text-sm font-bold text-[#111827]">{bookingParcel.id}</p>
+              <p className="mt-0.5 text-xs text-[#6B7280]">{bookingParcel.parcelStatus} · {bookingParcel.handoverStatus}</p>
             </div>
             <div className="rounded-xl bg-[#F9FAFB] p-4">
               <p className="text-[11px] font-bold uppercase text-[#6B7280]">ROUTE &amp; DATE</p>
@@ -165,12 +175,7 @@ export function ReceiveNewParcelPage() {
           <div className="mt-5">
             <button
               type="button"
-              onClick={async () => {
-                if (bookingParcel) {
-                  await hubApi.acceptParcel(bookingParcel.id);
-                }
-                setQrGenerated(true);
-              }}
+              onClick={handleGenerateQr}
               className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
             >
               {qrGenerated ? "QR Label Generated" : "Generate QR Label"}
@@ -178,13 +183,22 @@ export function ReceiveNewParcelPage() {
           </div>
         </div>
 
-        {/* Print Label */}
-        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+        {/* Print Label (shown after QR Label is generated) */}
+        {qrGenerated && (
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
           <h3 className="text-lg font-bold text-[#111827]">Print Label</h3>
           <div className="mt-4 flex items-center gap-4 rounded-xl border border-[#E5E7EB] p-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white">
-              <QrCode className="h-14 w-14" />
-            </div>
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt={`QR ${bookingParcel.id}`}
+                className="h-20 w-20 shrink-0 rounded-lg border border-[#E5E7EB] bg-white p-1"
+              />
+            ) : (
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white">
+                <QrCode className="h-14 w-14" />
+              </div>
+            )}
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase text-[#6B7280]">BUSBOX PARCEL LABEL</p>
               <p className="text-sm font-extrabold text-[#111827]">{bookingParcel.id}</p>
@@ -203,6 +217,7 @@ export function ReceiveNewParcelPage() {
             <span>Print Label</span>
           </button>
         </div>
+        )}
       </div>
       )}
 

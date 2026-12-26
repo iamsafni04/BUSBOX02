@@ -73,11 +73,16 @@ export const parcelService = {
     return data ? mapParcelRow(data) : null;
   },
 
-  /** Mark a parcel as accepted at the origin hub. */
+  /** Mark a parcel as accepted at the origin hub and list it under Customer Drop-offs. */
   async acceptParcel(parcelId: string): Promise<void> {
     const { error } = await supabase
       .from("parcels")
-      .update({ parcel_status: "AT_ORIGIN_HUB", handover_status: "Drop-off Verified" })
+      .update({
+        parcel_status: "AT_ORIGIN_HUB",
+        handover_status: "Drop-off Verified",
+        source: "customer",
+        list_type: "hub",
+      })
       .eq("id", parcelId);
     if (error) throw new Error(error.message);
   },
