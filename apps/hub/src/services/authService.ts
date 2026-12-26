@@ -6,6 +6,10 @@ export interface HubUser {
   id: string;
   name: string;
   email: string;
+  phone?: string;
+  nicNumber?: string;
+  address?: string;
+  verificationStatus?: string;
   hubCode: string;
   hubName: string;
 }
@@ -21,12 +25,32 @@ export const authService = {
   async login(email: string, password: string): Promise<HubUser> {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message);
+
+    const userId = data.user?.id ?? HUB_CONFIG.operatorId;
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name, phone, nic_number, address, verification_status")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const { data: membership } = await supabase
+      .from("hub_memberships")
+      .select("hubs(code, name)")
+      .eq("operator_id", userId)
+      .maybeSingle();
+
+    const hub = Array.isArray(membership?.hubs) ? membership.hubs[0] : membership?.hubs;
+
     return {
-      id: data.user?.id ?? HUB_CONFIG.operatorId,
-      name: data.user?.user_metadata?.name ?? HUB_CONFIG.operatorName,
+      id: userId,
+      name: profile?.display_name ?? data.user?.user_metadata?.name ?? email.split("@")[0],
       email: data.user?.email ?? email,
-      hubCode: data.user?.user_metadata?.hubCode ?? HUB_CONFIG.hubCode,
-      hubName: data.user?.user_metadata?.hubName ?? HUB_CONFIG.hubName,
+      phone: profile?.phone ?? undefined,
+      nicNumber: profile?.nic_number ?? undefined,
+      address: profile?.address ?? undefined,
+      verificationStatus: profile?.verification_status ?? undefined,
+      hubCode: hub?.code ?? data.user?.user_metadata?.hubCode ?? HUB_CONFIG.hubCode,
+      hubName: hub?.name ?? data.user?.user_metadata?.hubName ?? HUB_CONFIG.hubName,
     };
   },
 

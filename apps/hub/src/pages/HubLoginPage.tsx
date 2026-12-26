@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Bus, Headphones, MapPin, ShieldCheck } from "lucide-react";
 import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
-import { hubApi } from "../services/hubApi";
+import { hubApi, type HubUser } from "../services/hubApi";
 
 interface HubLoginPageProps {
-  onLoginSuccess?: () => void;
+  onLoginSuccess?: (user: HubUser) => void;
   onForgotPassword?: () => void;
 }
 
@@ -26,9 +26,9 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
 
     setIsSubmitting(true);
     try {
-      await hubApi.login(email.trim(), password);
+      const user = await hubApi.login(email.trim(), password);
       if (onLoginSuccess) {
-        onLoginSuccess();
+        onLoginSuccess(user);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid email or password.");

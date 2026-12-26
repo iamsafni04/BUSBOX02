@@ -4,6 +4,7 @@ import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phon
 import { type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubPortalLayout } from "./components/HubPortalLayout";
 import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
+import type { HubUser } from "./services/hubApi";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -47,7 +48,7 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   "/settings": { title: "Settings", subtitle: "Hub Portal / Settings" },
 };
 
-function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
+function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCare: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [openReceived, setOpenReceived] = useState(true);
@@ -107,8 +108,8 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
       pageSubtitle={meta.subtitle}
       navItems={navItems}
       quickActions={quickActions}
-      userName={HUB_CONFIG.operatorName}
-      userRole={HUB_CONFIG.hubName}
+      userName={user?.name ?? HUB_CONFIG.operatorName}
+      userRole={user?.hubName ?? HUB_CONFIG.hubName}
       onProfileClick={() => navigate("/profile")}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
@@ -215,7 +216,7 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
         <Route path="/complaints" element={<ComplaintsPage onReportComplaint={() => navigate("/complaints/report")} />} />
         <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile" element={<ProfilePage user={user} />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       
@@ -225,26 +226,26 @@ function HubPortalRoutes({ onOpenCare }: { onOpenCare: () => void }) {
 }
 
 export function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState<HubUser | null>(null);
   const [careOpen, setCareOpen] = useState(false);
 
   return (
     <BrowserRouter>
-      {!isLoggedIn ? (
+      {!currentUser ? (
         <Routes>
           <Route path="/forgot-password" element={<ForgotPasswordPage onBackToLogin={() => (window.location.href = "/login")} />} />
           <Route
             path="*"
             element={
               <HubLoginPage
-                onLoginSuccess={() => setIsLoggedIn(true)}
+                onLoginSuccess={(user) => setCurrentUser(user)}
                 onForgotPassword={() => (window.location.href = "/forgot-password")}
               />
             }
           />
         </Routes>
       ) : (
-        <HubPortalRoutes onOpenCare={() => setCareOpen(true)} />
+        <HubPortalRoutes user={currentUser} onOpenCare={() => setCareOpen(true)} />
       )}
 
       {careOpen && (
