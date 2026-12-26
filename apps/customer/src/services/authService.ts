@@ -351,13 +351,28 @@ export async function loginIndividual(
   return fetchFullCustomerAccount(data.user);
 }
 
+// Look up a Corporate user's real login email when they type a phone number instead of an email.
+async function resolveCorporateAuthEmail(identifier: string): Promise<string> {
+  const clean = identifier.trim();
+  if (clean.includes("@")) return clean.toLowerCase();
+
+  const { data: resolvedEmail } = await supabase.rpc("resolve_corporate_login_email", {
+    p_phone: clean,
+  });
+
+  if (typeof resolvedEmail === "string" && resolvedEmail.length > 0) {
+    return resolvedEmail;
+  }
+
+  return phoneToAuthEmail(clean);
+}
+
 // Sign in a Corporate customer with business email (or phone number) and password.
 export async function loginCorporate(
   identifier: string,
   password: string
 ): Promise<CustomerAccount> {
-  const clean = identifier.trim();
-  const authEmail = clean.includes("@") ? clean.toLowerCase() : phoneToAuthEmail(clean);
+  const authEmail = await resolveCorporateAuthEmail(identifier);
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email: authEmail,
@@ -378,7 +393,7 @@ export async function requestPasswordReset(contact: string): Promise<void> {
     throw new Error("Please enter your phone number or business email.");
   }
 
-  const targetEmail = clean.includes("@") ? clean.toLowerCase() : phoneToAuthEmail(clean);
+  const targetEmail = await resolveCorporateAuthEmail(clean);
   const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
   if (error) throw new Error(error.message);
 }

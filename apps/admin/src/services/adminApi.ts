@@ -1,6 +1,7 @@
 // Service layer connecting the Admin Portal frontend to the shared BusBox Express + Supabase API.
 import type {
   AdminBus,
+  AdminBusOperator,
   AdminCustomer,
   AdminHub,
   AdminIncident,
@@ -75,6 +76,7 @@ export interface AdminOverviewPayload {
   incidents: (AdminIncident & { kind?: "complaint" | "breakdown" | "exception" })[];
   pricing: AdminPricingConfig | null;
   notifications: AdminNotification[];
+  busOperators: AdminBusOperator[];
 }
 
 /** Checks whether apps/api is online and connected to the shared Supabase PostgreSQL database. */
@@ -104,7 +106,7 @@ export async function fetchAdminOverview(): Promise<AdminOverviewPayload> {
   return apiRequest<AdminOverviewPayload>("/admin/overview");
 }
 
-/** Registers a new regional transfer hub in public.hubs via the Admin API. */
+/** Registers a new regional transfer hub AND provisions its Hub Operator login email & password. */
 export async function createHubViaApi(payload: {
   code: string;
   name: string;
@@ -113,8 +115,23 @@ export async function createHubViaApi(payload: {
   managerName: string;
   phone: string;
   dailyCapacity: number;
+  managerEmail?: string;
+  managerPassword?: string;
+  managerNic?: string;
+  employeeCode?: string;
 }) {
   return apiRequest("/admin/hubs", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** Updates a Bus Management operator company's approval status (APPROVED / SUSPENDED / PENDING). */
+export async function updateBusOperatorStatusViaApi(
+  busOperatorId: string,
+  approvalStatus: "PENDING" | "APPROVED" | "SUSPENDED"
+) {
+  return apiRequest(`/admin/bus-operators/${busOperatorId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ approvalStatus }),
+  });
 }
 
 /** Registers a new inter-city route and ordered route_stops via the Admin API. */
@@ -129,6 +146,7 @@ export async function createRouteViaApi(payload: {
 export async function createBusViaApi(payload: {
   plateNumber: string;
   parcelCapacity: number;
+  operatorId?: string;
 }) {
   return apiRequest("/admin/buses", { method: "POST", body: JSON.stringify(payload) });
 }

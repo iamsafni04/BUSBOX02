@@ -1,11 +1,21 @@
 // Render the dashboard and the simulated fleet feed on the original Figma map.
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { LiveBusMarker } from "@busbox/ui";
+import { LiveBusMarker, SriLankaOsmMap, SRI_LANKA_ROAD_CORRIDORS, type OsmRoutePolyline } from "@busbox/ui";
 import { Grid, Metrics } from "./Common";
 import { arrivals, buses, upcoming, time } from "./services/fleet";
 import type { Trip } from "./services/backend";
 import island from "./routes.svg";
+
+const FLEET_CORRIDORS: OsmRoutePolyline[] = SRI_LANKA_ROAD_CORRIDORS.filter((c) =>
+  ["moratuwa-colombo", "colombo-kandy", "colombo-batticaloa", "batticaloa-jaffna", "colombo-galle"].includes(c.id)
+).map((c) => ({
+  id: c.id,
+  label: `${c.name} (${c.distanceKm} km)`,
+  coordinates: c.coordinates,
+  color: "#DC2626",
+  weight: 3.5,
+}));
 
 // Overlay geometry is relative to the Figma map, not the browser viewport.
 const lines = [
@@ -39,6 +49,24 @@ const colors = [
 
 // Keep all labels anchored to their vehicle while the panel resizes.
 export function MapPanel({ live, tick, signals }: { live: boolean; tick: number; signals?: Trip[] }) {
+  // Use the shared road map for connected trips. Show only measured phone locations.
+  if(signals){
+    const markers=signals.flatMap(trip=>{
+      if(!trip.gps)return [];
+      const fix=trip.gps,lat=Number(fix.latitude),lng=Number(fix.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))return [];
+      const age=Date.now()-Date.parse(fix.recorded_at);
+      return [{id:trip.id,plateNumber:trip.plate,label:trip.plate+(age>=0&&age<120000?"":" (last known)"),
+        lat,lng,headingDeg:Number(fix.heading_deg??0)}];
+    });
+    return <section className="panel min-w-0">
+      <div className="row mb-4"><h3>Sri Lanka bus routes</h3>
+        {live?<span className="badge">PHONE GPS</span>:<Link to="/monitoring">Live Monitoring</Link>}
+      </div>
+      <SriLankaOsmMap routes={FLEET_CORRIDORS} buses={markers} heightClass="h-[380px]"/>
+      {!markers.length&&<p>Waiting for conductor GPS</p>}
+    </section>;
+  }
   return (
     <section className="panel">
       <div className="row mb-4">
@@ -46,7 +74,7 @@ export function MapPanel({ live, tick, signals }: { live: boolean; tick: number;
           {live ? "Sri Lanka BusBox Live Network" : "Sri Lanka bus routes"}
         </h3>
         {live ? (
-          <span className="badge">{signals ? "PHONE GPS" : "DEMO GPS FEED"}</span>
+          <span className="badge">{"DEMO GPS FEED"}</span>
         ) : (
           <Link to="/monitoring">Live Monitoring →</Link>
         )}
@@ -57,7 +85,7 @@ export function MapPanel({ live, tick, signals }: { live: boolean; tick: number;
           alt="Sri Lanka"
           className="absolute inset-0 w-full h-full"
         />
-        {!signals && (live ? lines : overviewLines).map(([left, top, width, height], i) => (
+        {(live ? lines : overviewLines).map(([left, top, width, height], i) => (
           <img
             key={i}
             alt=""
@@ -85,27 +113,11 @@ export function MapPanel({ live, tick, signals }: { live: boolean; tick: number;
             </small>
           ),
         )}
-        {signals?.map(trip => {
-          const fix = trip.gps;
-          if (!fix) return null;
-          // Approximate the phone position on the existing Sri Lanka overview artwork.
-          const x = 33.4 + (Number(fix.longitude) - 79.86) * 18.1;
-          const y = 73.2 - (Number(fix.latitude) - 6.93) * 24.3;
-          if (x < 0 || y < 0 || x > 100 || y > 100) return null;
-          const recent = Date.now()-Date.parse(fix.recorded_at)<120000;
-          return <Link key={trip.id} to={"/monitoring?id="+trip.id} className="marker"
-            style={{left:x+"%",top:y+"%",color:recent ? "#047857" : "#64748b"}}>
-            <LiveBusMarker headingDeg={Number(fix.heading_deg ?? 0)} size={32}/>
-            <span style={x>50 ? {right:"95%"} : {left:"95%"}}>
-              <strong>{trip.plate}</strong><small>{recent ? trip.route : "Last known"}</small>
-            </span>
-          </Link>;
-        })}
         {!live && <>
           <small className="absolute left-[51%] top-[50%]">Dambulla</small>
           <small className="absolute left-[39%] top-[25%]">Vavuniya</small>
         </>}
-        {!signals && positions.slice(0, live ? 4 : 6).map(([x, y, angle], i) => {
+        {positions.slice(0, live ? 4 : 6).map(([x, y, angle], i) => {
           const bus = i === 5 ? undefined : buses[i];
           if (live && bus && ["Blocked", "Maintenance"].includes(bus.service))
             return null;
@@ -152,7 +164,7 @@ export function MapPanel({ live, tick, signals }: { live: boolean; tick: number;
         })}
       </div>
       <div className="row mt-4">
-        <p>{signals ? "Recent signal / Last known" : "In transit \u00b7 Arrived \u00b7 Stop"}</p>
+        <p>{"In transit \u00b7 Arrived \u00b7 Stop"}</p>
         {live ? (
           <a
             href="https://www.google.com/maps/search/Sri+Lanka"
@@ -164,12 +176,12 @@ export function MapPanel({ live, tick, signals }: { live: boolean; tick: number;
         ) : (
           <p>
             {
-              signals ? signals.filter(t=>t.gps).length : buses
+              buses
                 .slice(0, 4)
                 .filter((b) => !["Blocked", "Maintenance"].includes(b.service))
                 .length
             }{" "}
-            {signals ? "GPS records" : "active buses shown"}
+            {"active buses shown"}
           </p>
         )}
       </div>

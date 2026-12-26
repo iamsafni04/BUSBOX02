@@ -11,10 +11,27 @@ export interface AdminHub {
   city: string;
   province: string;
   managerName: string;
+  managerEmail?: string;
   phone: string;
   activeParcels: number;
   dailyCapacity: number;
   status: "Active" | "Maintenance";
+}
+
+/** Registered Bus Management operator company provisioned & governed by Admin. */
+export interface AdminBusOperator {
+  id: string;
+  profileId: string;
+  companyName: string;
+  managerName: string;
+  email: string;
+  phone: string;
+  nicNumber: string;
+  registrationNo: string;
+  ntcPermitNo: string;
+  approvalStatus: "PENDING" | "APPROVED" | "SUSPENDED";
+  active: boolean;
+  busCount: number;
 }
 
 /** B2B or individual customer account with KYC verification review and ban moderation controls. */
@@ -56,9 +73,12 @@ export interface AdminBus {
   capacityKg: number;
   activeParcels: number;
   status: "On Route" | "At Hub" | "Breakdown";
-  /** Percentage coordinates on the Sri Lanka corridor canvas (0-100). */
-  mapX: number;
-  mapY: number;
+  /** Real WGS84 GPS latitude on Sri Lanka's OpenStreetMap road network. */
+  latitude: number;
+  /** Real WGS84 GPS longitude on Sri Lanka's OpenStreetMap road network. */
+  longitude: number;
+  /** Optional current road polyline step index used during GPS route playback. */
+  roadStepIndex?: number;
   /** Compass bearing in degrees: 0 = North, 45 = NE, 90 = East, 135 = SE, 180 = South, 315 = NW. */
   headingDeg: number;
   speedKmh: number;

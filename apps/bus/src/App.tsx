@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
+import { BusForgotPasswordPage } from "./pages/BusForgotPasswordPage";
 import { Auth } from "./Auth";
 import { screens } from "./screens";
 import { logout } from "./services/account";
@@ -196,7 +197,10 @@ export function App() {
             key={path}
             path={path}
             element={
-              live && index > 0 && index < 4 ? <Navigate to="/login" replace /> : index < 4 ? (
+              live && !training && path === "/forgot-password" ? (
+                <BusForgotPasswordPage onBackToLogin={()=>location.assign("/login")}
+                  onCustomerCare={()=>alert("Contact your depot administrator for access.")}/>
+              ) : live && index > 0 && index < 4 ? <Navigate to="/login" replace /> : index < 4 ? (
                 <Auth key={path} />
               ) : (
                 <Workspace>

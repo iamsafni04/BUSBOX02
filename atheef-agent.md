@@ -60,3 +60,4 @@
 - #020 - Bulk depot onboarding skips existing Auth accounts and excludes BT from creation. SQL 15 registers matching tagged identities as pending. Active admins review and link selected depots in the bus fleet screen. Tested 109 synthetic approvals and transaction rollback locally. Live onboarding pending.
 
 - #021 - The shared project has 109 pending depot operators and no linked depots yet. Admin can review selected accounts in the Bus portal. Live operator sign-in, dispatch and conductor GPS still need cross-portal testing. Review anonymous trip and GPS access before entering live data.
+- #022 - Integrated dev a83a89c with the depot dashboard, Admin batch review, shared OpenStreetMap corridors, phone positions and password recovery. Bus typecheck, build, database, batch and 30 desktop/mobile routes passed.

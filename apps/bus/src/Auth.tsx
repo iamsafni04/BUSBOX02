@@ -145,6 +145,7 @@ export function Auth() {
               <input name="confirm" type="password" required />
             </label>
           )}
+          {live && !training && !step && <Link to={steps[1]}>Forgot password?</Link>}
           {!live && !step && (
             <div className="row">
               <label>

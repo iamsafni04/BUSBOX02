@@ -33,6 +33,8 @@ export type CustomerParcel = {
   busPlate: string;
   conductorName: string;
   currentLocation: string;
+  latitude?: number | null;
+  longitude?: number | null;
   headingDeg: number;
   otpCode: string;
   feeLkr: number;
@@ -133,7 +135,8 @@ function toCustomerParcel(
   parcel: ParcelRow,
   order?: OrderRow | null,
   liveHeadingDeg = 0,
-  liveBusPlate?: string | null
+  liveBusPlate?: string | null,
+  liveCoords?: { lat: number; lng: number } | null
 ): CustomerParcel {
   const bookingId = parcel.booking_number || parcel.id;
   const mapped = mapStatus(parcel.parcel_status);
@@ -169,6 +172,8 @@ function toCustomerParcel(
     busPlate,
     conductorName: parcel.bus_number ? "Assigned BusBox Conductor" : "Assigned at pickup",
     currentLocation: parcel.origin_hub,
+    latitude: liveCoords?.lat ?? null,
+    longitude: liveCoords?.lng ?? null,
     headingDeg: liveHeadingDeg,
     otpCode: getHandoverOtp(bookingId),
     feeLkr,
@@ -290,9 +295,10 @@ export async function getParcelByBookingId(
     .eq("parcel_id", parcel.id)
     .maybeSingle();
 
-  // Check if a live bus trip & GPS heading exist for this parcel.
+  // Check if a live bus trip & GPS position exist for this parcel.
   let liveHeadingDeg = 0;
   let liveBusPlate: string | null = null;
+  let liveCoords: { lat: number; lng: number } | null = null;
 
   const { data: latestLeg } = await supabase
     .from("parcel_legs")
@@ -305,12 +311,15 @@ export async function getParcelByBookingId(
   if (latestLeg?.trip_id) {
     const { data: gps } = await supabase
       .from("trip_locations")
-      .select("heading_deg")
+      .select("latitude, longitude, heading_deg")
       .eq("trip_id", latestLeg.trip_id)
       .order("recorded_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
+    if (gps?.latitude != null && gps?.longitude != null) {
+      liveCoords = { lat: Number(gps.latitude), lng: Number(gps.longitude) };
+    }
     if (gps?.heading_deg !== null && gps?.heading_deg !== undefined) {
       liveHeadingDeg = Number(gps.heading_deg);
     }
@@ -332,7 +341,7 @@ export async function getParcelByBookingId(
     }
   }
 
-  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate);
+  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate, liveCoords);
 }
 
 // Create a real booking across parcels, orders, payment_attempts, parcel_events, and notifications.

@@ -42,7 +42,7 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
       {authConfigured ? (
         <form className="sign-in-demo" onSubmit={handleSubmit}>
           {new URLSearchParams(search).get("passwordChanged") === "1" && <p role="status">Password updated. Sign in with your new password.</p>}
-          <p className="sign-in-notice">Use your assigned conductor account. Trip and parcel data are still examples.</p>
+          <p className="sign-in-notice">Sign in with the conductor email and password created by BusBox Admin.</p>
           <div className="sign-in-field">
             <label htmlFor="sign-in-email">Email address</label>
             <input id="sign-in-email" name="email" type="email" autoComplete="username" required />
