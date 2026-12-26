@@ -38,9 +38,11 @@ function badgeStyle(status: string) {
 
 export function ReceivedParcelsPage({
   mode = "conductor",
+  hubName,
   onViewDetails,
 }: {
   mode?: "customer" | "conductor";
+  hubName?: string;
   onViewDetails?: (parcelId: string) => void;
 }) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
@@ -64,7 +66,7 @@ export function ReceivedParcelsPage({
   useEffect(() => {
     let active = true;
     hubApi
-      .getReceivedParcels(mode, subTab)
+      .getReceivedParcels(mode, subTab, hubName)
       .then((data) => {
         if (active) setRows(data);
       })

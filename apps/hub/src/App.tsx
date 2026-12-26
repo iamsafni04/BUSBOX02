@@ -121,6 +121,9 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
           path="/dashboard"
           element={
             <DashboardPage
+              hubName={user?.hubName}
+              hubCode={user?.hubCode}
+              onNavigate={(p) => navigate(p)}
               onFindParcel={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -135,6 +138,7 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
           element={
             <ReceivedParcelsPage
               mode="customer"
+              hubName={user?.hubName}
               onViewDetails={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -161,6 +165,7 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
           element={
             <SentParcelsPage
               mode="receiver"
+              hubName={user?.hubName}
               onVerifyOtp={(id) => {
                 setSelectedParcelId(id);
                 navigate("/parcels/collection");
