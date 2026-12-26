@@ -48,50 +48,56 @@ export function ComplaintsAccidentsPage({
         </div>
 
         <div className="mt-5 space-y-3">
-          {filtered.map((inc) => (
-            <div
-              key={inc.id}
-              className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
-                inc.type === "Conductor Accident" && inc.status !== "Resolved"
-                  ? "border-red-200 bg-[#FEF2F2]/70"
-                  : "border-[#E5E7EB] bg-[#F8FAFC]"
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-extrabold text-[#111827]">{inc.reference}</span>
-                  <StatusBadge
-                    label={inc.type}
-                    tone={inc.type === "Conductor Accident" ? "red" : inc.type === "Customer Complaint" ? "amber" : "blue"}
-                  />
-                  <StatusBadge
-                    label={inc.status}
-                    tone={inc.status === "Resolved" ? "green" : inc.severity === "Urgent" ? "red" : "amber"}
-                  />
-                </div>
-                <div className="text-sm font-bold text-[#111827]">{inc.title}</div>
-                <div className="text-xs text-[#6B7280]">
-                  Reported by <strong>{inc.reporter}</strong> · {inc.location} · {inc.reportedAt}
-                </div>
-              </div>
-
-              <div>
-                {inc.status === "Resolved" ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                    <CheckCircle2 className="h-4 w-4" /> Resolved
-                  </span>
-                ) : (
-                  <Button
-                    variant="primary"
-                    className="px-3.5 py-2 text-xs"
-                    onClick={() => onResolveIncident(inc.id)}
-                  >
-                    {inc.type === "Conductor Accident" ? "Dispatch Backup & Resolve" : "Mark Resolved"}
-                  </Button>
-                )}
-              </div>
+          {filtered.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-8 text-center text-xs text-[#6B7280]">
+              No open complaints, breakdowns, or exceptions recorded.
             </div>
-          ))}
+          ) : (
+            filtered.map((inc) => (
+              <div
+                key={inc.id}
+                className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
+                  inc.type === "Conductor Accident" && inc.status !== "Resolved"
+                    ? "border-red-200 bg-[#FEF2F2]/70"
+                    : "border-[#E5E7EB] bg-[#F8FAFC]"
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-[#111827]">{inc.reference}</span>
+                    <StatusBadge
+                      label={inc.type}
+                      tone={inc.type === "Conductor Accident" ? "red" : inc.type === "Customer Complaint" ? "amber" : "blue"}
+                    />
+                    <StatusBadge
+                      label={inc.status}
+                      tone={inc.status === "Resolved" ? "green" : inc.severity === "Urgent" ? "red" : "amber"}
+                    />
+                  </div>
+                  <div className="text-sm font-bold text-[#111827]">{inc.title}</div>
+                  <div className="text-xs text-[#6B7280]">
+                    Reported by <strong>{inc.reporter}</strong> · {inc.location} · {inc.reportedAt}
+                  </div>
+                </div>
+
+                <div>
+                  {inc.status === "Resolved" ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4" /> Resolved
+                    </span>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      className="px-3.5 py-2 text-xs"
+                      onClick={() => onResolveIncident(inc.id)}
+                    >
+                      {inc.type === "Conductor Accident" ? "Dispatch Backup & Resolve" : "Mark Resolved"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

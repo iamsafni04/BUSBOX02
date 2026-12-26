@@ -1,8 +1,8 @@
-// Shared Admin Portal modals for adding Hubs, Routes, Buses, Roles, Notifications, and Customer Care.
+// Shared Admin Portal modals for adding Hubs (+ Operator login), Routes, Buses, Staff Roles (Hub/Bus/Conductor), Notifications, and Customer Care.
 import { useState, type FormEvent } from "react";
 import { Headphones, Phone, X } from "lucide-react";
 import { Button } from "@busbox/ui";
-import type { AdminHub, AdminNotification, AdminUserRole } from "../services/adminData";
+import type { AdminBusOperator, AdminHub, AdminNotification, AdminUserRole } from "../services/adminData";
 
 /** Reusable clean white modal shell matching the BusBox Light Red & White theme. */
 function ModalBackdrop({
@@ -28,7 +28,7 @@ function ModalBackdrop({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-[#6B7280] hover:bg-gray-100 hover:text-[#111827] cursor-pointer"
+            className="cursor-pointer rounded-lg p-1.5 text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -39,7 +39,7 @@ function ModalBackdrop({
   );
 }
 
-/** Modal form allowing the Admin to register a new Sri Lankan regional transfer hub. */
+/** Modal form allowing the Admin to register a new regional hub AND create its Hub Operator email & password login. */
 export function AddHubModal({
   onClose,
   onSubmit,
@@ -53,40 +53,70 @@ export function AddHubModal({
     managerName: string;
     phone: string;
     dailyCapacity: number;
-  }) => void;
+    managerEmail: string;
+    managerPassword: string;
+    managerNic: string;
+    employeeCode?: string;
+  }) => Promise<void>;
 }) {
-  const [code, setCode] = useState("ANU-01");
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
-  const [province, setProvince] = useState("North Central");
+  const [province, setProvince] = useState("");
+  const [dailyCapacity, setDailyCapacity] = useState(100);
   const [managerName, setManagerName] = useState("");
-  const [phone, setPhone] = useState("+94 25 222 1044");
-  const [dailyCapacity, setDailyCapacity] = useState(90);
+  const [managerEmail, setManagerEmail] = useState("");
+  const [managerPassword, setManagerPassword] = useState("");
+  const [managerNic, setManagerNic] = useState("");
+  const [phone, setPhone] = useState("");
+  const [employeeCode, setEmployeeCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !city.trim()) return;
-    onSubmit({
-      code: code.trim().toUpperCase(),
-      name: name.trim(),
-      city: city.trim(),
-      province: province.trim(),
-      managerName: managerName.trim() || "Assigned Hub Lead",
-      phone: phone.trim(),
-      dailyCapacity: Number(dailyCapacity) || 80,
-    });
-    onClose();
+    setError("");
+    if (!code.trim() || !name.trim() || !city.trim() || !managerEmail.trim() || managerPassword.length < 8) {
+      setError("Complete all hub fields, login email, and an initial password of at least 8 characters.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        code: code.trim().toUpperCase(),
+        name: name.trim(),
+        city: city.trim(),
+        province: province.trim() || "Sri Lanka",
+        managerName: managerName.trim(),
+        phone: phone.trim(),
+        dailyCapacity: Number(dailyCapacity) || 100,
+        managerEmail: managerEmail.trim().toLowerCase(),
+        managerPassword,
+        managerNic: managerNic.trim(),
+        employeeCode: employeeCode.trim() || undefined,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create hub and operator login.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <ModalBackdrop title="Add Regional Transfer Hub" subtitle="Create a new BusBox parcel transfer station" onClose={onClose}>
-      <form onSubmit={handleSave} className="space-y-3.5">
+    <ModalBackdrop
+      title="Add Regional Hub & Operator Login"
+      subtitle="Creates the Hub in Supabase and provisions the Hub Operator email & password for hub.busbox.lk"
+      onClose={onClose}
+    >
+      <form onSubmit={handleSave} className="max-h-[72vh] space-y-3.5 overflow-y-auto pr-1">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-semibold text-[#374151]">Hub Code</label>
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. ANU-01"
               required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
@@ -118,6 +148,8 @@ export function AddHubModal({
             <input
               value={province}
               onChange={(e) => setProvince(e.target.value)}
+              placeholder="e.g. North Central"
+              required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
           </div>
@@ -132,35 +164,100 @@ export function AddHubModal({
             />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Hub Manager</label>
-            <input
-              value={managerName}
-              onChange={(e) => setManagerName(e.target.value)}
-              placeholder="e.g. Nuwan Bandara"
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
+
+        {/* Hub Operator Account Provisioning */}
+        <div className="space-y-3 rounded-xl border border-red-100 bg-[#FEF2F2]/60 p-3.5">
+          <div className="text-xs font-extrabold uppercase tracking-wide text-[#DC2626]">
+            Hub Operator Login Account (hub.busbox.lk)
           </div>
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Contact Number</label>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Hub Manager Full Name</label>
+              <input
+                value={managerName}
+                onChange={(e) => setManagerName(e.target.value)}
+                placeholder="e.g. Nuwan Bandara"
+                required
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">OTP Mobile Phone</label>
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+94 77 123 4567"
+                required
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Login Email</label>
+              <input
+                type="email"
+                value={managerEmail}
+                onChange={(e) => setManagerEmail(e.target.value)}
+                placeholder="hub.anuradhapura@busbox.lk"
+                required
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Initial Password</label>
+              <input
+                type="password"
+                value={managerPassword}
+                onChange={(e) => setManagerPassword(e.target.value)}
+                placeholder="Min. 8 characters"
+                required
+                minLength={8}
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Sri Lankan NIC Number</label>
+              <input
+                value={managerNic}
+                onChange={(e) => setManagerNic(e.target.value)}
+                placeholder="199812345678 / 981234567V"
+                required
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#374151]">Staff ID / Clearance Ref</label>
+              <input
+                value={employeeCode}
+                onChange={(e) => setEmployeeCode(e.target.value)}
+                placeholder="Optional e.g. EMP-ANU-01"
+                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
           </div>
         </div>
+
+        {error ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+            {error}
+          </p>
+        ) : null}
+
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary">Save Hub</Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? "Creating..." : "Create Hub & Login"}
+          </Button>
         </div>
       </form>
     </ModalBackdrop>
   );
 }
 
-/** Modal form allowing the Admin to add a new inter-city bus route with stops. */
+/** Modal form allowing the Admin to add a new inter-city bus route with ordered stops. */
 export function AddRouteModal({
   onClose,
   onSubmit,
@@ -172,29 +269,39 @@ export function AddRouteModal({
     destination: string;
     stops: string[];
     distanceKm: number;
-  }) => void;
+  }) => Promise<void>;
 }) {
-  const [routeCode, setRouteCode] = useState("RT-99");
+  const [routeCode, setRouteCode] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-  const [stopsText, setStopsText] = useState("Colombo, Kurunegala, Anuradhapura");
-  const [distanceKm, setDistanceKm] = useState(205);
+  const [stopsText, setStopsText] = useState("");
+  const [distanceKm, setDistanceKm] = useState(100);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
+    setError("");
     if (!origin.trim() || !destination.trim()) return;
     const stops = stopsText
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    onSubmit({
-      routeCode: routeCode.trim().toUpperCase(),
-      origin: origin.trim(),
-      destination: destination.trim(),
-      stops: stops.length ? stops : [origin.trim(), destination.trim()],
-      distanceKm: Number(distanceKm) || 100,
-    });
-    onClose();
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        routeCode: routeCode.trim().toUpperCase() || "RT-NEW",
+        origin: origin.trim(),
+        destination: destination.trim(),
+        stops: stops.length >= 2 ? stops : [origin.trim(), destination.trim()],
+        distanceKm: Number(distanceKm) || 100,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create route.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -206,6 +313,7 @@ export function AddRouteModal({
             <input
               value={routeCode}
               onChange={(e) => setRouteCode(e.target.value)}
+              placeholder="e.g. RT-48"
               required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
@@ -237,7 +345,7 @@ export function AddRouteModal({
             <input
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Badulla"
+              placeholder="e.g. Batticaloa"
               required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
@@ -248,53 +356,63 @@ export function AddRouteModal({
           <input
             value={stopsText}
             onChange={(e) => setStopsText(e.target.value)}
+            placeholder="Colombo Central Hub, Dambulla, Batticaloa Hub"
             className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
           />
         </div>
+        {error ? <p role="alert" className="text-xs font-semibold text-[#B91C1C]">{error}</p> : null}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary">Add Route</Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? "Saving..." : "Add Route"}
+          </Button>
         </div>
       </form>
     </ModalBackdrop>
   );
 }
 
-/** Modal form allowing the Admin to register a new partner bus directly from the Admin Portal. */
+/** Modal form allowing the Admin to register a new partner bus directly into Supabase. */
 export function AddBusModal({
+  operators,
   onClose,
   onSubmit,
 }: {
+  operators: AdminBusOperator[];
   onClose: () => void;
   onSubmit: (bus: {
     plateNumber: string;
-    operatorName: string;
-    routeName: string;
-    conductorName: string;
-    capacityKg: number;
-  }) => void;
+    operatorId?: string;
+    parcelCapacity: number;
+  }) => Promise<void>;
 }) {
-  const [plateNumber, setPlateNumber] = useState("WP-NB-6612");
-  const [operatorName, setOperatorName] = useState("Lanka Intercity Coaches");
-  const [routeName, setRouteName] = useState("Colombo → Kandy");
-  const [conductorName, setConductorName] = useState("");
-  const [capacityKg, setCapacityKg] = useState(400);
+  const [plateNumber, setPlateNumber] = useState("");
+  const [operatorId, setOperatorId] = useState(operators[0]?.profileId ?? "");
+  const [parcelCapacity, setParcelCapacity] = useState(40);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
+    setError("");
     if (!plateNumber.trim()) return;
-    onSubmit({
-      plateNumber: plateNumber.trim().toUpperCase(),
-      operatorName: operatorName.trim(),
-      routeName: routeName.trim(),
-      conductorName: conductorName.trim() || "Assigned Conductor",
-      capacityKg: Number(capacityKg) || 350,
-    });
-    onClose();
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        plateNumber: plateNumber.trim().toUpperCase(),
+        operatorId: operatorId || undefined,
+        parcelCapacity: Number(parcelCapacity) || 40,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not register bus.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <ModalBackdrop title="Add Partner Bus" subtitle="Register a scheduled route bus onto the BusBox network" onClose={onClose}>
+    <ModalBackdrop title="Add Partner Bus" subtitle="Register a route bus in public.buses" onClose={onClose}>
       <form onSubmit={handleSave} className="space-y-3.5">
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -302,66 +420,58 @@ export function AddBusModal({
             <input
               value={plateNumber}
               onChange={(e) => setPlateNumber(e.target.value)}
+              placeholder="e.g. WP-ND-4521"
               required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-[#374151]">Parcel Capacity (kg)</label>
+            <label className="text-xs font-semibold text-[#374151]">Parcel Capacity (boxes)</label>
             <input
               type="number"
-              min={50}
-              value={capacityKg}
-              onChange={(e) => setCapacityKg(Number(e.target.value))}
+              min={5}
+              value={parcelCapacity}
+              onChange={(e) => setParcelCapacity(Number(e.target.value))}
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
           </div>
         </div>
         <div>
-          <label className="text-xs font-semibold text-[#374151]">Bus Operator / Company</label>
-          <input
-            value={operatorName}
-            onChange={(e) => setOperatorName(e.target.value)}
-            required
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-          />
+          <label className="text-xs font-semibold text-[#374151]">Bus Management Operator</label>
+          <select
+            value={operatorId}
+            onChange={(e) => setOperatorId(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+          >
+            <option value="">Admin Managed Fleet</option>
+            {operators.map((op) => (
+              <option key={op.profileId} value={op.profileId}>
+                {op.companyName} ({op.email})
+              </option>
+            ))}
+          </select>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Assigned Route</label>
-            <input
-              value={routeName}
-              onChange={(e) => setRouteName(e.target.value)}
-              required
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Conductor Name</label>
-            <input
-              value={conductorName}
-              onChange={(e) => setConductorName(e.target.value)}
-              placeholder="e.g. Ruwan Bandara"
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-        </div>
+        {error ? <p role="alert" className="text-xs font-semibold text-[#B91C1C]">{error}</p> : null}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary">Register Bus</Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? "Registering..." : "Register Bus"}
+          </Button>
         </div>
       </form>
     </ModalBackdrop>
   );
 }
 
-/** Modal form allowing the Admin to provision Hub Operators, Conductors, and Bus Management with full government details. */
+/** Modal form allowing the Admin to provision Hub Operators, Conductors, and Bus Management with email, password & gov details. */
 export function CreateRoleUserModal({
   hubs,
+  initialRole = "Hub Operator",
   onClose,
   onSubmit,
 }: {
   hubs: AdminHub[];
+  initialRole?: AdminUserRole["role"];
   onClose: () => void;
   onSubmit: (user: {
     name: string;
@@ -372,8 +482,6 @@ export function CreateRoleUserModal({
     address: string;
     role: AdminUserRole["role"];
     hubId?: string;
-    assignedScope: string;
-    govCredential: string;
     employeeCode?: string;
     ntcLicenseNo?: string;
     licenseExpiryDate?: string;
@@ -381,69 +489,74 @@ export function CreateRoleUserModal({
     brNumber?: string;
     ntcPermitNo?: string;
     emergencyPhone?: string;
-  }) => void;
+  }) => Promise<void>;
 }) {
-  const [role, setRole] = useState<AdminUserRole["role"]>("Hub Operator");
+  const [role, setRole] = useState<AdminUserRole["role"]>(initialRole);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("BusBox@2026");
-  const [phone, setPhone] = useState("+94 77 ");
+  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [nicNumber, setNicNumber] = useState("");
   const [address, setAddress] = useState("");
   const [selectedHubId, setSelectedHubId] = useState(hubs[0]?.id ?? "");
-  const [employeeCode, setEmployeeCode] = useState("EMP-HUB-019");
-  const [ntcLicenseNo, setNtcLicenseNo] = useState("NTC-COND-");
-  const [licenseExpiryDate, setLicenseExpiryDate] = useState("2028-12-31");
-  const [emergencyPhone, setEmergencyPhone] = useState("+94 71 ");
+  const [employeeCode, setEmployeeCode] = useState("");
+  const [ntcLicenseNo, setNtcLicenseNo] = useState("");
+  const [licenseExpiryDate, setLicenseExpiryDate] = useState("");
+  const [emergencyPhone, setEmergencyPhone] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [brNumber, setBrNumber] = useState("BR-PV-");
-  const [ntcPermitNo, setNtcPermitNo] = useState("NTC-RT-");
+  const [brNumber, setBrNumber] = useState("");
+  const [ntcPermitNo, setNtcPermitNo] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const chosenHub = hubs.find((h) => h.id === selectedHubId) ?? hubs[0];
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !nicNumber.trim() || !phone.trim()) return;
+    setError("");
+    if (!name.trim() || !email.trim() || password.length < 8 || !nicNumber.trim() || !phone.trim()) {
+      setError("Fill name, login email, initial password (min 8 chars), OTP phone, and NIC number.");
+      return;
+    }
 
-    const govCredential =
-      role === "Conductor"
-        ? `${ntcLicenseNo.trim()} (Exp ${licenseExpiryDate})`
-        : role === "Bus Manager"
-          ? `${brNumber.trim()} · ${ntcPermitNo.trim()}`
-          : role === "Hub Operator"
-            ? employeeCode.trim()
-            : "SYS-ADMIN";
-
-    onSubmit({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password: password.trim() || "BusBox@2026",
-      phone: phone.trim(),
-      nicNumber: nicNumber.trim(),
-      address: address.trim() || "Colombo, Sri Lanka",
-      role,
-      hubId: role === "Hub Operator" ? chosenHub?.id : undefined,
-      assignedScope:
-        role === "Bus Manager" && companyName.trim()
-          ? companyName.trim()
-          : role === "Hub Operator" && chosenHub
-            ? `${chosenHub.name} (${chosenHub.code})`
-            : `${role} Portal`,
-      govCredential,
-      employeeCode: role === "Hub Operator" ? employeeCode.trim() : undefined,
-      ntcLicenseNo: role === "Conductor" ? ntcLicenseNo.trim() : undefined,
-      licenseExpiryDate: role === "Conductor" ? licenseExpiryDate : undefined,
-      emergencyPhone: role === "Conductor" ? emergencyPhone.trim() : undefined,
-      companyName: role === "Bus Manager" ? companyName.trim() : undefined,
-      brNumber: role === "Bus Manager" ? brNumber.trim() : undefined,
-      ntcPermitNo: role === "Bus Manager" ? ntcPermitNo.trim() : undefined,
-    });
-    onClose();
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: phone.trim(),
+        nicNumber: nicNumber.trim(),
+        address: address.trim() || "Sri Lanka",
+        role,
+        hubId: role === "Hub Operator" ? chosenHub?.id : undefined,
+        employeeCode: role === "Hub Operator" ? employeeCode.trim() || undefined : undefined,
+        ntcLicenseNo: role === "Conductor" ? ntcLicenseNo.trim() || undefined : undefined,
+        licenseExpiryDate: role === "Conductor" ? licenseExpiryDate || undefined : undefined,
+        emergencyPhone: role === "Conductor" ? emergencyPhone.trim() || undefined : undefined,
+        companyName: role === "Bus Manager" ? companyName.trim() || undefined : undefined,
+        brNumber: role === "Bus Manager" ? brNumber.trim() || undefined : undefined,
+        ntcPermitNo: role === "Bus Manager" ? ntcPermitNo.trim() || undefined : undefined,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not provision staff account.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <ModalBackdrop
-      title="Provision Staff Account (Hub / Conductor / Bus)"
+      title={
+        role === "Bus Manager"
+          ? "Add Bus Management User (bus.busbox.lk)"
+          : role === "Conductor"
+            ? "Add Conductor Account (conductor.busbox.lk)"
+            : role === "Hub Operator"
+              ? "Add Hub Operator Account (hub.busbox.lk)"
+              : "Add Administrator Account"
+      }
       subtitle="Admin sets login email, initial password, OTP phone & Sri Lankan government registration details"
       onClose={onClose}
     >
@@ -490,9 +603,10 @@ export function CreateRoleUserModal({
           <div>
             <label className="text-xs font-semibold text-[#374151]">Initial Password</label>
             <input
-              type="text"
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Min. 8 characters"
               required
               minLength={8}
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
@@ -564,6 +678,7 @@ export function CreateRoleUserModal({
               <input
                 value={employeeCode}
                 onChange={(e) => setEmployeeCode(e.target.value)}
+                placeholder="e.g. EMP-CMB-019"
                 className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
               />
             </div>
@@ -578,6 +693,7 @@ export function CreateRoleUserModal({
                 <input
                   value={ntcLicenseNo}
                   onChange={(e) => setNtcLicenseNo(e.target.value)}
+                  placeholder="e.g. NTC-COND-88421"
                   required
                   className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
                 />
@@ -598,6 +714,7 @@ export function CreateRoleUserModal({
               <input
                 value={emergencyPhone}
                 onChange={(e) => setEmergencyPhone(e.target.value)}
+                placeholder="+94 71 234 5678"
                 className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
               />
             </div>
@@ -622,6 +739,7 @@ export function CreateRoleUserModal({
                 <input
                   value={brNumber}
                   onChange={(e) => setBrNumber(e.target.value)}
+                  placeholder="e.g. BR-PV-002198"
                   required
                   className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
                 />
@@ -631,6 +749,7 @@ export function CreateRoleUserModal({
                 <input
                   value={ntcPermitNo}
                   onChange={(e) => setNtcPermitNo(e.target.value)}
+                  placeholder="e.g. NTC-RT-48"
                   required
                   className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
                 />
@@ -639,9 +758,17 @@ export function CreateRoleUserModal({
           </div>
         ) : null}
 
+        {error ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+            {error}
+          </p>
+        ) : null}
+
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary">Create &amp; Provision Account</Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? "Creating..." : "Create & Provision Account"}
+          </Button>
         </div>
       </form>
     </ModalBackdrop>
@@ -661,23 +788,31 @@ export function NotificationsModal({
   return (
     <ModalBackdrop title="Notifications" subtitle="Live operational alerts across all 5 BusBox portals" onClose={onClose}>
       <div className="space-y-2.5">
-        {notifications.map((n) => (
-          <div
-            key={n.id}
-            className={`rounded-xl border p-3.5 ${
-              n.unread ? "border-red-200 bg-[#FEF2F2]/60" : "border-[#E5E7EB] bg-[#F8FAFC]"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-[#111827]">{n.title}</span>
-              <span className="text-[11px] font-medium text-[#6B7280]">{n.timeAgo}</span>
+        {notifications.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-5 text-center text-xs text-[#6B7280]">
+            No notifications recorded yet.
+          </p>
+        ) : (
+          notifications.map((n) => (
+            <div
+              key={n.id}
+              className={`rounded-xl border p-3.5 ${
+                n.unread ? "border-red-200 bg-[#FEF2F2]/60" : "border-[#E5E7EB] bg-[#F8FAFC]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#111827]">{n.title}</span>
+                <span className="text-[11px] font-medium text-[#6B7280]">{n.timeAgo}</span>
+              </div>
+              <p className="mt-1 text-xs text-[#4B5563]">{n.detail}</p>
             </div>
-            <p className="mt-1 text-xs text-[#4B5563]">{n.detail}</p>
-          </div>
-        ))}
+          ))
+        )}
       </div>
       <div className="mt-4 flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onMarkAllRead}>Mark All Read</Button>
+        {notifications.length > 0 ? (
+          <Button type="button" variant="secondary" onClick={onMarkAllRead}>Mark All Read</Button>
+        ) : null}
         <Button type="button" variant="primary" onClick={onClose}>Done</Button>
       </div>
     </ModalBackdrop>
@@ -694,7 +829,7 @@ export function CustomerCareModal({ onClose }: { onClose: () => void }) {
             <Headphones className="h-5 w-5" />
           </span>
           <div>
-            <div className="font-bold text-[#111827]">Emergency Accident & Dispatch Desk</div>
+            <div className="font-bold text-[#111827]">Emergency Accident &amp; Dispatch Desk</div>
             <div className="text-xs text-[#6B7280]">Response time under 2 minutes across Sri Lanka</div>
           </div>
         </div>

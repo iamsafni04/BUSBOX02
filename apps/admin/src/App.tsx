@@ -1,7 +1,8 @@
-// Root BusBox Admin Portal application wiring all 14 finalized Figma screens, shared layout, and live state.
+// Root BusBox Admin Portal application wiring all screens, Bus Management & Conductors provisioning, OpenStreetMap, and live Supabase state.
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Briefcase,
   Building2,
   Bus,
   CreditCard,
@@ -14,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Tag,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -27,6 +29,7 @@ import {
 import {
   DEFAULT_PRICING,
   type AdminBus,
+  type AdminBusOperator,
   type AdminCustomer,
   type AdminHub,
   type AdminIncident,
@@ -51,6 +54,7 @@ import {
   resolveIncidentViaApi,
   savePricingViaApi,
   setStoredAdminToken,
+  updateBusOperatorStatusViaApi,
   updateUserActiveViaApi,
   verifyCustomerViaApi,
 } from "./services/adminApi";
@@ -66,6 +70,8 @@ import { LoginPage, type DemoAdmin } from "./pages/LoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HubsPage } from "./pages/HubsPage";
+import { BusManagementPage } from "./pages/BusManagementPage";
+import { ConductorsPage } from "./pages/ConductorsPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { UsersRolesPage } from "./pages/UsersRolesPage";
 import { BusesRoutesPage } from "./pages/BusesRoutesPage";
@@ -82,6 +88,8 @@ type AdminPageId =
   | "forgot-password"
   | "dashboard"
   | "hubs"
+  | "bus-management"
+  | "conductors"
   | "customers"
   | "roles"
   | "buses-routes"
@@ -95,26 +103,29 @@ type AdminPageId =
 
 // Page headings displayed inside the unified Top Bar.
 const PAGE_HEADERS: Record<Exclude<AdminPageId, "login" | "forgot-password">, { title: string; subtitle: string }> = {
-  dashboard: { title: "Admin Home Dashboard", subtitle: "Live Sri Lanka bus corridors, parcel pipeline & urgent alerts" },
-  hubs: { title: "Hubs Management", subtitle: "Regional BusBox transfer stations & daily parcel capacity" },
-  customers: { title: "Customers & Ban Control", subtitle: "Manage B2B & individual accounts, COD balances, and bans" },
-  roles: { title: "Users & Roles", subtitle: "Create and govern Bus Management, Hub Operator & Support roles" },
-  "buses-routes": { title: "Buses & Routes", subtitle: "Partner inter-city buses and scheduled Sri Lankan routes" },
+  dashboard: { title: "Admin Home Dashboard", subtitle: "Live Sri Lanka OpenStreetMap corridors, parcel pipeline & urgent alerts" },
+  hubs: { title: "Hubs & Hub Operators", subtitle: "Register regional hubs and provision Hub Operator login emails & passwords" },
+  "bus-management": { title: "Bus Management Users", subtitle: "Provision bus.busbox.lk operator logins, BR & NTC permits, and approvals" },
+  conductors: { title: "Conductors", subtitle: "Provision conductor.busbox.lk logins, NTC licenses, and commission tracking" },
+  customers: { title: "Customers & Ban Control", subtitle: "Review NIC/BR KYC verification, manage COD balances, and ban accounts" },
+  roles: { title: "All Users & Roles", subtitle: "Unified governance across Super Admin, Hub, Bus Management & Conductors" },
+  "buses-routes": { title: "Buses & Routes", subtitle: "Partner inter-city buses and scheduled Sri Lankan highway corridors" },
   parcels: { title: "Parcels Ledger", subtitle: "Track every parcel from Booking Number to verified OTP delivery" },
   payments: { title: "Accounts & Payments", subtitle: "Conductor revenue, conductor payouts, and COD customer settlements" },
   complaints: { title: "Complaints, Accidents & Care", subtitle: "Roadside accident response, customer disputes & care desk" },
   pricing: { title: "Pricing & Tariffs", subtitle: "Configure base fares, weight rates, transfer fees & commission shares" },
-  "live-map": { title: "Live Sri Lanka Map", subtitle: "Real-time directional bus tracking across all active corridors" },
-  reports: { title: "Reports & Analytics", subtitle: "Corridor earnings, delivery KPIs, and downloadable CSV exports" },
+  "live-map": { title: "Live Sri Lanka Map", subtitle: "Real-time OpenStreetMap directional bus tracking across all corridors" },
+  reports: { title: "Reports & Analytics", subtitle: "Live corridor earnings, delivery KPIs, and downloadable CSV exports" },
   settings: { title: "System Settings", subtitle: "QR HMAC security, receiver OTP policies, and alert rules" },
 };
 
-// Valid Admin page identifiers used for sidebar navigation and optional ?page= deep links.
 const VALID_ADMIN_PAGES: AdminPageId[] = [
   "login",
   "forgot-password",
   "dashboard",
   "hubs",
+  "bus-management",
+  "conductors",
   "customers",
   "roles",
   "buses-routes",
@@ -127,17 +138,15 @@ const VALID_ADMIN_PAGES: AdminPageId[] = [
   "settings",
 ];
 
-/** Reads an optional ?page=<id> URL parameter so any Admin screen can be opened directly. */
 function getInitialAdminPage(): AdminPageId {
   const param = new URLSearchParams(window.location.search).get("page") as AdminPageId | null;
   return param && VALID_ADMIN_PAGES.includes(param) ? param : "dashboard";
 }
 
 /**
- * Main BusBox Admin Portal component managing navigation across all 14 screens and shared interactive state.
+ * Main BusBox Admin Portal component managing navigation across all screens and live shared Supabase state.
  */
 export function App() {
-  // Hold the requested destination until the demo sign-in is complete.
   const [destination, setDestination] = useState(getInitialAdminPage);
   const [activePage, setActivePage] = useState<AdminPageId>(
     destination === "forgot-password" ? "forgot-password" : "login"
@@ -145,8 +154,15 @@ export function App() {
   const [demoAccount, setDemoAccount] = useState<DemoAdmin>();
   const [adminName, setAdminName] = useState("Ahamed");
   const [apiMode, setApiMode] = useState<"checking" | "live" | "demo">("checking");
+  const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
-  // Return to the login screen without leaving a dashboard link in the address bar.
+  function showBanner(tone: "success" | "error", text: string) {
+    setBanner({ tone, text });
+    window.setTimeout(() => {
+      setBanner((prev) => (prev?.text === text ? null : prev));
+    }, 5000);
+  }
+
   function handleLogout() {
     setStoredAdminToken(null);
     setIsSimulating(false);
@@ -158,6 +174,7 @@ export function App() {
 
   // Live frontend state hydrated exclusively from the shared Supabase API (zero hardcoded dummy records).
   const [hubs, setHubs] = useState<AdminHub[]>([]);
+  const [busOperators, setBusOperators] = useState<AdminBusOperator[]>([]);
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [users, setUsers] = useState<AdminUserRole[]>([]);
   const [buses, setBuses] = useState<AdminBus[]>([]);
@@ -189,6 +206,7 @@ export function App() {
     try {
       const live = await fetchAdminOverview();
       setHubs(live.hubs ?? []);
+      setBusOperators(live.busOperators ?? []);
       setCustomers(live.customers ?? []);
       setUsers(live.users ?? []);
       setBuses(live.buses ?? []);
@@ -205,14 +223,19 @@ export function App() {
     }
   }
 
-  // Live map selection and GPS motion simulator state.
   const [selectedBusPlate, setSelectedBusPlate] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
 
-  // Active modal state for quick actions, notifications, and Customer Care.
+  // Active modal state + preset staff role when opening CreateRoleUserModal from dedicated screens.
   const [modal, setModal] = useState<
     null | "add-hub" | "add-route" | "add-bus" | "create-role" | "notifications" | "customer-care"
   >(null);
+  const [createRolePreset, setCreateRolePreset] = useState<AdminUserRole["role"]>("Hub Operator");
+
+  function openCreateStaffModal(preset: AdminUserRole["role"]) {
+    setCreateRolePreset(preset);
+    setModal("create-role");
+  }
 
   // Smoothly drives buses along authentic OpenStreetMap Sri Lankan highway coordinates with exact road bearing rotation.
   useEffect(() => {
@@ -244,9 +267,9 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [isSimulating]);
 
-  // --- Interactive Admin Actions (Synced to Shared Supabase API when live) ---
+  // --- Interactive Live Admin Actions (Backed Directly by Shared Supabase API) ---
 
-  function handleAddHub(data: {
+  async function handleAddHub(data: {
     code: string;
     name: string;
     city: string;
@@ -254,84 +277,49 @@ export function App() {
     managerName: string;
     phone: string;
     dailyCapacity: number;
+    managerEmail: string;
+    managerPassword: string;
+    managerNic: string;
+    employeeCode?: string;
   }) {
-    setHubs((prev) => [
-      {
-        id: `hub-${Date.now()}`,
-        activeParcels: 0,
-        status: "Active",
-        ...data,
-      },
-      ...prev,
-    ]);
+    await createHubViaApi(data);
+    await syncLiveOverview();
     setActivePage("hubs");
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void createHubViaApi(data).then(syncLiveOverview).catch(() => {});
-    }
+    showBanner("success", `Hub ${data.code} created & Hub Operator login (${data.managerEmail}) provisioned.`);
   }
 
-  function handleAddRoute(data: {
+  async function handleAddRoute(data: {
     routeCode: string;
     origin: string;
     destination: string;
     stops: string[];
     distanceKm: number;
   }) {
-    setRoutes((prev) => [
-      {
-        id: `rt-${Date.now()}`,
-        activeBuses: 1,
-        status: "Active",
-        ...data,
-      },
-      ...prev,
-    ]);
+    await createRouteViaApi({
+      name: `${data.origin} → ${data.destination}`,
+      stops: data.stops,
+    });
+    await syncLiveOverview();
     setActivePage("buses-routes");
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void createRouteViaApi({
-        name: `${data.origin} → ${data.destination}`,
-        stops: data.stops,
-      }).then(syncLiveOverview).catch(() => {});
-    }
+    showBanner("success", `Route ${data.origin} → ${data.destination} saved to Supabase.`);
   }
 
-  function handleAddBus(data: {
+  async function handleAddBus(data: {
     plateNumber: string;
-    operatorName: string;
-    routeName: string;
-    conductorName: string;
-    capacityKg: number;
+    operatorId?: string;
+    parcelCapacity: number;
   }) {
-    const [orig, dest] = data.routeName.split(/→|->|-/).map((s) => s.trim());
-    const corridor = findRoadCorridor(orig, dest) ?? SRI_LANKA_ROAD_CORRIDORS[0];
-    const startPt = corridor.coordinates[0] ?? [6.9344, 79.8528];
-    const nextPt = corridor.coordinates[1] ?? [7.2906, 80.6337];
-
-    setBuses((prev) => [
-      {
-        id: `bus-${Date.now()}`,
-        activeParcels: 0,
-        status: "On Route",
-        latitude: startPt[0],
-        longitude: startPt[1],
-        roadStepIndex: 0,
-        headingDeg: computeRoadBearingDeg(startPt, nextPt),
-        speedKmh: 45,
-        currentLocation: `${orig || "Colombo Central Hub"}`,
-        ...data,
-      },
-      ...prev,
-    ]);
+    await createBusViaApi({
+      plateNumber: data.plateNumber,
+      parcelCapacity: data.parcelCapacity,
+      operatorId: data.operatorId,
+    });
+    await syncLiveOverview();
     setActivePage("buses-routes");
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void createBusViaApi({
-        plateNumber: data.plateNumber,
-        parcelCapacity: Math.max(10, Math.round(data.capacityKg / 10)),
-      }).then(syncLiveOverview).catch(() => {});
-    }
+    showBanner("success", `Bus ${data.plateNumber} registered in Supabase.`);
   }
 
-  function handleCreateRoleUser(data: {
+  async function handleCreateRoleUser(data: {
     name: string;
     email: string;
     password: string;
@@ -340,8 +328,6 @@ export function App() {
     address: string;
     role: AdminUserRole["role"];
     hubId?: string;
-    assignedScope: string;
-    govCredential: string;
     employeeCode?: string;
     ntcLicenseNo?: string;
     licenseExpiryDate?: string;
@@ -350,126 +336,100 @@ export function App() {
     ntcPermitNo?: string;
     emergencyPhone?: string;
   }) {
-    setUsers((prev) => [
-      {
-        id: `usr-${Date.now()}`,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        nicNumber: data.nicNumber,
-        role: data.role,
-        assignedScope: data.assignedScope,
-        govCredential: data.govCredential,
-        status: "Active",
-        lastActive: "Just provisioned",
-      },
-      ...prev,
-    ]);
-    setActivePage("roles");
-    if (apiMode === "live" && getStoredAdminToken()) {
-      const dbRole =
-        data.role === "Super Admin"
-          ? "ADMIN"
-          : data.role === "Bus Manager"
-            ? "BUS_OPERATOR"
-            : data.role === "Hub Operator"
-              ? "HUB_OPERATOR"
-              : "CONDUCTOR";
-      void createStaffUserViaApi({
-        name: data.name,
-        email: data.email,
-        password: data.password,
-        phone: data.phone,
-        nicNumber: data.nicNumber,
-        address: data.address,
-        role: dbRole,
-        hubId: data.hubId,
-        employeeCode: data.employeeCode,
-        ntcLicenseNo: data.ntcLicenseNo,
-        licenseExpiryDate: data.licenseExpiryDate,
-        companyName: data.companyName,
-        brNumber: data.brNumber,
-        ntcPermitNo: data.ntcPermitNo,
-        emergencyPhone: data.emergencyPhone,
-      }).then(syncLiveOverview).catch(() => {});
-    }
+    const dbRole =
+      data.role === "Super Admin"
+        ? "ADMIN"
+        : data.role === "Bus Manager"
+          ? "BUS_OPERATOR"
+          : data.role === "Hub Operator"
+            ? "HUB_OPERATOR"
+            : "CONDUCTOR";
+
+    await createStaffUserViaApi({
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      phone: data.phone,
+      nicNumber: data.nicNumber,
+      address: data.address,
+      role: dbRole,
+      hubId: data.hubId,
+      employeeCode: data.employeeCode,
+      ntcLicenseNo: data.ntcLicenseNo,
+      licenseExpiryDate: data.licenseExpiryDate,
+      companyName: data.companyName,
+      brNumber: data.brNumber,
+      ntcPermitNo: data.ntcPermitNo,
+      emergencyPhone: data.emergencyPhone,
+    });
+    await syncLiveOverview();
+    if (data.role === "Bus Manager") setActivePage("bus-management");
+    else if (data.role === "Conductor") setActivePage("conductors");
+    else if (data.role === "Hub Operator") setActivePage("hubs");
+    else setActivePage("roles");
+    showBanner("success", `${data.role} account created (${data.email}). Ready to sign in.`);
+  }
+
+  function handleUpdateBusOperatorApproval(operatorId: string, approvalStatus: "APPROVED" | "SUSPENDED") {
+    void updateBusOperatorStatusViaApi(operatorId, approvalStatus)
+      .then(async () => {
+        await syncLiveOverview();
+        showBanner("success", `Bus operator status updated to ${approvalStatus}.`);
+      })
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Update failed."));
   }
 
   function handleVerifyCustomer(customerId: string, status: "Verified" | "Rejected") {
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === customerId ? { ...c, verificationStatus: status } : c))
-    );
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void verifyCustomerViaApi(
-        customerId,
-        status === "Verified" ? "VERIFIED" : "REJECTED"
-      ).then(syncLiveOverview).catch(() => {});
-    }
+    void verifyCustomerViaApi(customerId, status === "Verified" ? "VERIFIED" : "REJECTED")
+      .then(async () => {
+        await syncLiveOverview();
+        showBanner("success", `Customer KYC status set to ${status}.`);
+      })
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "KYC update failed."));
   }
 
   function handleToggleCustomerBan(customerId: string) {
     const target = customers.find((c) => c.id === customerId);
     const nextActive = target ? target.status !== "Active" : false;
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.id === customerId
-          ? {
-              ...c,
-              status: c.status === "Active" ? "Banned" : "Active",
-              banReason: c.status === "Active" ? "Suspended by Admin moderation" : undefined,
-            }
-          : c
-      )
-    );
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void updateUserActiveViaApi(
-        customerId,
-        nextActive,
-        nextActive ? null : "Suspended by Admin moderation"
-      ).catch(() => {});
-    }
+    void updateUserActiveViaApi(customerId, nextActive, nextActive ? null : "Suspended by Admin moderation")
+      .then(syncLiveOverview)
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Failed to update customer."));
   }
 
   function handleToggleUserStatus(userId: string) {
     const target = users.find((u) => u.id === userId);
     const nextActive = target ? target.status !== "Active" : false;
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === userId ? { ...u, status: u.status === "Active" ? "Suspended" : "Active" } : u
-      )
-    );
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void updateUserActiveViaApi(userId, nextActive).catch(() => {});
-    }
+    void updateUserActiveViaApi(userId, nextActive)
+      .then(syncLiveOverview)
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Failed to update user status."));
   }
 
   function handleProcessPayout(payoutId: string) {
-    setPayouts((prev) => prev.map((p) => (p.id === payoutId ? { ...p, status: "Paid" } : p)));
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void paySettlementViaApi(payoutId).then(syncLiveOverview).catch(() => {});
-    }
+    void paySettlementViaApi(payoutId)
+      .then(syncLiveOverview)
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Payout settlement failed."));
   }
 
   function handleResolveIncident(incidentId: string) {
     const target = incidents.find((i) => i.id === incidentId);
-    setIncidents((prev) => prev.map((i) => (i.id === incidentId ? { ...i, status: "Resolved" } : i)));
-    if (apiMode === "live" && getStoredAdminToken() && target?.kind) {
-      void resolveIncidentViaApi(target.kind, incidentId).then(syncLiveOverview).catch(() => {});
-    }
+    if (!target?.kind) return;
+    void resolveIncidentViaApi(target.kind, incidentId)
+      .then(syncLiveOverview)
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Could not resolve incident."));
   }
 
   function handleSavePricing(nextPricing: AdminPricingConfig) {
     setPricing(nextPricing);
-    if (apiMode === "live" && getStoredAdminToken()) {
-      void savePricingViaApi(nextPricing).then(syncLiveOverview).catch(() => {});
-    }
+    void savePricingViaApi(nextPricing)
+      .then(syncLiveOverview)
+      .catch((err) => showBanner("error", err instanceof Error ? err.message : "Could not save tariff rules."));
   }
 
   function handleMarkAllNotificationsRead() {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   }
 
-  // --- Full-screen Authentication Screens (01 & 02) ---
+  // --- Full-screen Authentication Screens ---
   if (activePage === "login") {
     return (
       <>
@@ -516,12 +476,14 @@ export function App() {
     );
   }
 
-  // --- Unified Light Sidebar & Top Bar for Screens 03–14 ---
+  // --- Unified Light Sidebar & Top Bar ---
   const navItems: SidebarNavItem[] = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: activePage === "dashboard", onClick: () => setActivePage("dashboard") },
-    { id: "hubs", label: "Hubs", icon: <Building2 className="h-5 w-5" />, active: activePage === "hubs", onClick: () => setActivePage("hubs") },
+    { id: "hubs", label: "Hubs & Operators", icon: <Building2 className="h-5 w-5" />, active: activePage === "hubs", onClick: () => setActivePage("hubs") },
+    { id: "bus-management", label: "Bus Management", icon: <Briefcase className="h-5 w-5" />, active: activePage === "bus-management", onClick: () => setActivePage("bus-management") },
+    { id: "conductors", label: "Conductors", icon: <UserCheck className="h-5 w-5" />, active: activePage === "conductors", onClick: () => setActivePage("conductors") },
     { id: "customers", label: "Customers & Ban", icon: <Users className="h-5 w-5" />, active: activePage === "customers", onClick: () => setActivePage("customers") },
-    { id: "roles", label: "Users & Roles", icon: <ShieldCheck className="h-5 w-5" />, active: activePage === "roles", onClick: () => setActivePage("roles") },
+    { id: "roles", label: "All Users & Roles", icon: <ShieldCheck className="h-5 w-5" />, active: activePage === "roles", onClick: () => setActivePage("roles") },
     { id: "buses-routes", label: "Buses & Routes", icon: <Bus className="h-5 w-5" />, active: activePage === "buses-routes", onClick: () => setActivePage("buses-routes") },
     { id: "parcels", label: "Parcels", icon: <Package className="h-5 w-5" />, active: activePage === "parcels", onClick: () => setActivePage("parcels") },
     { id: "payments", label: "Accounts & Payments", icon: <CreditCard className="h-5 w-5" />, active: activePage === "payments", onClick: () => setActivePage("payments") },
@@ -532,14 +494,15 @@ export function App() {
     { id: "settings", label: "Settings", icon: <Settings className="h-5 w-5" />, active: activePage === "settings", onClick: () => setActivePage("settings") },
   ];
 
-  // Three Admin quick action keys paired beside mandatory Notification & Complaint icons.
+  // Three Admin quick action keys: Add Hub (+Login), Add Bus Manager (+Login), Add Conductor (+Login).
   const quickActions: TopbarQuickAction[] = [
     { id: "add-hub", label: "Add Hub", icon: <Plus className="h-3.5 w-3.5" />, primary: true, onClick: () => setModal("add-hub") },
-    { id: "add-route", label: "Add Route", icon: <Bus className="h-3.5 w-3.5" />, onClick: () => setModal("add-route") },
-    { id: "create-role", label: "Create Role", icon: <ShieldCheck className="h-3.5 w-3.5" />, onClick: () => setModal("create-role") },
+    { id: "add-bus-user", label: "Add Bus User", icon: <Briefcase className="h-3.5 w-3.5" />, onClick: () => openCreateStaffModal("Bus Manager") },
+    { id: "add-conductor", label: "Add Conductor", icon: <UserCheck className="h-3.5 w-3.5" />, onClick: () => openCreateStaffModal("Conductor") },
   ];
 
   const header = PAGE_HEADERS[activePage];
+  const conductorUsers = users.filter((u) => u.role === "Conductor");
 
   return (
     <>
@@ -555,6 +518,19 @@ export function App() {
         onComplaintsClick={() => setActivePage("complaints")}
         onCustomerCareClick={() => setModal("customer-care")}
       >
+        {banner ? (
+          <div
+            role="status"
+            className={`mb-4 rounded-xl border px-4 py-3 text-xs font-semibold ${
+              banner.tone === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-red-200 bg-[#FEF2F2] text-[#B91C1C]"
+            }`}
+          >
+            {banner.text}
+          </div>
+        ) : null}
+
         {activePage === "dashboard" ? (
           <DashboardPage
             buses={buses}
@@ -570,7 +546,28 @@ export function App() {
         ) : null}
 
         {activePage === "hubs" ? (
-          <HubsPage hubs={hubs} onOpenAddHub={() => setModal("add-hub")} />
+          <HubsPage
+            hubs={hubs}
+            onOpenAddHub={() => setModal("add-hub")}
+            onOpenAddHubOperator={() => openCreateStaffModal("Hub Operator")}
+          />
+        ) : null}
+
+        {activePage === "bus-management" ? (
+          <BusManagementPage
+            operators={busOperators}
+            onOpenAddBusOperator={() => openCreateStaffModal("Bus Manager")}
+            onUpdateApproval={handleUpdateBusOperatorApproval}
+          />
+        ) : null}
+
+        {activePage === "conductors" ? (
+          <ConductorsPage
+            conductors={conductorUsers}
+            conductorRevenue={conductorRevenue}
+            onOpenAddConductor={() => openCreateStaffModal("Conductor")}
+            onToggleConductorStatus={handleToggleUserStatus}
+          />
         ) : null}
 
         {activePage === "customers" ? (
@@ -584,7 +581,7 @@ export function App() {
         {activePage === "roles" ? (
           <UsersRolesPage
             users={users}
-            onOpenCreateUser={() => setModal("create-role")}
+            onOpenCreateUser={() => openCreateStaffModal("Hub Operator")}
             onToggleUserStatus={handleToggleUserStatus}
           />
         ) : null}
@@ -652,10 +649,15 @@ export function App() {
         <AddRouteModal onClose={() => setModal(null)} onSubmit={handleAddRoute} />
       ) : null}
       {modal === "add-bus" ? (
-        <AddBusModal onClose={() => setModal(null)} onSubmit={handleAddBus} />
+        <AddBusModal operators={busOperators} onClose={() => setModal(null)} onSubmit={handleAddBus} />
       ) : null}
       {modal === "create-role" ? (
-        <CreateRoleUserModal hubs={hubs} onClose={() => setModal(null)} onSubmit={handleCreateRoleUser} />
+        <CreateRoleUserModal
+          hubs={hubs}
+          initialRole={createRolePreset}
+          onClose={() => setModal(null)}
+          onSubmit={handleCreateRoleUser}
+        />
       ) : null}
       {modal === "notifications" ? (
         <NotificationsModal

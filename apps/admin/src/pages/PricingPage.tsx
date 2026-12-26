@@ -1,5 +1,5 @@
 // Pricing & Tariffs screen matching Figma 11 — Admin Pricing & Tariffs with live multi-leg calculator.
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Calculator, CheckCircle2 } from "lucide-react";
 import { Button } from "@busbox/ui";
 import type { AdminPricingConfig } from "../services/adminData";
@@ -15,6 +15,11 @@ interface PricingPageProps {
 export function PricingPage({ pricing, onSavePricing }: PricingPageProps) {
   const [form, setForm] = useState<AdminPricingConfig>(pricing);
   const [savedBanner, setSavedBanner] = useState(false);
+
+  // Sync form inputs whenever live pricing_rules finish loading from Supabase.
+  useEffect(() => {
+    setForm(pricing);
+  }, [pricing]);
 
   // Sample parcel inputs used for the live fare estimator panel.
   const [sampleWeight, setSampleWeight] = useState(4.5);

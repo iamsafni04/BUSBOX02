@@ -11,10 +11,27 @@ export interface AdminHub {
   city: string;
   province: string;
   managerName: string;
+  managerEmail?: string;
   phone: string;
   activeParcels: number;
   dailyCapacity: number;
   status: "Active" | "Maintenance";
+}
+
+/** Registered Bus Management operator company provisioned & governed by Admin. */
+export interface AdminBusOperator {
+  id: string;
+  profileId: string;
+  companyName: string;
+  managerName: string;
+  email: string;
+  phone: string;
+  nicNumber: string;
+  registrationNo: string;
+  ntcPermitNo: string;
+  approvalStatus: "PENDING" | "APPROVED" | "SUSPENDED";
+  active: boolean;
+  busCount: number;
 }
 
 /** B2B or individual customer account with KYC verification review and ban moderation controls. */
