@@ -88,7 +88,10 @@ export function LiveDispatch() {
     void change(()=>backend().assign(read("bus"),read("route"),read("conductor"),start,end,target.id));
   }
 
-  if (!data) return <div className="panel">{error ? <><p role="alert">{error}</p><div className="row mt-3"><button className="soft" onClick={()=>reload(n=>n+1)}>Retry</button><Link to="/buses">My buses</Link><Link to="/network">Network totals</Link></div></> : "Loading depot..."}</div>;
+  if (!data) return <>
+    {error && (pathname === "/dashboard" || tracking) && <MapPanel live={tracking} tick={0} signals={[]}/>}
+    <div className="panel">{error ? <><p role="alert">{error}</p><div className="row mt-3"><button className="soft" onClick={()=>reload(n=>n+1)}>Retry</button><Link to="/buses">My buses</Link><Link to="/network">Network totals</Link></div></> : "Loading depot..."}</div>
+  </>;
   const fixed=data.destinations.find(d=>d.id===data.targets[routeId]);
   const active = data.trips.filter(running);
   const incidents = data.trips.filter(t=>t.incident || t.status==="BREAKDOWN");
@@ -96,7 +99,7 @@ export function LiveDispatch() {
     tracking ? data.trips.filter(t=>running(t)||t.status==="SCHEDULED") : data.trips;
   if (pathname==="/dashboard") return <DepotDashboard data={data} active={active}/>;
   if (tracking) return <div className="split">
-    <MapPanel live tick={0} signals={active}/>
+    <MapPanel live tick={0} signals={active} depot={data.depot}/>
     <section className="panel grid gap-4 content-start">
       <h3>Active Bus Trips (Live)</h3><p>Phone GPS ? Updates every 15 seconds</p>
       {!visible.length && <p>No matching trips.</p>}
@@ -204,7 +207,7 @@ function DepotDashboard({data,active}:{data:Operations;active:Trip[]}) {
     ]}/>
     <div className="row"><Link className="soft" to="/network">Route and depot directory</Link><Link className="soft" to="/availability">Incoming buses ({data.incoming.length})</Link></div>
     <div className="split">
-      <MapPanel live={false} tick={0} signals={active}/>
+      <MapPanel live={false} tick={0} signals={active} depot={data.depot}/>
       <div className="grid gap-4 min-w-0">
         <section className="panel">
           <div className="row"><h3>Recent arrivals</h3><Link to="/assignments">Trips →</Link></div>
