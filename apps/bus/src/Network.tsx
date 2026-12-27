@@ -1,21 +1,20 @@
 // Render the dashboard and the simulated fleet feed on the original Figma map.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { LiveBusMarker, SriLankaOsmMap, SRI_LANKA_ROAD_CORRIDORS, type OsmRoutePolyline } from "@busbox/ui";
+import { LiveBusMarker, SriLankaOsmMap, SRI_LANKA_HUBS, SRI_LANKA_ROAD_CORRIDORS, type OsmHubPin, type OsmRoutePolyline } from "@busbox/ui";
 import { Grid, Metrics } from "./Common";
 import { arrivals, buses, upcoming, time } from "./services/fleet";
 import type { Trip } from "./services/backend";
 import island from "./routes.svg";
 
-const FLEET_CORRIDORS: OsmRoutePolyline[] = SRI_LANKA_ROAD_CORRIDORS.filter((c) =>
-  ["moratuwa-colombo", "colombo-kandy", "colombo-batticaloa", "batticaloa-jaffna", "colombo-galle"].includes(c.id)
-).map((c) => ({
+const FLEET_CORRIDORS: OsmRoutePolyline[] = SRI_LANKA_ROAD_CORRIDORS.map((c) => ({
   id: c.id,
   label: `${c.name} (${c.distanceKm} km)`,
   coordinates: c.coordinates,
   color: "#DC2626",
-  weight: 3.5,
+  weight: 3,
 }));
+const OVERVIEW_CITIES = new Set(["Colombo", "Kandy", "Batticaloa", "Jaffna", "Matara", "Trincomalee", "Anuradhapura"]);
 
 // Overlay geometry is relative to the Figma map, not the browser viewport.
 const lines = [
@@ -47,26 +46,60 @@ const colors = [
   "#2563eb",
 ];
 
-// Keep all labels anchored to their vehicle while the panel resizes.
-export function MapPanel({ live, tick, signals }: { live: boolean; tick: number; signals?: Trip[] }) {
-  // Use the shared road map for connected trips. Show only measured phone locations.
-  if(signals){
-    const markers=signals.flatMap(trip=>{
-      if(!trip.gps)return [];
-      const fix=trip.gps,lat=Number(fix.latitude),lng=Number(fix.longitude);
-      if(!Number.isFinite(lat)||!Number.isFinite(lng))return [];
-      const age=Date.now()-Date.parse(fix.recorded_at);
-      return [{id:trip.id,plateNumber:trip.plate,label:trip.plate+(age>=0&&age<120000?"":" (last known)"),
-        lat,lng,headingDeg:Number(fix.heading_deg??0)}];
-    });
-    return <section className="panel min-w-0">
-      <div className="row mb-4"><h3>Sri Lanka bus routes</h3>
-        {live?<span className="badge">PHONE GPS</span>:<Link to="/monitoring">Live Monitoring</Link>}
+// Fit the island's reference corridors on open and keep phone fixes separate from hub pins.
+function DepotRoadMap({ live, signals, depot }: { live: boolean; signals: Trip[]; depot?: string | null }) {
+  const [view, setView] = useState(0);
+  const depotName = depot?.trim().toLowerCase().replace(/\s*\([a-z0-9-]+\)$/, "");
+  const currentHub = SRI_LANKA_HUBS.find(hub => (
+    depotName === hub.city.toLowerCase() || depotName === hub.name.toLowerCase()
+  ));
+  const hubs = useMemo<OsmHubPin[]>(() => SRI_LANKA_HUBS
+    .filter(hub => OVERVIEW_CITIES.has(hub.city) || hub.code === currentHub?.code)
+    .map(hub => ({
+      id: hub.code,
+      name: hub.city,
+      lat: hub.lat,
+      lng: hub.lng,
+      tone: hub.code === currentHub?.code ? "green" : "red",
+    })), [currentHub?.code]);
+  const markers = signals.flatMap(trip => {
+    const fix = trip.gps;
+    if (!fix || fix.latitude == null || fix.longitude == null) return [];
+    const lat = Number(fix.latitude);
+    const lng = Number(fix.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return [];
+    const age = Date.now() - Date.parse(fix.recorded_at);
+    const heading = Number(fix.heading_deg ?? 0);
+    return [{
+      id: trip.id,
+      plateNumber: trip.plate,
+      label: trip.plate + (age >= 0 && age < 120000 ? "" : " (last known)"),
+      lat,
+      lng,
+      headingDeg: Number.isFinite(heading) ? heading : 0,
+    }];
+  });
+  const googleQuery = currentHub ? `${currentHub.lat},${currentHub.lng}` : "Sri Lanka";
+  return <section className="panel min-w-0" aria-label="Sri Lanka road map">
+    <div className="mb-4 grid gap-2">
+      <div className="row flex-wrap">
+        <h3>Sri Lanka bus routes</h3>
+        {live ? <span className="badge">PHONE GPS</span> : <Link to="/monitoring">Live Monitoring</Link>}
       </div>
-      <SriLankaOsmMap routes={FLEET_CORRIDORS} buses={markers} heightClass="h-[380px]"/>
-      {!markers.length&&<p>Waiting for conductor GPS</p>}
-    </section>;
-  }
+      <div className="row flex-wrap">
+        <button type="button" className="soft" onClick={() => setView(value => value + 1)}>Show all Sri Lanka</button>
+        <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(googleQuery)}`}>Open in Google Maps</a>
+      </div>
+      {currentHub && <p><span className="text-green-700">●</span> {currentHub.city} depot</p>}
+    </div>
+    <SriLankaOsmMap key={view} routes={FLEET_CORRIDORS} hubs={hubs} buses={markers} heightClass="h-[420px] sm:h-[480px]"/>
+    {!markers.length && <p>{signals.length ? "Waiting for conductor GPS" : "No active bus trips to track."}</p>}
+  </section>;
+}
+
+// Keep all labels anchored to their vehicle while the panel resizes.
+export function MapPanel({ live, tick, signals, depot }: { live: boolean; tick: number; signals?: Trip[]; depot?: string | null }) {
+  if (signals) return <DepotRoadMap live={live} signals={signals} depot={depot}/>;
   return (
     <section className="panel">
       <div className="row mb-4">
