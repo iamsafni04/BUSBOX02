@@ -333,19 +333,20 @@ export async function registerCorporate(
   return buildCustomerAccount(data.user, fullName, detailsRow as CustomerProfileRow);
 }
 
-// Sign in an Individual customer with phone number and password.
+// Sign in an Individual customer with phone number (or email) and password.
 export async function loginIndividual(
-  phone: string,
+  phoneOrEmail: string,
   password: string
 ): Promise<CustomerAccount> {
-  const authEmail = phoneToAuthEmail(phone);
+  const clean = phoneOrEmail.trim();
+  const authEmail = clean.includes("@") ? clean.toLowerCase() : phoneToAuthEmail(clean);
   const { data, error } = await supabase.auth.signInWithPassword({
     email: authEmail,
     password,
   });
 
   if (error || !data.user) {
-    throw new Error(error?.message || "Invalid phone number or password.");
+    throw new Error(error?.message || "Invalid phone number/email or password.");
   }
 
   return fetchFullCustomerAccount(data.user);

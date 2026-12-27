@@ -436,22 +436,19 @@ export function App() {
         <LoginPage
           demoAccount={demoAccount}
           onSignUp={setDemoAccount}
-          onApiLogin={
-            apiMode === "live"
-              ? async (email, password) => {
-                  try {
-                    const user = await loginAdminViaApi(email, password);
-                    await syncLiveOverview();
-                    return { ok: true, name: user.displayName };
-                  } catch (err) {
-                    return {
-                      ok: false,
-                      error: err instanceof Error ? err.message : "Admin login failed.",
-                    };
-                  }
-                }
-              : undefined
-          }
+          onApiLogin={async (email, password) => {
+            try {
+              const user = await loginAdminViaApi(email, password);
+              setApiMode("live");
+              await syncLiveOverview();
+              return { ok: true, name: user.displayName };
+            } catch (err) {
+              return {
+                ok: false,
+                error: err instanceof Error ? err.message : "Admin login failed.",
+              };
+            }
+          }}
           onLoginSuccess={(name) => {
             setAdminName(name);
             setActivePage(destination === "login" || destination === "forgot-password" ? "dashboard" : destination);
