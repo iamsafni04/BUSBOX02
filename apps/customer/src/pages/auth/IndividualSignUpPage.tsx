@@ -95,7 +95,7 @@ export function IndividualSignUpPage({ onCustomerCareClick }: Props) {
       {step === 2 && (
         <IndividualStepPersonalDetails
           data={personal}
-          onChange={(field, value) => setPersonal({ ...personal, [field]: value })}
+          onChange={(field, value) => setPersonal((prev) => ({ ...prev, [field]: value }))}
           onBack={() => navigate("/signup")}
           onNext={() => setStep(3)}
         />

@@ -2,6 +2,11 @@
 import { useState, type FormEvent } from "react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationAccount from "../../assets/auth/illustration-account.svg";
+import {
+  SRI_LANKA_PROVINCES,
+  getDistrictsForProvince,
+  getProvinceForDistrict,
+} from "../../constants/sriLankaLocations";
 
 
 // Form fields collected (Personal details).
@@ -33,6 +38,24 @@ export function IndividualStepPersonalDetails({
   onNext,
 }: IndividualStepPersonalDetailsProps) {
   const [error, setError] = useState("");
+  const availableDistricts = getDistrictsForProvince(data.province);
+
+  // Auto-fill province when a Sri Lankan district is selected.
+  function handleDistrictChange(district: string) {
+    onChange("district", district);
+    const matchedProvince = getProvinceForDistrict(district);
+    if (matchedProvince) {
+      onChange("province", matchedProvince);
+    }
+  }
+
+  // Filter districts when a province is selected and clear mismatching district.
+  function handleProvinceChange(province: string) {
+    onChange("province", province);
+    if (province && data.district && getProvinceForDistrict(data.district) !== province) {
+      onChange("district", "");
+    }
+  }
 
   // Require first name, last name, and phone number
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -173,28 +196,38 @@ export function IndividualStepPersonalDetails({
             <label htmlFor="signup-district" className="text-[13px] font-semibold text-[#111827]">
               District
             </label>
-            <input
+            <select
               id="signup-district"
-              type="text"
               value={data.district}
-              onChange={(e) => onChange("district", e.target.value)}
-              placeholder="Enter district"
+              onChange={(e) => handleDistrictChange(e.target.value)}
               className={inputClass}
-            />
+            >
+              <option value="">Select district</option>
+              {availableDistricts.map((district) => (
+                <option key={district} value={district}>
+                  {district}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-province" className="text-[13px] font-semibold text-[#111827]">
               Province
             </label>
-            <input
+            <select
               id="signup-province"
-              type="text"
               value={data.province}
-              onChange={(e) => onChange("province", e.target.value)}
-              placeholder="Enter province"
+              onChange={(e) => handleProvinceChange(e.target.value)}
               className={inputClass}
-            />
+            >
+              <option value="">Select province</option>
+              {SRI_LANKA_PROVINCES.map((province) => (
+                <option key={province} value={province}>
+                  {province}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

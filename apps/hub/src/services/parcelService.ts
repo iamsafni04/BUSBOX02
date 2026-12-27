@@ -1,4 +1,4 @@
-// Parcel, Trip, and Dashboard service for BusBox Hub Management.
+// Parcel, Trip, and Dashboard service for BusBox Hub Management (merged with Customer Portal & RPC compatibility).
 import { supabase } from "./supabaseClient";
 
 export interface ParcelRecord {
@@ -11,6 +11,9 @@ export interface ParcelRecord {
   bus: string;
   handoverStatus: string;
   parcelStatus: string;
+  description?: string | null;
+  weightKg?: number | null;
+  dimensions?: string | null;
   timestamp: string;
 }
 
@@ -26,6 +29,9 @@ function mapParcelRow(row: Record<string, unknown>): ParcelRecord {
     bus: row.bus_number ? String(row.bus_number) : "—",
     handoverStatus: String(row.handover_status ?? ""),
     parcelStatus: String(row.parcel_status ?? ""),
+    description: row.description ? String(row.description) : null,
+    weightKg: typeof row.weight_kg === "number" ? row.weight_kg : row.weight_kg ? Number(row.weight_kg) : null,
+    dimensions: row.dimensions ? String(row.dimensions) : null,
     timestamp: new Date(String(row.created_at)).toLocaleString("en-GB", {
       day: "2-digit",
       month: "short",
@@ -38,10 +44,17 @@ function mapParcelRow(row: Record<string, unknown>): ParcelRecord {
 
 export const parcelService = {
   /** Fetch incoming parcels dropped off by customers (including Customer Portal bookings) or handed over by conductors. */
-  async getReceivedParcels(source: "customer" | "conductor", list: "hub" | "conductor" = "hub"): Promise<ParcelRecord[]> {
+  async getReceivedParcels(
+    source: "customer" | "conductor",
+    list: "hub" | "conductor" = "hub",
+    hubFilter?: string
+  ): Promise<ParcelRecord[]> {
     let query = supabase.from("parcels").select("*");
     if (source === "customer") {
       query = query.in("source", ["customer", "CUSTOMER_PORTAL"]);
+      if (hubFilter) {
+        query = query.ilike("origin_hub", `%${hubFilter}%`);
+      }
     } else {
       query = query.eq("source", "conductor").eq("list_type", list);
     }
@@ -51,10 +64,19 @@ export const parcelService = {
   },
 
   /** Fetch outgoing parcels awaiting receiver collection or dispatched with conductors. */
-  async getSentParcels(mode: "receiver" | "conductor", list: "hub" | "conductor" = "hub"): Promise<ParcelRecord[]> {
+  async getSentParcels(
+    mode: "receiver" | "conductor",
+    list: "hub" | "conductor" = "hub",
+    hubFilter?: string
+  ): Promise<ParcelRecord[]> {
     let query = supabase.from("parcels").select("*");
     if (mode === "receiver") {
       query = query.or("source.eq.receiver,parcel_status.in.(READY_FOR_COLLECTION,DELIVERED,AT_ORIGIN_HUB,AT_TRANSFER_HUB)");
+      if (hubFilter) {
+        query = query.ilike("destination_hub", `%${hubFilter}%`);
+      }
+    } else if (list === "hub") {
+      query = query.or("source.eq.conductor,parcel_status.in.(Ready,AT_ORIGIN_HUB)");
     } else {
       query = query.eq("source", "conductor").eq("list_type", list);
     }
@@ -90,17 +112,22 @@ export const parcelService = {
   },
 
   /** Mark a parcel as accepted at the origin hub and log a live customer tracking event. */
-  async acceptParcel(parcelId: string): Promise<void> {
+  async acceptParcel(parcelId: string, hubCode = "CMB-01"): Promise<void> {
     const { error } = await supabase
       .from("parcels")
-      .update({ parcel_status: "AT_ORIGIN_HUB", handover_status: "Drop-off Verified" })
+      .update({
+        parcel_status: "AT_ORIGIN_HUB",
+        handover_status: "Drop-off Verified",
+        source: "customer",
+        list_type: "hub",
+      })
       .eq("id", parcelId);
     if (error) throw new Error(error.message);
 
     await supabase.from("parcel_events").insert({
       parcel_id: parcelId,
-      title: "Accepted at Origin Hub (QR Label Issued)",
-      hub_code: "CMB-01",
+      title: `Accepted at Hub ${hubCode} (QR Label Issued)`,
+      hub_code: hubCode,
       status: "AT_ORIGIN_HUB",
     });
   },
@@ -126,7 +153,6 @@ export const parcelService = {
       p_method: "OTP",
     });
     if (error) {
-      // Fallback to direct parcel update + timeline event when RPC function is not installed yet.
       const { error: updErr } = await supabase
         .from("parcels")
         .update({ parcel_status: "DELIVERED", handover_status: "Collected" })
@@ -137,7 +163,7 @@ export const parcelService = {
       await supabase.from("parcel_events").insert({
         parcel_id: parcelId,
         title: "Delivered to receiver (OTP Verified)",
-        hub_code: "CMB-01",
+        hub_code: "HUB",
         status: "DELIVERED",
       });
     }
@@ -177,14 +203,36 @@ export const parcelService = {
     };
   },
 
+  /** Fetch parcels booked by customers that are still awaiting drop-off at this hub. */
+  async getAwaitingParcels(hubFilter?: string): Promise<ParcelRecord[]> {
+    let query = supabase.from("parcels").select("*").eq("parcel_status", "BOOKED");
+    if (hubFilter) {
+      query = query.ilike("origin_hub", `%${hubFilter}%`);
+    }
+    const { data, error } = await query.order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapParcelRow);
+  },
+
   /** Fetch live summary counts for the 4 Hub Dashboard KPI cards. */
-  async getDashboardCounts() {
+  async getDashboardCounts(hubFilter?: string) {
+    let receivedQuery = supabase
+      .from("parcels")
+      .select("id", { count: "exact", head: true })
+      .neq("parcel_status", "BOOKED");
+    let readyQuery = supabase
+      .from("parcels")
+      .select("id", { count: "exact", head: true })
+      .in("parcel_status", ["Ready", "AT_ORIGIN_HUB", "AT_TRANSFER_HUB", "READY_FOR_COLLECTION"]);
+
+    if (hubFilter) {
+      receivedQuery = receivedQuery.ilike("origin_hub", `%${hubFilter}%`);
+      readyQuery = readyQuery.or(`origin_hub.ilike.%${hubFilter}%,destination_hub.ilike.%${hubFilter}%`);
+    }
+
     const [receivedRes, readyRes, incomingRes, outgoingRes] = await Promise.all([
-      supabase.from("parcels").select("id", { count: "exact", head: true }),
-      supabase
-        .from("parcels")
-        .select("id", { count: "exact", head: true })
-        .in("parcel_status", ["AT_ORIGIN_HUB", "AT_TRANSFER_HUB", "READY_FOR_COLLECTION", "Ready"]),
+      receivedQuery,
+      readyQuery,
       supabase.from("trips").select("id", { count: "exact", head: true }).in("status", ["ON_ROUTE", "AT_HUB"]),
       supabase.from("trips").select("id", { count: "exact", head: true }).eq("status", "SCHEDULED"),
     ]);
@@ -225,7 +273,7 @@ export const parcelService = {
         minute: "2-digit",
       }),
       badgeClass:
-        row.status === "Completed"
+        row.status === "Completed" || row.status === "DELIVERED"
           ? "bg-[#ECFDF5] text-[#059669]"
           : "bg-[#FEF3C7] text-[#D97706]",
     }));

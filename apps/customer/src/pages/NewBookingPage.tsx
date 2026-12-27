@@ -44,6 +44,10 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
     serviceType: "hub-roadside",
     originMethod: "roadside",
     destinationMethod: "roadside",
+    originHubId: "",
+    destinationHubId: "",
+    originStopName: "",
+    destinationStopName: "",
   });
 
   const [specs, setSpecs] = useState<ParcelSpecsData>({
@@ -76,6 +80,10 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
       serviceType: route.serviceType,
       originMethod: route.originMethod,
       destinationMethod: route.destinationMethod,
+      originHubId: route.originHubId || undefined,
+      destinationHubId: route.destinationHubId || undefined,
+      originStopLabel: route.originStopName || undefined,
+      destinationStopLabel: route.destinationStopName || undefined,
       weightKg,
       dimensionsCm: `${specs.lengthCm}x${specs.widthCm}x${specs.heightCm} cm`,
       category: specs.category,
@@ -98,8 +106,8 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
           <BookingStepSenderReceiver
             sender={sender}
             receiver={receiver}
-            onSenderChange={(field, value) => setSender({ ...sender, [field]: value })}
-            onReceiverChange={(field, value) => setReceiver({ ...receiver, [field]: value })}
+            onSenderChange={(field, value) => setSender((prev) => ({ ...prev, [field]: value }))}
+            onReceiverChange={(field, value) => setReceiver((prev) => ({ ...prev, [field]: value }))}
             onNext={() => setStep(2)}
           />
         )}
@@ -107,6 +115,8 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
         {step === 2 && (
           <BookingStepRoute
             route={route}
+            senderDistrict={sender.district || sender.city}
+            receiverDistrict={receiver.district || receiver.city}
             onChange={setRoute}
             onBack={() => setStep(1)}
             onNext={() => setStep(3)}
@@ -124,8 +134,18 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
 
         {step === 4 && (
           <BookingStepPayment
-            originLabel={sender.city.trim() || sender.district.trim() || "Origin"}
-            destinationLabel={receiver.city.trim() || receiver.district.trim() || "Destination"}
+            originLabel={
+              route.originStopName.trim() ||
+              sender.city.trim() ||
+              sender.district.trim() ||
+              "Origin"
+            }
+            destinationLabel={
+              route.destinationStopName.trim() ||
+              receiver.city.trim() ||
+              receiver.district.trim() ||
+              "Destination"
+            }
             baseFee={feeBreakdown.baseFee}
             serviceFee={feeBreakdown.serviceFee}
             totalLkr={feeBreakdown.totalLkr}

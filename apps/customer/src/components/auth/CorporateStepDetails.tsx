@@ -2,6 +2,11 @@
 import { useState } from "react";
 import { BackIconButton } from "@busbox/ui";
 import businessImg from "../../assets/auth/illustration-business-account-lg.svg";
+import {
+  SRI_LANKA_PROVINCES,
+  getDistrictsForProvince,
+  getProvinceForDistrict,
+} from "../../constants/sriLankaLocations";
 
 // Form fields - Corporate Sign-Up 
 export type CorporateDetailsData = {
@@ -25,6 +30,24 @@ type Props = {
 // 2-column Corporate Details form and validatation.
 export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) {
   const [error, setError] = useState("");
+  const availableDistricts = getDistrictsForProvince(data.province);
+
+  // Auto-fill province when a Sri Lankan district is selected.
+  function handleDistrictChange(district: string) {
+    onChange("district", district);
+    const matchedProvince = getProvinceForDistrict(district);
+    if (matchedProvince) {
+      onChange("province", matchedProvince);
+    }
+  }
+
+  // Filter districts when a province is selected and clear mismatching district.
+  function handleProvinceChange(province: string) {
+    onChange("province", province);
+    if (province && data.district && getProvinceForDistrict(data.district) !== province) {
+      onChange("district", "");
+    }
+  }
 
   // Check required details and continuing to Business Registration.
   function handleNext(e: React.FormEvent) {
@@ -154,28 +177,38 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
             <label htmlFor="corp-district" className="block text-xs font-semibold text-[#111827]">
               District
             </label>
-            <input
+            <select
               id="corp-district"
-              type="text"
               value={data.district}
-              onChange={(e) => onChange("district", e.target.value)}
-              placeholder="Enter district"
+              onChange={(e) => handleDistrictChange(e.target.value)}
               className={inputStyle}
-            />
+            >
+              <option value="">Select district</option>
+              {availableDistricts.map((district) => (
+                <option key={district} value={district}>
+                  {district}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="corp-province" className="block text-xs font-semibold text-[#111827]">
               Province
             </label>
-            <input
+            <select
               id="corp-province"
-              type="text"
               value={data.province}
-              onChange={(e) => onChange("province", e.target.value)}
-              placeholder="Enter province"
+              onChange={(e) => handleProvinceChange(e.target.value)}
               className={inputStyle}
-            />
+            >
+              <option value="">Select province</option>
+              {SRI_LANKA_PROVINCES.map((province) => (
+                <option key={province} value={province}>
+                  {province}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Package } from "lucide-react";
-import { hubApi } from "../services/hubApi";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface RecentActivityRow {
   id: string;
@@ -10,10 +10,21 @@ interface RecentActivityRow {
   badgeClass: string;
 }
 
-export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: string) => void }) {
+export function DashboardPage({
+  hubName = "Colombo Central Hub",
+  hubCode = "CMB-01",
+  onFindParcel,
+  onNavigate,
+}: {
+  hubName?: string;
+  hubCode?: string;
+  onFindParcel?: (parcelId: string) => void;
+  onNavigate?: (path: string) => void;
+}) {
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
   const [recentActivity, setRecentActivity] = useState<RecentActivityRow[]>([]);
+  const [awaitingParcels, setAwaitingParcels] = useState<ParcelRecord[]>([]);
   const [counts, setCounts] = useState({
     parcelsReceived: 0,
     readyForDispatch: 0,
@@ -24,11 +35,19 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
   useEffect(() => {
     let active = true;
     hubApi
-      .getDashboardCounts()
+      .getDashboardCounts(hubName)
       .then((data) => {
         if (active) setCounts(data);
       })
       .catch(() => {});
+    hubApi
+      .getAwaitingParcels(hubName)
+      .then((rows) => {
+        if (active) setAwaitingParcels(rows);
+      })
+      .catch(() => {
+        if (active) setAwaitingParcels([]);
+      });
     hubApi
       .getRecentParcelActivities(5)
       .then((rows) => {
@@ -40,7 +59,7 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
     return () => {
       active = false;
     };
-  }, []);
+  }, [hubName]);
 
   const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,19 +106,23 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
         )}
       </form>
 
-      {/* Today at Colombo Central Hub (CMB-01) */}
+      {/* Today at Hub */}
       <div>
-        <h2 className="text-base font-bold text-[#111827]">Today at Colombo Central Hub (CMB-01)</h2>
+        <h2 className="text-base font-bold text-[#111827]">
+          Today at {hubName} ({hubCode})
+        </h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Parcels received", value: counts.parcelsReceived, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Ready for dispatch", value: counts.readyForDispatch, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Incoming buses", value: counts.incomingBuses, icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Outgoing buses", value: counts.outgoingBuses, icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Parcels received", value: counts.parcelsReceived, path: "/parcels/received/customer", icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Ready for dispatch", value: counts.readyForDispatch, path: "/parcels/sent/conductor", icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Incoming buses", value: counts.incomingBuses, path: "/buses/incoming", icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Outgoing buses", value: counts.outgoingBuses, path: "/buses/outgoing", icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
           ].map((kpi) => (
-            <div
+            <button
               key={kpi.label}
-              className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs"
+              type="button"
+              onClick={() => onNavigate?.(kpi.path)}
+              className="cursor-pointer rounded-2xl border border-[#E5E7EB] bg-white p-5 text-left shadow-xs transition hover:border-[#DC2626]/40 hover:bg-[#FEF2F2]/30"
             >
               <p className="text-sm font-bold text-[#111827]">{kpi.label}</p>
               <div className="mt-4 flex items-center justify-between">
@@ -108,8 +131,54 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
                   {kpi.icon}
                 </span>
               </div>
-            </div>
+            </button>
           ))}
+        </div>
+      </div>
+
+      {/* Awaiting Customer Drop-off */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white">
+        <div className="flex items-center justify-between border-b border-[#F3F4F6] px-6 py-4">
+          <h3 className="text-base font-bold text-[#111827]">Awaiting Customer Drop-off</h3>
+          <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-xs font-bold text-[#DC2626]">
+            {awaitingParcels.length}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#F3F4F6] text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="px-6 py-3">PARCEL</th>
+                <th className="px-6 py-3">SENDER → RECEIVER</th>
+                <th className="px-6 py-3 text-right">DESTINATION</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3F4F6]">
+              {awaitingParcels.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    No parcels awaiting drop-off.
+                  </td>
+                </tr>
+              ) : (
+                awaitingParcels.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => onFindParcel?.(p.id)}
+                    className="cursor-pointer hover:bg-[#F9FAFB]"
+                  >
+                    <td className="px-6 py-3.5 font-bold text-[#111827]">{p.id}</td>
+                    <td className="px-6 py-3.5 text-xs text-[#4B5563]">
+                      {p.sender} → {p.receiver}
+                    </td>
+                    <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">
+                      {p.destination}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

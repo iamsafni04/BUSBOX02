@@ -23,10 +23,12 @@ function badgeStyle(status: string) {
 
 export function SentParcelsPage({
   mode = "conductor",
+  hubName,
   onVerifyOtp,
   onViewDetails,
 }: {
   mode?: "receiver" | "conductor";
+  hubName?: string;
   onVerifyOtp?: (parcelId: string) => void;
   onViewDetails?: (parcelId: string) => void;
 }) {
@@ -54,7 +56,7 @@ export function SentParcelsPage({
   useEffect(() => {
     let active = true;
     hubApi
-      .getSentParcels(mode, subTab)
+      .getSentParcels(mode, subTab, hubName)
       .then((data: ParcelRecord[]) => {
         if (!active) return;
         setRows(
