@@ -1,4 +1,4 @@
-// Authentication service for BusBox Hub Management enforcing Admin-provisioned HUB_OPERATOR accounts.
+// Authentication service for BusBox Hub Management enforcing Admin-provisioned HUB_OPERATOR accounts & loading full profile + assigned hub.
 import { supabase } from "./supabaseClient";
 import { HUB_CONFIG } from "../constants/hubConfig";
 
@@ -6,16 +6,24 @@ export interface HubUser {
   id: string;
   name: string;
   email: string;
+  phone?: string;
+  nicNumber?: string;
+  address?: string;
+  verificationStatus?: string;
   hubId?: string;
   hubCode: string;
   hubName: string;
 }
 
-/** Verifies that an authenticated Supabase user holds an active HUB_OPERATOR (or ADMIN) profile and resolves their assigned hub. */
-async function resolveAuthorizedHubUser(userId: string, email: string, metadata?: Record<string, unknown>): Promise<HubUser> {
+/** Verifies an authenticated Supabase user holds an active HUB_OPERATOR (or ADMIN) profile and resolves their assigned hub. */
+async function resolveAuthorizedHubUser(
+  userId: string,
+  email: string,
+  metadata?: Record<string, unknown>
+): Promise<HubUser> {
   const { data: profile, error: profErr } = await supabase
     .from("profiles")
-    .select("id, display_name, role, active")
+    .select("id, display_name, role, active, phone, nic_number, address, verification_status")
     .eq("id", userId)
     .maybeSingle();
 
@@ -34,6 +42,7 @@ async function resolveAuthorizedHubUser(userId: string, email: string, metadata?
     .from("hub_memberships")
     .select("hub_id, hubs(id, code, name)")
     .eq("operator_id", userId)
+    .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
@@ -46,8 +55,12 @@ async function resolveAuthorizedHubUser(userId: string, email: string, metadata?
 
   return {
     id: profile.id,
-    name: profile.display_name || String(metadata?.display_name ?? metadata?.name ?? HUB_CONFIG.operatorName),
+    name: profile.display_name || String(metadata?.display_name ?? metadata?.name ?? email.split("@")[0]),
     email,
+    phone: profile.phone ?? (typeof metadata?.phone === "string" ? metadata.phone : undefined),
+    nicNumber: profile.nic_number ?? undefined,
+    address: profile.address ?? undefined,
+    verificationStatus: profile.verification_status ?? "VERIFIED",
     hubId: assignedHub?.id ?? (typeof metadata?.hubId === "string" ? metadata.hubId : undefined),
     hubCode: assignedHub?.code ?? (typeof metadata?.hubCode === "string" ? metadata.hubCode : HUB_CONFIG.hubCode),
     hubName: assignedHub?.name ?? (typeof metadata?.hubName === "string" ? metadata.hubName : HUB_CONFIG.hubName),

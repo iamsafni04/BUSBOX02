@@ -95,6 +95,20 @@ export function ParcelDetailsPage({
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <h3 className="text-base font-bold text-[#111827]">Parcel and route</h3>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <p className="text-xs text-[#6B7280]">Parcel description</p>
+                <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.description ?? "—"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-[#6B7280]">Weight</p>
+                <p className="mt-1 text-sm font-bold text-[#111827]">
+                  {parcel?.weightKg != null ? `${parcel.weightKg} kg` : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#6B7280]">Dimensions</p>
+                <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.dimensions ?? "—"}</p>
+              </div>
               <div>
                 <p className="text-xs text-[#6B7280]">Origin</p>
                 <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.origin ?? "—"}</p>

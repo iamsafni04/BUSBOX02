@@ -1,3 +1,4 @@
+// Root BusBox Hub Management Portal wiring live Hub Operator profile, assigned hub, real QR intake, and OpenStreetMap routes.
 import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
@@ -127,6 +128,9 @@ function HubPortalRoutes({
           path="/dashboard"
           element={
             <DashboardPage
+              hubName={currentUser.hubName}
+              hubCode={currentUser.hubCode}
+              onNavigate={(p) => navigate(p)}
               onFindParcel={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -141,6 +145,7 @@ function HubPortalRoutes({
           element={
             <ReceivedParcelsPage
               mode="customer"
+              hubName={currentUser.hubName}
               onViewDetails={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -167,6 +172,7 @@ function HubPortalRoutes({
           element={
             <SentParcelsPage
               mode="receiver"
+              hubName={currentUser.hubName}
               onVerifyOtp={(id) => {
                 setSelectedParcelId(id);
                 navigate("/parcels/collection");
@@ -222,10 +228,9 @@ function HubPortalRoutes({
         <Route path="/complaints" element={<ComplaintsPage onReportComplaint={() => navigate("/complaints/report")} />} />
         <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile" element={<ProfilePage user={currentUser} />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      
       </Routes>
     </HubPortalLayout>
   );
