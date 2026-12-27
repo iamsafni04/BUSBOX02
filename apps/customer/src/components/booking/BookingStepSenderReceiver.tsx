@@ -1,5 +1,6 @@
 // Booking step 1: sender and receiver contact and address forms.
 import { useState } from "react";
+import { SRI_LANKA_DISTRICTS } from "../../constants/sriLankaLocations";
 import senderImg from "../../assets/booking/illustration-sender.svg";
 import receiverImg from "../../assets/booking/illustration-receiver.svg";
 
@@ -114,13 +115,18 @@ export function BookingStepSenderReceiver({
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">District</label>
-                <input
-                  type="text"
+                <select
                   value={sender.district}
                   onChange={(e) => onSenderChange("district", e.target.value)}
-                  placeholder="Enter district"
                   className={inputStyle}
-                />
+                >
+                  <option value="">Select district</option>
+                  {SRI_LANKA_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">Postal code</label>
@@ -202,13 +208,18 @@ export function BookingStepSenderReceiver({
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">District</label>
-                <input
-                  type="text"
+                <select
                   value={receiver.district}
                   onChange={(e) => onReceiverChange("district", e.target.value)}
-                  placeholder="Enter district"
                   className={inputStyle}
-                />
+                >
+                  <option value="">Select district</option>
+                  {SRI_LANKA_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">Postal code</label>

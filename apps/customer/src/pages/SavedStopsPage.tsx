@@ -9,6 +9,12 @@ import {
   getSavedLocations,
   type SavedLocation,
 } from "../services/portalService";
+import {
+  getAvailableHubs,
+  getAvailableRoadsideStops,
+  type AvailableHub,
+  type AvailableRoadsideStop,
+} from "../services/parcelService";
 
 type Props = {
   onCustomerCareClick?: () => void;
@@ -28,6 +34,23 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<"Hub" | "Stop">("Stop");
   const [saving, setSaving] = useState(false);
+  const [liveHubs, setLiveHubs] = useState<AvailableHub[]>([]);
+  const [liveStops, setLiveStops] = useState<AvailableRoadsideStop[]>([]);
+
+  // Fetch live BusBox hubs and roadside bus stops from Supabase for the quick-pick dropdown.
+  useEffect(() => {
+    let active = true;
+    Promise.all([getAvailableHubs(), getAvailableRoadsideStops()]).then(
+      ([hubRows, stopRows]) => {
+        if (!active) return;
+        setLiveHubs(hubRows);
+        setLiveStops(stopRows);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Fetch saved stops and hubs for the signed-in customer.
   useEffect(() => {
@@ -118,21 +141,62 @@ export function SavedStopsPage({ onCustomerCareClick }: Props) {
             onSubmit={handleAddLocation}
             className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#FECACA] bg-white p-4"
           >
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Location name (e.g. Dehiwala Junction)"
-              className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#E5E7EB] px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
-            />
             <select
               value={newType}
-              onChange={(e) => setNewType(e.target.value as "Hub" | "Stop")}
-              className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none"
+              onChange={(e) => {
+                setNewType(e.target.value as "Hub" | "Stop");
+                setNewName("");
+              }}
+              className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
             >
               <option value="Stop">Roadside Stop</option>
               <option value="Hub">Regional Hub</option>
             </select>
+
+            {/* Quick-pick from live hubs or bus stops registered in Supabase */}
+            {newType === "Hub" && liveHubs.length > 0 && (
+              <select
+                value={liveHubs.some((h) => h.name === newName) ? newName : ""}
+                onChange={(e) => setNewName(e.target.value)}
+                className="h-10 min-w-[210px] rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
+              >
+                <option value="">Pick an active BusBox hub...</option>
+                {liveHubs.map((hub) => (
+                  <option key={hub.id} value={hub.name}>
+                    {hub.name}
+                    {hub.city ? ` (${hub.city})` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {newType === "Stop" && liveStops.length > 0 && (
+              <select
+                value={liveStops.some((s) => s.name === newName) ? newName : ""}
+                onChange={(e) => setNewName(e.target.value)}
+                className="h-10 min-w-[210px] rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
+              >
+                <option value="">Pick an active bus stop...</option>
+                {liveStops.map((stop) => (
+                  <option key={stop.id} value={stop.name}>
+                    {stop.name}
+                    {stop.routeName ? ` (${stop.routeName})` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder={
+                newType === "Hub"
+                  ? "Or type hub name..."
+                  : "Or type stop name (e.g. Dehiwala Junction)"
+              }
+              className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#E5E7EB] px-3 text-xs text-[#111827] outline-none focus:border-[#DC2626]"
+            />
             <button
               type="submit"
               disabled={saving}

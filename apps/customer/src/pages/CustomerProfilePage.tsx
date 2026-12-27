@@ -4,6 +4,7 @@ import { Minus, Pencil, Plus, Star, TrendingUp } from "lucide-react";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
 import { useAuth } from "../context/AuthContext";
 import { getLoyaltySummary, type LoyaltySummary } from "../services/portalService";
+import { getAvailableHubs, type AvailableHub } from "../services/parcelService";
 import pointsImg from "../assets/portal/illustration-points.svg";
 
 type Props = {
@@ -31,6 +32,18 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
   const [address, setAddress] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [hubs, setHubs] = useState<AvailableHub[]>([]);
+
+  // Load live hubs from Supabase so customers can pick their nearest BusBox hub.
+  useEffect(() => {
+    let active = true;
+    getAvailableHubs().then((rows) => {
+      if (active) setHubs(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Fetch loyalty points totals and activity rows on load.
   useEffect(() => {
@@ -175,12 +188,31 @@ export function CustomerProfilePage({ onCustomerCareClick }: Props) {
                   <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
                     Nearest hub
                   </label>
-                  <input
-                    type="text"
-                    value={nearestHub}
-                    onChange={(e) => setNearestHub(e.target.value)}
-                    className={inputStyle}
-                  />
+                  {hubs.length > 0 ? (
+                    <select
+                      value={nearestHub}
+                      onChange={(e) => setNearestHub(e.target.value)}
+                      className={inputStyle}
+                    >
+                      <option value="">Select nearest BusBox hub</option>
+                      {nearestHub && !hubs.some((h) => h.name === nearestHub) && (
+                        <option value={nearestHub}>{nearestHub}</option>
+                      )}
+                      {hubs.map((hub) => (
+                        <option key={hub.id} value={hub.name}>
+                          {hub.name}
+                          {hub.city ? ` (${hub.city})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={nearestHub}
+                      onChange={(e) => setNearestHub(e.target.value)}
+                      className={inputStyle}
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
