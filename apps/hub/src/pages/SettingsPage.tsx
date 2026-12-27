@@ -1,13 +1,22 @@
-import { useState } from "react";
+// Hub and operator settings page displaying the signed-in operator's live profile and assigned hub.
+import { useEffect, useState } from "react";
 import { Bell, Lock, Printer, Settings } from "lucide-react";
+import type { HubUser } from "../services/hubApi";
 
-export function SettingsPage() {
-  const [operatorName, setOperatorName] = useState("Amna");
+export function SettingsPage({ user }: { user?: HubUser | null }) {
+  const [operatorName, setOperatorName] = useState(user?.name ?? "Hub Operator");
   const [labelSize, setLabelSize] = useState("100mm × 100mm (Thermal)");
   const [incomingAlerts, setIncomingAlerts] = useState(true);
   const [handoverAlerts, setHandoverAlerts] = useState(true);
   const [exceptionAlerts, setExceptionAlerts] = useState(true);
   const [saved, setSaved] = useState(false);
+
+  // Sync the displayed operator name whenever the signed-in Hub user changes.
+  useEffect(() => {
+    if (user?.name) setOperatorName(user.name);
+  }, [user?.name]);
+
+  const assignedHubLabel = user ? `${user.hubName} (${user.hubCode})` : "—";
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +48,7 @@ export function SettingsPage() {
             <input
               type="text"
               readOnly
-              value="Colombo Central Hub (CMB-01)"
+              value={assignedHubLabel}
               className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#6B7280]"
             />
           </div>

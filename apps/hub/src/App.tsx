@@ -229,7 +229,7 @@ function HubPortalRoutes({
         <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage user={currentUser} />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings" element={<SettingsPage user={currentUser} />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </HubPortalLayout>
