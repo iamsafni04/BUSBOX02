@@ -1,0 +1,656 @@
+[
+  {
+    "code": "AG",
+    "name": "Angoda",
+    "region": "Colombo Region",
+    "plate": "WP 2302"
+  },
+  {
+    "code": "HG",
+    "name": "Homagama",
+    "region": "Colombo Region",
+    "plate": "WP 2303"
+  },
+  {
+    "code": "KTB",
+    "name": "Katubedda",
+    "region": "Colombo Region",
+    "plate": "WP 2304"
+  },
+  {
+    "code": "KB",
+    "name": "Kesbewa",
+    "region": "Colombo Region",
+    "plate": "WP 2305"
+  },
+  {
+    "code": "MH",
+    "name": "Maharagama",
+    "region": "Colombo Region",
+    "plate": "WP 2306"
+  },
+  {
+    "code": "MR",
+    "name": "Moratuwa",
+    "region": "Colombo Region",
+    "plate": "WP 2307"
+  },
+  {
+    "code": "MM",
+    "name": "Meethotamulla",
+    "region": "Colombo Region",
+    "plate": "WP 2308"
+  },
+  {
+    "code": "MK",
+    "name": "Mattakkuliya",
+    "region": "Colombo Region",
+    "plate": "WP 2309"
+  },
+  {
+    "code": "RL",
+    "name": "Rathmalana",
+    "region": "Colombo Region",
+    "plate": "WP 2310"
+  },
+  {
+    "code": "TL",
+    "name": "Thalangama",
+    "region": "Colombo Region",
+    "plate": "WP 2311"
+  },
+  {
+    "code": "UM",
+    "name": "Udahamulla",
+    "region": "Colombo Region",
+    "plate": "WP 2312"
+  },
+  {
+    "code": "AV",
+    "name": "Avissawella",
+    "region": "Colombo Region",
+    "plate": "WP 2313"
+  },
+  {
+    "code": "DP",
+    "name": "Diulapitiya",
+    "region": "Gampaha Region",
+    "plate": "WP 2314"
+  },
+  {
+    "code": "GM",
+    "name": "Gampaha",
+    "region": "Gampaha Region",
+    "plate": "WP 2315"
+  },
+  {
+    "code": "JL",
+    "name": "JaEla",
+    "region": "Gampaha Region",
+    "plate": "WP 2316"
+  },
+  {
+    "code": "KD",
+    "name": "Kirindiwela",
+    "region": "Gampaha Region",
+    "plate": "WP 2317"
+  },
+  {
+    "code": "KW",
+    "name": "Kadawatha",
+    "region": "Gampaha Region",
+    "plate": "WP 2318"
+  },
+  {
+    "code": "KE",
+    "name": "Kelaniya",
+    "region": "Gampaha Region",
+    "plate": "WP 2319"
+  },
+  {
+    "code": "NB",
+    "name": "Negombo",
+    "region": "Gampaha Region",
+    "plate": "WP 2320"
+  },
+  {
+    "code": "NT",
+    "name": "Nittambuwa",
+    "region": "Gampaha Region",
+    "plate": "WP 2321"
+  },
+  {
+    "code": "WS",
+    "name": "Welisara",
+    "region": "Gampaha Region",
+    "plate": "WP 2322"
+  },
+  {
+    "code": "AW",
+    "name": "Alawwa",
+    "region": "Wayamba Region",
+    "plate": "NWP 2323"
+  },
+  {
+    "code": "CL",
+    "name": "Chilaw",
+    "region": "Wayamba Region",
+    "plate": "NWP 2324"
+  },
+  {
+    "code": "GU",
+    "name": "Giriulla",
+    "region": "Wayamba Region",
+    "plate": "NWP 2325"
+  },
+  {
+    "code": "KP",
+    "name": "Kuliyapitiya",
+    "region": "Wayamba Region",
+    "plate": "NWP 2326"
+  },
+  {
+    "code": "KGS",
+    "name": "Kurunegala - South",
+    "region": "Wayamba Region",
+    "plate": "NWP 2327"
+  },
+  {
+    "code": "RG",
+    "name": "Rideegama - Sub",
+    "region": "Wayamba Region",
+    "plate": "NWP 2328"
+  },
+  {
+    "code": "KGN",
+    "name": "Kurunegala - North",
+    "region": "Wayamba Region",
+    "plate": "NWP 2329"
+  },
+  {
+    "code": "MHO",
+    "name": "Maho",
+    "region": "Wayamba Region",
+    "plate": "NWP 2330"
+  },
+  {
+    "code": "NK",
+    "name": "Nikaweratiya",
+    "region": "Wayamba Region",
+    "plate": "NWP 2331"
+  },
+  {
+    "code": "PT",
+    "name": "Puttlam",
+    "region": "Wayamba Region",
+    "plate": "NWP 2332"
+  },
+  {
+    "code": "WP",
+    "name": "Wennappuwa",
+    "region": "Wayamba Region",
+    "plate": "NWP 2333"
+  },
+  {
+    "code": "WR",
+    "name": "Wariyapola",
+    "region": "Wayamba Region",
+    "plate": "NWP 2334"
+  },
+  {
+    "code": "GG",
+    "name": "Galgamuwa",
+    "region": "Wayamba Region",
+    "plate": "NWP 2335"
+  },
+  {
+    "code": "AP",
+    "name": "Anuradhapura",
+    "region": "Rajarata Region",
+    "plate": "NCP 2336"
+  },
+  {
+    "code": "DB",
+    "name": "Dambulla",
+    "region": "Rajarata Region",
+    "plate": "CP 2337"
+  },
+  {
+    "code": "HP",
+    "name": "Horowpathana",
+    "region": "Rajarata Region",
+    "plate": "NCP 2338"
+  },
+  {
+    "code": "KK",
+    "name": "Kekirawa",
+    "region": "Rajarata Region",
+    "plate": "NCP 2339"
+  },
+  {
+    "code": "KBG",
+    "name": "Kebithigollewa",
+    "region": "Rajarata Region",
+    "plate": "NCP 2340"
+  },
+  {
+    "code": "PL",
+    "name": "Polonnaruwa",
+    "region": "Rajarata Region",
+    "plate": "NCP 2341"
+  },
+  {
+    "code": "AKP",
+    "name": "Akkareipattu",
+    "region": "Eastern Region",
+    "plate": "EP 2342"
+  },
+  {
+    "code": "POT",
+    "name": "Pottuvil - Sub",
+    "region": "Eastern Region",
+    "plate": "EP 2343"
+  },
+  {
+    "code": "AM",
+    "name": "Ampara",
+    "region": "Eastern Region",
+    "plate": "EP 2344"
+  },
+  {
+    "code": "BT",
+    "name": "Batticaloa",
+    "region": "Eastern Region",
+    "plate": "EP 2345"
+  },
+  {
+    "code": "EVR",
+    "name": "Eravur",
+    "region": "Eastern Region",
+    "plate": "EP 2346"
+  },
+  {
+    "code": "KM",
+    "name": "Kalmunai",
+    "region": "Eastern Region",
+    "plate": "EP 2347"
+  },
+  {
+    "code": "SMT",
+    "name": "Samanthurei - Sub",
+    "region": "Eastern Region",
+    "plate": "EP 2348"
+  },
+  {
+    "code": "KNT",
+    "name": "Kanthalai",
+    "region": "Eastern Region",
+    "plate": "EP 2349"
+  },
+  {
+    "code": "KWK",
+    "name": "Kalawanchikudi",
+    "region": "Eastern Region",
+    "plate": "EP 2350"
+  },
+  {
+    "code": "KKY",
+    "name": "Kanthankudi",
+    "region": "Eastern Region",
+    "plate": "EP 2351"
+  },
+  {
+    "code": "MU",
+    "name": "Muttur",
+    "region": "Eastern Region",
+    "plate": "EP 2352"
+  },
+  {
+    "code": "AL",
+    "name": "Aluthgama",
+    "region": "Kalutara Region",
+    "plate": "WP 2353"
+  },
+  {
+    "code": "HR",
+    "name": "Horana",
+    "region": "Kalutara Region",
+    "plate": "WP 2354"
+  },
+  {
+    "code": "KT",
+    "name": "Kalutara",
+    "region": "Kalutara Region",
+    "plate": "WP 2355"
+  },
+  {
+    "code": "MG",
+    "name": "Mathugama",
+    "region": "Kalutara Region",
+    "plate": "WP 2356"
+  },
+  {
+    "code": "PN",
+    "name": "Panadura",
+    "region": "Kalutara Region",
+    "plate": "WP 2357"
+  },
+  {
+    "code": "AT",
+    "name": "Ambalanthota",
+    "region": "Ruhuna Region",
+    "plate": "SP 2358"
+  },
+  {
+    "code": "AB",
+    "name": "Ambalangoda",
+    "region": "Ruhuna Region",
+    "plate": "SP 2359"
+  },
+  {
+    "code": "AK",
+    "name": "Akuressa",
+    "region": "Ruhuna Region",
+    "plate": "SP 2360"
+  },
+  {
+    "code": "EP",
+    "name": "Elpitiya",
+    "region": "Ruhuna Region",
+    "plate": "SP 2361"
+  },
+  {
+    "code": "GL",
+    "name": "Galle",
+    "region": "Ruhuna Region",
+    "plate": "SP 2362"
+  },
+  {
+    "code": "HK",
+    "name": "Hakmana",
+    "region": "Ruhuna Region",
+    "plate": "SP 2363"
+  },
+  {
+    "code": "MT",
+    "name": "Matara",
+    "region": "Ruhuna Region",
+    "plate": "SP 2364"
+  },
+  {
+    "code": "UG",
+    "name": "Udugama",
+    "region": "Ruhuna Region",
+    "plate": "SP 2365"
+  },
+  {
+    "code": "KTG",
+    "name": "Katharagama",
+    "region": "Ruhuna Region",
+    "plate": "UP 2366"
+  },
+  {
+    "code": "KOG",
+    "name": "Koggala",
+    "region": "Ruhuna Region",
+    "plate": "SP 2367"
+  },
+  {
+    "code": "TG",
+    "name": "Thangalle",
+    "region": "Ruhuna Region",
+    "plate": "SP 2368"
+  },
+  {
+    "code": "KN",
+    "name": "Kandy North",
+    "region": "Kandy Region",
+    "plate": "CP 2369"
+  },
+  {
+    "code": "KS",
+    "name": "Kandy South",
+    "region": "Kandy Region",
+    "plate": "CP 2370"
+  },
+  {
+    "code": "ML",
+    "name": "Matale",
+    "region": "Kandy Region",
+    "plate": "CP 2371"
+  },
+  {
+    "code": "TD",
+    "name": "Theldeniya",
+    "region": "Kandy Region",
+    "plate": "CP 2372"
+  },
+  {
+    "code": "UD",
+    "name": "Ududumbara",
+    "region": "Kandy Region",
+    "plate": "CP 2373"
+  },
+  {
+    "code": "WG",
+    "name": "Wattegama",
+    "region": "Kandy Region",
+    "plate": "CP 2374"
+  },
+  {
+    "code": "YT",
+    "name": "Yatinuwara",
+    "region": "Kandy Region",
+    "plate": "CP 2375"
+  },
+  {
+    "code": "TM",
+    "name": "Trincomalee",
+    "region": "Eastern Region",
+    "plate": "EP 2376"
+  },
+  {
+    "code": "KIN",
+    "name": "Kinniya - Sub",
+    "region": "Eastern Region",
+    "plate": "EP 2377"
+  },
+  {
+    "code": "VC",
+    "name": "Valachchenai",
+    "region": "Eastern Region",
+    "plate": "EP 2378"
+  },
+  {
+    "code": "VHA",
+    "name": "Vakare - Sub",
+    "region": "Eastern Region",
+    "plate": "EP 2379"
+  },
+  {
+    "code": "RIT",
+    "name": "Rideethenna - Sub",
+    "region": "Eastern Region",
+    "plate": "EP 2380"
+  },
+  {
+    "code": "JF",
+    "name": "Jaffna",
+    "region": "Northern Region",
+    "plate": "NP 2381"
+  },
+  {
+    "code": "MN",
+    "name": "Mannar",
+    "region": "Northern Region",
+    "plate": "NP 2382"
+  },
+  {
+    "code": "PP",
+    "name": "Point Pedro",
+    "region": "Northern Region",
+    "plate": "NP 2383"
+  },
+  {
+    "code": "VV",
+    "name": "Vavunia",
+    "region": "Northern Region",
+    "plate": "NP 2384"
+  },
+  {
+    "code": "KR",
+    "name": "Kareinagar",
+    "region": "Northern Region",
+    "plate": "NP 2385"
+  },
+  {
+    "code": "BG",
+    "name": "Balangoda",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2386"
+  },
+  {
+    "code": "DR",
+    "name": "Deraniyagala",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2387"
+  },
+  {
+    "code": "EMB",
+    "name": "Embilipitiya",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2388"
+  },
+  {
+    "code": "GW",
+    "name": "Godakawela",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2389"
+  },
+  {
+    "code": "KL",
+    "name": "Kegalle",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2390"
+  },
+  {
+    "code": "KLW",
+    "name": "Kalawana",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2391"
+  },
+  {
+    "code": "MW",
+    "name": "Mawanella",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2392"
+  },
+  {
+    "code": "RP",
+    "name": "Rathnapura",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2393"
+  },
+  {
+    "code": "RB",
+    "name": "Rambukkana",
+    "region": "Sabaragamuwa Region",
+    "plate": "SG 2394"
+  },
+  {
+    "code": "GP",
+    "name": "Gampola",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2395"
+  },
+  {
+    "code": "HT",
+    "name": "Hatton",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2396"
+  },
+  {
+    "code": "HGK",
+    "name": "Hanguranketha",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2397"
+  },
+  {
+    "code": "KOT",
+    "name": "Kothmale",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2398"
+  },
+  {
+    "code": "NE",
+    "name": "NuwaraEliya",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2399"
+  },
+  {
+    "code": "NW",
+    "name": "Nawalapitiya",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2400"
+  },
+  {
+    "code": "WN",
+    "name": "Walapane",
+    "region": "NuwaraEliya Region",
+    "plate": "CP 2401"
+  },
+  {
+    "code": "BD",
+    "name": "Badulla",
+    "region": "Uwa Region",
+    "plate": "UP 2402"
+  },
+  {
+    "code": "BW",
+    "name": "Bandarawela",
+    "region": "Uwa Region",
+    "plate": "UP 2403"
+  },
+  {
+    "code": "BB",
+    "name": "Bibila",
+    "region": "Uwa Region",
+    "plate": "UP 2404"
+  },
+  {
+    "code": "DAK",
+    "name": "Dehiattakandiya",
+    "region": "Uwa Region",
+    "plate": "EP 2405"
+  },
+  {
+    "code": "KPP",
+    "name": "Keppetipola",
+    "region": "Uwa Region",
+    "plate": "UP 2406"
+  },
+  {
+    "code": "MON",
+    "name": "Monaradala",
+    "region": "Uwa Region",
+    "plate": "UP 2407"
+  },
+  {
+    "code": "MY",
+    "name": "Mahiyanganaya",
+    "region": "Uwa Region",
+    "plate": "UP 2408"
+  },
+  {
+    "code": "TMV",
+    "name": "Thanamalwila",
+    "region": "Uwa Region",
+    "plate": "UP 2409"
+  },
+  {
+    "code": "WW",
+    "name": "Wellawaya",
+    "region": "Uwa Region",
+    "plate": "UP 2410"
+  }
+]

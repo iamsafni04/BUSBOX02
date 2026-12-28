@@ -257,7 +257,7 @@ conductorRouter.post("/me/pickups/lookup", async (req: Request, res: Response) =
       legId: legId || crypto.randomUUID(),
       senderName: parcel.sender_name,
       receiverName: parcel.receiver_name,
-      description: `${parcel.origin_hub} → ${parcel.destination_hub}`,
+      description: parcel.description || `${parcel.origin_hub} → ${parcel.destination_hub}`,
     });
   } catch (err) {
     res.status(500).json({
@@ -459,13 +459,19 @@ conductorRouter.get("/me/trips/current/hub-receive", async (req: Request, res: R
       .select("id, parcel_id, to_stop_id")
       .eq("trip_id", trip.id);
 
-    const parcelIds = (legs ?? []).map((l) => l.parcel_id);
-    const { data: parcels } = parcelIds.length
-      ? await db.from("parcels").select("*").in("id", parcelIds)
-      : { data: [] };
+    const legParcelIds = new Set((legs ?? []).map((l) => l.parcel_id));
+    const { data: hubReadyParcels } = await db
+      .from("parcels")
+      .select("*")
+      .in("parcel_status", ["AT_ORIGIN_HUB", "AT_TRANSFER_HUB", "IN_TRANSIT"])
+      .order("created_at", { ascending: false });
 
-    const manifestParcels = (parcels ?? [])
-      .filter((p) => ["AT_ORIGIN_HUB", "AT_TRANSFER_HUB", "IN_TRANSIT"].includes(p.parcel_status))
+    const manifestParcels = (hubReadyParcels ?? [])
+      .filter((p) => {
+        if (legParcelIds.has(p.id)) return true;
+        // Also surface real AT_ORIGIN_HUB / AT_TRANSFER_HUB parcels ready for dispatch.
+        return p.parcel_status === "AT_ORIGIN_HUB" || p.parcel_status === "AT_TRANSFER_HUB";
+      })
       .map((p) => ({
         reference: p.booking_number || p.id,
         tripId: trip.id,
@@ -473,7 +479,7 @@ conductorRouter.get("/me/trips/current/hub-receive", async (req: Request, res: R
         dropLocation: p.destination_hub,
         status: p.parcel_status,
         receivedAt: p.parcel_status === "IN_TRANSIT" ? new Date(p.created_at).toISOString() : null,
-        description: `${p.sender_name} → ${p.receiver_name}`,
+        description: p.description || `${p.sender_name} → ${p.receiver_name}`,
         deliveryMethod: p.handover_status || "Hub Transfer",
         condition: null,
       }));

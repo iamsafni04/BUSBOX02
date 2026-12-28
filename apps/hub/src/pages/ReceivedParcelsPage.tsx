@@ -38,21 +38,31 @@ export function ReceivedParcelsPage({
   }, []);
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ParcelRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
     hubApi
       .getReceivedParcels(mode, subTab, hubName)
       .then((data) => {
         if (active) setRows(data);
       })
-      .catch(() => {
-        if (active) setRows([]);
+      .catch((err) => {
+        if (active) {
+          setRows([]);
+          setError(err instanceof Error ? err.message : "Failed to load parcels.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [mode, subTab]);
+  }, [mode, subTab, hubName]);
 
   const filtered = rows.filter(
     (r) =>
@@ -110,6 +120,14 @@ export function ReceivedParcelsPage({
               ? "Hub List — Conductor-confirmed arrivals"
               : "Conductor List — In transit to hub"}
           </h2>
+          {error && (
+            <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+              {error}
+            </p>
+          )}
+          {loading && (
+            <p className="mt-2 text-xs font-medium text-[#6B7280]">Loading parcels...</p>
+          )}
         </div>
 
         {/* Search & Filters */}

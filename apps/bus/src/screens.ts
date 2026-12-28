@@ -1,0 +1,51 @@
+// Each route has the heading and breadcrumb shown in the corresponding Figma frame.
+export const screens: Record<string, [string, string]> = {
+  "/login": ["Welcome back", ""],
+  "/forgot-password": ["Forgot password?", ""],
+  "/verify-code": ["Verify recovery code", ""],
+  "/reset-password": ["Reset password", ""],
+  "/dashboard": ["Dashboard", "Sri Lanka fleet overview • 10:30 AM"],
+  "/buses": ["Bus Management", "Fleet capacity & approvals"],
+  "/buses/register": ["Register Bus", "Bus Management  /  Vehicle information"],
+  "/buses/details": ["Bus Details", "Bus Management  /  Vehicle record"],
+  "/availability": ["Availability", "Live parcel slots & status"],
+  "/availability/update": [
+    "Update Availability",
+    "Availability / Capacity report",
+  ],
+  "/schedules": ["Schedules", "Daily departure timetables"],
+  "/schedules/details": ["Schedule Details", "Schedules / Service timetable"],
+  "/conductors": ["Conductor", "Bus Management / Conductor roster"],
+  "/conductors/register": [
+    "Register Conductor",
+    "Bus Management / Conductor registration",
+  ],
+  "/routes": ["Routes & Stops", "Corridors & stops"],
+  "/routes/details": ["Route Details", "Routes & Stops / Corridor information"],
+  "/assignments": ["Trip Assignments", "Assign bus & conductor"],
+  "/assignments/new": ["Assign Trip", "Trip Assignments / Bus and conductor"],
+  "/assignments/conflict": [
+    "Assignment Conflict",
+    "Trip Assignments / Overlapping trips",
+  ],
+  "/duty": ["Buses on Duty", "Current routes and locations"],
+  "/monitoring": ["Live Monitoring", "Live GPS & next stops"],
+  "/breakdown": ["Breakdown", "Dashboard  /  Breakdown"],
+  "/maintenance": [
+    "Maintenance Management",
+    "Dashboard  /  Maintenance Management",
+  ],
+  "/settings": ["Operator Settings", "Settings / Account details"],
+  "/conductors/add": ["Add New Conductor", "Conductor / Registration"],
+  "/conductors/batticaloa": [
+    "Assign Trip",
+    "Conductor / S. Kumar / Batticaloa",
+  ],
+  "/conductors/colombo": ["Assign Trip", "Conductor / M. Nazeer / Colombo"],
+  "/conductors/jaffna": ["Assign Trip", "Conductor / R. Prasad / Jaffna"],
+  "/conductors/galle": ["Assign Trip", "Conductor / K. Fernando / Galle"],
+  "/breakdown/available": [
+    "Available Buses",
+    "Bus Management / Breakdown / Replacement",
+  ],
+};

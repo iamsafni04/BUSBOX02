@@ -1,0 +1,141 @@
+-- Fictional BusBox roster for team practice and review.
+-- Source: conductor-handoff-practice.csv. This catalogue has no dispatch or Auth links.
+BEGIN;
+SET LOCAL lock_timeout = '3s';
+
+CREATE TABLE IF NOT EXISTS public.bus_conductor_practice_v1 (
+  depot_code text PRIMARY KEY CHECK (depot_code ~ '^[A-Z]{2,3}$'),
+  depot_name text NOT NULL,
+  conductor_id text NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  sample_nic text NOT NULL CHECK (sample_nic ~ '^[0-9]{12}$'),
+  sample_phone text NOT NULL CHECK (sample_phone ~ '^0[0-9]{9}$'),
+  sample_email text NOT NULL UNIQUE CHECK (sample_email LIKE '%@example.test')
+);
+ALTER TABLE public.bus_conductor_practice_v1 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.bus_conductor_practice_v1 FROM PUBLIC, anon, authenticated;
+
+INSERT INTO public.bus_conductor_practice_v1
+  (depot_code, depot_name, conductor_id, full_name, sample_nic, sample_phone, sample_email)
+VALUES
+  ('AB', 'Ambalangoda', 'CON-800001', 'Amal Perera', '199800000001', '0770000001', 'practice.conductor.ab@example.test'),
+  ('AG', 'Angoda', 'CON-800006', 'Kavin Perera', '199800000006', '0770000006', 'practice.conductor.ag@example.test'),
+  ('AK', 'Akuressa', 'CON-800010', 'Kasun Perera', '199800000010', '0770000010', 'practice.conductor.ak@example.test'),
+  ('AKP', 'Akkareipattu', 'CON-800951', 'Farhan Perera', '199800000951', '0770000951', 'practice.conductor.akp@example.test'),
+  ('AL', 'Aluthgama', 'CON-800011', 'Tharindu Perera', '199800000011', '0770000011', 'practice.conductor.al@example.test'),
+  ('AM', 'Ampara', 'CON-800012', 'Arun Perera', '199800000012', '0770000012', 'practice.conductor.am@example.test'),
+  ('AP', 'Anuradhapura', 'CON-800015', 'Nadeesha Perera', '199800000015', '0770000015', 'practice.conductor.ap@example.test'),
+  ('AT', 'Ambalanthota', 'CON-800019', 'Dilshan Perera', '199800000019', '0770000019', 'practice.conductor.at@example.test'),
+  ('AV', 'Avissawella', 'CON-800021', 'Ayesha Perera', '199800000021', '0770000021', 'practice.conductor.av@example.test'),
+  ('AW', 'Alawwa', 'CON-800022', 'Isuru Perera', '199800000022', '0770000022', 'practice.conductor.aw@example.test'),
+  ('BB', 'Bibila', 'CON-800027', 'Sajith Perera', '199800000027', '0770000027', 'practice.conductor.bb@example.test'),
+  ('BD', 'Badulla', 'CON-800029', 'Amal Tharmalingam', '199800000029', '0770000029', 'practice.conductor.bd@example.test'),
+  ('BG', 'Balangoda', 'CON-800032', 'Kavin Tharmalingam', '199800000032', '0770000032', 'practice.conductor.bg@example.test'),
+  ('BT', 'Batticaloa', 'CON-800045', 'Kasun Tharmalingam', '199800000045', '0770000045', 'practice.conductor.bt@example.test'),
+  ('BW', 'Bandarawela', 'CON-800048', 'Farhan Tharmalingam', '199800000048', '0770000048', 'practice.conductor.bw@example.test'),
+  ('CL', 'Chilaw', 'CON-800063', 'Tharindu Tharmalingam', '199800000063', '0770000063', 'practice.conductor.cl@example.test'),
+  ('DAK', 'Dehiattakandiya', 'CON-802714', 'Arun Tharmalingam', '199800002714', '0770002714', 'practice.conductor.dak@example.test'),
+  ('DB', 'Dambulla', 'CON-800079', 'Nadeesha Tharmalingam', '199800000079', '0770000079', 'practice.conductor.db@example.test'),
+  ('DP', 'Diulapitiya', 'CON-800093', 'Dilshan Tharmalingam', '199800000093', '0770000093', 'practice.conductor.dp@example.test'),
+  ('DR', 'Deraniyagala', 'CON-800095', 'Ayesha Tharmalingam', '199800000095', '0770000095', 'practice.conductor.dr@example.test'),
+  ('EMB', 'Embilipitiya', 'CON-803693', 'Isuru Tharmalingam', '199800003693', '0770003693', 'practice.conductor.emb@example.test'),
+  ('EP', 'Elpitiya', 'CON-800119', 'Sajith Tharmalingam', '199800000119', '0770000119', 'practice.conductor.ep@example.test'),
+  ('EVR', 'Eravur', 'CON-803943', 'Amal Jayawardena', '199800003943', '0770003943', 'practice.conductor.evr@example.test'),
+  ('GG', 'Galgamuwa', 'CON-800162', 'Kavin Jayawardena', '199800000162', '0770000162', 'practice.conductor.gg@example.test'),
+  ('GL', 'Galle', 'CON-800167', 'Kasun Jayawardena', '199800000167', '0770000167', 'practice.conductor.gl@example.test'),
+  ('GM', 'Gampaha', 'CON-800168', 'Farhan Jayawardena', '199800000168', '0770000168', 'practice.conductor.gm@example.test'),
+  ('GP', 'Gampola', 'CON-800171', 'Tharindu Jayawardena', '199800000171', '0770000171', 'practice.conductor.gp@example.test'),
+  ('GU', 'Giriulla', 'CON-800176', 'Arun Jayawardena', '199800000176', '0770000176', 'practice.conductor.gu@example.test'),
+  ('GW', 'Godakawela', 'CON-800178', 'Nadeesha Jayawardena', '199800000178', '0770000178', 'practice.conductor.gw@example.test'),
+  ('HG', 'Homagama', 'CON-800188', 'Dilshan Jayawardena', '199800000188', '0770000188', 'practice.conductor.hg@example.test'),
+  ('HGK', 'Hanguranketha', 'CON-805574', 'Ayesha Jayawardena', '199800005574', '0770005574', 'practice.conductor.hgk@example.test'),
+  ('HK', 'Hakmana', 'CON-800192', 'Isuru Jayawardena', '199800000192', '0770000192', 'practice.conductor.hk@example.test'),
+  ('HP', 'Horowpathana', 'CON-800197', 'Sajith Jayawardena', '199800000197', '0770000197', 'practice.conductor.hp@example.test'),
+  ('HR', 'Horana', 'CON-800199', 'Amal Nazeer', '199800000199', '0770000199', 'practice.conductor.hr@example.test'),
+  ('HT', 'Hatton', 'CON-800201', 'Kavin Nazeer', '199800000201', '0770000201', 'practice.conductor.ht@example.test'),
+  ('JF', 'Jaffna', 'CON-800239', 'Kasun Nazeer', '199800000239', '0770000239', 'practice.conductor.jf@example.test'),
+  ('JL', 'JaEla', 'CON-800245', 'Farhan Nazeer', '199800000245', '0770000245', 'practice.conductor.jl@example.test'),
+  ('KB', 'Kesbewa', 'CON-800261', 'Tharindu Nazeer', '199800000261', '0770000261', 'practice.conductor.kb@example.test'),
+  ('KBG', 'Kebithigollewa', 'CON-807468', 'Arun Nazeer', '199800007468', '0770007468', 'practice.conductor.kbg@example.test'),
+  ('KD', 'Kirindiwela', 'CON-800263', 'Nadeesha Nazeer', '199800000263', '0770000263', 'practice.conductor.kd@example.test'),
+  ('KE', 'Kelaniya', 'CON-800264', 'Dilshan Nazeer', '199800000264', '0770000264', 'practice.conductor.ke@example.test'),
+  ('KGN', 'Kurunegala - North', 'CON-807605', 'Ayesha Nazeer', '199800007605', '0770007605', 'practice.conductor.kgn@example.test'),
+  ('KGS', 'Kurunegala - South', 'CON-807610', 'Isuru Nazeer', '199800007610', '0770007610', 'practice.conductor.kgs@example.test'),
+  ('KIN', 'Kinniya - Sub', 'CON-807657', 'Sajith Nazeer', '199800007657', '0770007657', 'practice.conductor.kin@example.test'),
+  ('KK', 'Kekirawa', 'CON-800270', 'Amal Wijesinghe', '199800000270', '0770000270', 'practice.conductor.kk@example.test'),
+  ('KKY', 'Kanthankudi', 'CON-807720', 'Kavin Wijesinghe', '199800007720', '0770007720', 'practice.conductor.kky@example.test'),
+  ('KL', 'Kegalle', 'CON-800271', 'Kasun Wijesinghe', '199800000271', '0770000271', 'practice.conductor.kl@example.test'),
+  ('KLW', 'Kalawana', 'CON-807744', 'Farhan Wijesinghe', '199800007744', '0770007744', 'practice.conductor.klw@example.test'),
+  ('KM', 'Kalmunai', 'CON-800272', 'Tharindu Wijesinghe', '199800000272', '0770000272', 'practice.conductor.km@example.test'),
+  ('KN', 'Kandy North', 'CON-800273', 'Arun Wijesinghe', '199800000273', '0770000273', 'practice.conductor.kn@example.test'),
+  ('KNT', 'Kanthalai', 'CON-807793', 'Nadeesha Wijesinghe', '199800007793', '0770007793', 'practice.conductor.knt@example.test'),
+  ('KOG', 'Koggala', 'CON-807806', 'Dilshan Wijesinghe', '199800007806', '0770007806', 'practice.conductor.kog@example.test'),
+  ('KOT', 'Kothmale', 'CON-807819', 'Ayesha Wijesinghe', '199800007819', '0770007819', 'practice.conductor.kot@example.test'),
+  ('KP', 'Kuliyapitiya', 'CON-800275', 'Isuru Wijesinghe', '199800000275', '0770000275', 'practice.conductor.kp@example.test'),
+  ('KPP', 'Keppetipola', 'CON-807841', 'Sajith Wijesinghe', '199800007841', '0770007841', 'practice.conductor.kpp@example.test'),
+  ('KR', 'Kareinagar', 'CON-800277', 'Amal Selvarajah', '199800000277', '0770000277', 'practice.conductor.kr@example.test'),
+  ('KS', 'Kandy South', 'CON-800278', 'Kavin Selvarajah', '199800000278', '0770000278', 'practice.conductor.ks@example.test'),
+  ('KT', 'Kalutara', 'CON-800279', 'Kasun Selvarajah', '199800000279', '0770000279', 'practice.conductor.kt@example.test'),
+  ('KTB', 'Katubedda', 'CON-807931', 'Farhan Selvarajah', '199800007931', '0770007931', 'practice.conductor.ktb@example.test'),
+  ('KTG', 'Katharagama', 'CON-807936', 'Tharindu Selvarajah', '199800007936', '0770007936', 'practice.conductor.ktg@example.test'),
+  ('KW', 'Kadawatha', 'CON-800282', 'Arun Selvarajah', '199800000282', '0770000282', 'practice.conductor.kw@example.test'),
+  ('KWK', 'Kalawanchikudi', 'CON-808018', 'Nadeesha Selvarajah', '199800008018', '0770008018', 'practice.conductor.kwk@example.test'),
+  ('MG', 'Mathugama', 'CON-800318', 'Dilshan Selvarajah', '199800000318', '0770000318', 'practice.conductor.mg@example.test'),
+  ('MH', 'Maharagama', 'CON-800319', 'Ayesha Selvarajah', '199800000319', '0770000319', 'practice.conductor.mh@example.test'),
+  ('MHO', 'Maho', 'CON-808984', 'Isuru Selvarajah', '199800008984', '0770008984', 'practice.conductor.mho@example.test'),
+  ('MK', 'Colombo', 'CON-800322', 'Sajith Selvarajah', '199800000322', '0770000322', 'practice.conductor.mk@example.test'),
+  ('ML', 'Matale', 'CON-800323', 'Amal Fernando', '199800000323', '0770000323', 'practice.conductor.ml@example.test'),
+  ('MM', 'Meethotamulla', 'CON-800324', 'Kavin Fernando', '199800000324', '0770000324', 'practice.conductor.mm@example.test'),
+  ('MN', 'Mannar', 'CON-800325', 'Kasun Fernando', '199800000325', '0770000325', 'practice.conductor.mn@example.test'),
+  ('MON', 'Monaradala', 'CON-809165', 'Farhan Fernando', '199800009165', '0770009165', 'practice.conductor.mon@example.test'),
+  ('MR', 'Moratuwa', 'CON-800329', 'Tharindu Fernando', '199800000329', '0770000329', 'practice.conductor.mr@example.test'),
+  ('MT', 'Matara', 'CON-800331', 'Arun Fernando', '199800000331', '0770000331', 'practice.conductor.mt@example.test'),
+  ('MU', 'Muttur', 'CON-800332', 'Nadeesha Fernando', '199800000332', '0770000332', 'practice.conductor.mu@example.test'),
+  ('MW', 'Mawanella', 'CON-800334', 'Dilshan Fernando', '199800000334', '0770000334', 'practice.conductor.mw@example.test'),
+  ('MY', 'Mahiyanganaya', 'CON-800336', 'Ayesha Fernando', '199800000336', '0770000336', 'practice.conductor.my@example.test'),
+  ('NB', 'Negombo', 'CON-800339', 'Isuru Fernando', '199800000339', '0770000339', 'practice.conductor.nb@example.test'),
+  ('NE', 'NuwaraEliya', 'CON-800342', 'Sajith Fernando', '199800000342', '0770000342', 'practice.conductor.ne@example.test'),
+  ('NK', 'Nikaweratiya', 'CON-800348', 'Amal Silva', '199800000348', '0770000348', 'practice.conductor.nk@example.test'),
+  ('NT', 'Nittambuwa', 'CON-800357', 'Kavin Silva', '199800000357', '0770000357', 'practice.conductor.nt@example.test'),
+  ('NW', 'Nawalapitiya', 'CON-800360', 'Kasun Silva', '199800000360', '0770000360', 'practice.conductor.nw@example.test'),
+  ('PL', 'Polonnaruwa', 'CON-800401', 'Farhan Silva', '199800000401', '0770000401', 'practice.conductor.pl@example.test'),
+  ('PN', 'Panadura', 'CON-800403', 'Tharindu Silva', '199800000403', '0770000403', 'practice.conductor.pn@example.test'),
+  ('POT', 'Pottuvil - Sub', 'CON-811199', 'Arun Silva', '199800011199', '0770011199', 'practice.conductor.pot@example.test'),
+  ('PP', 'Point Pedro', 'CON-800405', 'Nadeesha Silva', '199800000405', '0770000405', 'practice.conductor.pp@example.test'),
+  ('PT', 'Puttlam', 'CON-800409', 'Dilshan Silva', '199800000409', '0770000409', 'practice.conductor.pt@example.test'),
+  ('RB', 'Rambukkana', 'CON-800443', 'Ayesha Silva', '199800000443', '0770000443', 'practice.conductor.rb@example.test'),
+  ('RG', 'Rideegama - Sub', 'CON-800448', 'Isuru Silva', '199800000448', '0770000448', 'practice.conductor.rg@example.test'),
+  ('RIT', 'Rideethenna - Sub', 'CON-812395', 'Sajith Silva', '199800012395', '0770012395', 'practice.conductor.rit@example.test'),
+  ('RL', 'Rathmalana', 'CON-800453', 'Amal Farook', '199800000453', '0770000453', 'practice.conductor.rl@example.test'),
+  ('RP', 'Rathnapura', 'CON-800457', 'Kavin Farook', '199800000457', '0770000457', 'practice.conductor.rp@example.test'),
+  ('SMT', 'Samanthurei - Sub', 'CON-813175', 'Kasun Farook', '199800013175', '0770013175', 'practice.conductor.smt@example.test'),
+  ('TD', 'Theldeniya', 'CON-800497', 'Farhan Farook', '199800000497', '0770000497', 'practice.conductor.td@example.test'),
+  ('TG', 'Thangalle', 'CON-800500', 'Tharindu Farook', '199800000500', '0770000500', 'practice.conductor.tg@example.test'),
+  ('TL', 'Thalangama', 'CON-800505', 'Arun Farook', '199800000505', '0770000505', 'practice.conductor.tl@example.test'),
+  ('TM', 'Trincomalee', 'CON-800506', 'Nadeesha Farook', '199800000506', '0770000506', 'practice.conductor.tm@example.test'),
+  ('TMV', 'Thanamalwila', 'CON-813853', 'Dilshan Farook', '199800013853', '0770013853', 'practice.conductor.tmv@example.test'),
+  ('UD', 'Ududumbara', 'CON-800523', 'Ayesha Farook', '199800000523', '0770000523', 'practice.conductor.ud@example.test'),
+  ('UG', 'Udugama', 'CON-800526', 'Isuru Farook', '199800000526', '0770000526', 'practice.conductor.ug@example.test'),
+  ('UM', 'Udahamulla', 'CON-800532', 'Sajith Farook', '199800000532', '0770000532', 'practice.conductor.um@example.test'),
+  ('VC', 'Valachchenai', 'CON-800548', 'Amal Bandara', '199800000548', '0770000548', 'practice.conductor.vc@example.test'),
+  ('VHA', 'Vakare - Sub', 'CON-815054', 'Kavin Bandara', '199800015054', '0770015054', 'practice.conductor.vha@example.test'),
+  ('VV', 'Vavunia', 'CON-800567', 'Kasun Bandara', '199800000567', '0770000567', 'practice.conductor.vv@example.test'),
+  ('WG', 'Wattegama', 'CON-800578', 'Farhan Bandara', '199800000578', '0770000578', 'practice.conductor.wg@example.test'),
+  ('WN', 'Walapane', 'CON-800585', 'Tharindu Bandara', '199800000585', '0770000585', 'practice.conductor.wn@example.test'),
+  ('WP', 'Wennappuwa', 'CON-800587', 'Arun Bandara', '199800000587', '0770000587', 'practice.conductor.wp@example.test'),
+  ('WR', 'Wariyapola', 'CON-800589', 'Nadeesha Bandara', '199800000589', '0770000589', 'practice.conductor.wr@example.test'),
+  ('WS', 'Welisara', 'CON-800590', 'Dilshan Bandara', '199800000590', '0770000590', 'practice.conductor.ws@example.test'),
+  ('WW', 'Wellawaya', 'CON-800594', 'Ayesha Bandara', '199800000594', '0770000594', 'practice.conductor.ww@example.test'),
+  ('YT', 'Yatinuwara', 'CON-800643', 'Isuru Bandara', '199800000643', '0770000643', 'practice.conductor.yt@example.test')
+ON CONFLICT (depot_code) DO NOTHING;
+
+DO $verify$
+BEGIN
+  IF (SELECT count(*) FROM public.bus_conductor_practice_v1) <> 109 THEN
+    RAISE EXCEPTION 'Expected 109 practice conductor rows';
+  END IF;
+END $verify$;
+COMMIT;
+
+SELECT count(*) AS practice_conductors, count(DISTINCT depot_code) AS covered_depots
+FROM public.bus_conductor_practice_v1;

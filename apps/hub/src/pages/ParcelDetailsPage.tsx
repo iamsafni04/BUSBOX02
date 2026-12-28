@@ -24,16 +24,27 @@ export function ParcelDetailsPage({
 }: ParcelDetailsPageProps) {
   const [parcel, setParcel] = useState<ParcelRecord | null>(null);
   const [events, setEvents] = useState<ParcelEventRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!parcelId) return;
     let active = true;
-    hubApi.findParcelById(parcelId).then((data) => {
-      if (active) setParcel(data);
-    });
-    hubApi.getParcelEvents(parcelId).then((data) => {
-      if (active) setEvents(data as ParcelEventRow[]);
-    });
+    setLoading(true);
+    setError(null);
+    Promise.all([hubApi.findParcelById(parcelId), hubApi.getParcelEvents(parcelId)])
+      .then(([parcelData, eventsData]) => {
+        if (!active) return;
+        setParcel(parcelData);
+        setEvents(eventsData as ParcelEventRow[]);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load parcel details.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -58,6 +69,18 @@ export function ParcelDetailsPage({
           View Assigned Route
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-[#FEF2F2] px-4 py-3 text-xs font-semibold text-[#B91C1C]">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-xs font-medium text-[#6B7280]">
+          Loading parcel details...
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-6 py-5">
         <div>

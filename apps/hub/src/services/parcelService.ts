@@ -131,6 +131,7 @@ export const parcelService = {
     const { error } = await supabase.rpc("verify_parcel_delivery", {
       p_parcel_id: parcelId,
       p_method: "OTP",
+      p_otp: otp.trim(),
     });
     if (error) {
       return { success: false, message: error.message };
@@ -162,8 +163,15 @@ export const parcelService = {
   /** Count parcels in the Hub List vs. Conductor List for badge counters. */
   async getListCounts(source: "conductor" | "receiver") {
     const [hubRes, conductorRes] = await Promise.all([
-      supabase.from("parcels").select("id", { count: "exact", head: true }).eq("source", source).eq("list_type", "hub"),
-      supabase.from("parcels").select("id", { count: "exact", head: true }).eq("source", source).eq("list_type", "conductor"),
+      supabase
+        .from("parcels")
+        .select("id", { count: "exact", head: true })
+        .or(`and(source.eq.${source},list_type.eq.hub),parcel_status.in.(Ready,AT_ORIGIN_HUB)`),
+      supabase
+        .from("parcels")
+        .select("id", { count: "exact", head: true })
+        .eq("source", source)
+        .eq("list_type", "conductor"),
     ]);
     return {
       hub: hubRes.count ?? 0,

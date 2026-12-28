@@ -14,9 +14,13 @@ interface BusItem {
 export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
   const [selectedBus, setSelectedBus] = useState<BusItem | null>(null);
   const [buses, setBuses] = useState<BusItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
     hubApi
       .getTrips()
       .then((data) => {
@@ -37,8 +41,14 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
           })
         );
       })
-      .catch(() => {
-        if (active) setBuses([]);
+      .catch((err) => {
+        if (active) {
+          setBuses([]);
+          setError(err instanceof Error ? err.message : "Failed to load bus trips.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -120,7 +130,26 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F3F4F6]">
-            {buses.map((b) => (
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                  Loading bus trips...
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-6 text-center text-xs font-semibold text-[#B91C1C]">
+                  {error}
+                </td>
+              </tr>
+            ) : buses.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                  No trip records are available.
+                </td>
+              </tr>
+            ) : (
+              buses.map((b) => (
               <tr key={b.busNumber} className="hover:bg-[#F9FAFB]">
                 <td className="px-6 py-3.5 font-bold text-[#111827]">
                   <span className="inline-flex items-center gap-2">
@@ -147,7 +176,8 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
                   </button>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>

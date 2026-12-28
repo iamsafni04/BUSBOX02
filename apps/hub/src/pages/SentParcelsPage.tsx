@@ -51,10 +51,15 @@ export function SentParcelsPage({
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
   const [otpInput, setOtpInput] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
+  const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [rows, setRows] = useState<SentParcel[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
     hubApi
       .getSentParcels(mode, subTab, hubName)
       .then((data: ParcelRecord[]) => {
@@ -71,13 +76,19 @@ export function SentParcelsPage({
           }))
         );
       })
-      .catch(() => {
-        if (active) setRows([]);
+      .catch((err) => {
+        if (active) {
+          setRows([]);
+          setError(err instanceof Error ? err.message : "Failed to load parcels.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [mode, subTab]);
+  }, [mode, subTab, hubName]);
 
   const filtered = rows.filter(
     (r) =>
@@ -136,6 +147,14 @@ export function SentParcelsPage({
               ? "Hub List — Assigned to outgoing buses"
               : "Conductor List — Confirmed by conductors"}
           </h2>
+          {error && (
+            <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+              {error}
+            </p>
+          )}
+          {loading && (
+            <p className="mt-2 text-xs font-medium text-[#6B7280]">Loading parcels...</p>
+          )}
         </div>
 
         {/* Search & Filters */}
@@ -248,13 +267,24 @@ export function SentParcelsPage({
                 />
                 <button
                   type="button"
+                  disabled={otpSubmitting || otpVerified}
                   onClick={async () => {
-                    const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
-                    if (result.success) setOtpVerified(true);
+                    if (otpSubmitting || otpVerified) return;
+                    setOtpSubmitting(true);
+                    try {
+                      const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
+                      if (result.success) {
+                        setOtpVerified(true);
+                      } else {
+                        setError(result.message);
+                      }
+                    } finally {
+                      setOtpSubmitting(false);
+                    }
                   }}
-                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C]"
+                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
                 >
-                  Confirm Collection
+                  {otpSubmitting ? "Verifying..." : "Confirm Collection"}
                 </button>
               </div>
             )}

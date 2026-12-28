@@ -59,4 +59,13 @@ export const authService = {
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     if (error) throw new Error(error.message);
   },
+
+  /** Update the signed-in operator's password via Supabase Auth. */
+  async updatePassword(newPassword: string): Promise<void> {
+    if (newPassword.length < 6) {
+      throw new Error("New password must be at least 6 characters.");
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(error.message);
+  },
 };

@@ -85,7 +85,7 @@ export function CorporateSignUpPage({ onCustomerCareClick }: Props) {
             {step === 2 && (
                 <CorporateStepDetails
                     data={details}
-                    onChange={(field, value) => setDetails({ ...details, [field]: value })}
+                    onChange={(field, value) => setDetails((prev) => ({ ...prev, [field]: value }))}
                     onBack={() => navigate("/signup")}
                     onNext={() => setStep(3)}
                 />

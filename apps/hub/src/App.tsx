@@ -213,7 +213,7 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
           }
         />
         <Route path="/parcels/handover" element={<ConductorHandoverPage onBack={() => navigate("/parcels/sent/conductor")} />} />
-        <Route path="/parcels/route" element={<AssignedParcelRoutePage onBack={() => navigate("/parcels/details")} />} />
+        <Route path="/parcels/route" element={<AssignedParcelRoutePage parcelId={selectedParcelId} onBack={() => navigate("/parcels/details")} />} />
         <Route path="/buses/incoming" element={<BusesPage mode="incoming" />} />
         <Route path="/buses/incoming/details" element={<IncomingBusDetailsPage onBack={() => navigate("/buses/incoming")} />} />
         <Route path="/buses/outgoing" element={<BusesPage mode="outgoing" />} />
@@ -222,7 +222,7 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
         <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage user={user} />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings" element={<SettingsPage user={user} />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       
       </Routes>

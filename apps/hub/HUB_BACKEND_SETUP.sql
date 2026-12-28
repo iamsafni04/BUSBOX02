@@ -225,6 +225,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.verify_parcel_delivery(
   p_parcel_id text,
   p_method text DEFAULT 'OTP',
+  p_otp text DEFAULT NULL,
   p_request_id uuid DEFAULT gen_random_uuid()
 )
 RETURNS public.parcels
@@ -241,6 +242,10 @@ BEGIN
 
   IF p_method NOT IN ('OTP', 'IDENTITY_CHECK') THEN
     RAISE EXCEPTION 'Invalid verification method: %', p_method;
+  END IF;
+
+  IF p_method = 'OTP' AND (p_otp IS NULL OR length(btrim(p_otp)) < 4) THEN
+    RAISE EXCEPTION 'Valid OTP is required';
   END IF;
 
   -- Record verification
@@ -272,7 +277,7 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.accept_parcel_at_hub(text, uuid, uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.verify_parcel_delivery(text, text, uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_parcel_delivery(text, text, text, uuid) TO authenticated;
 
 COMMIT;
 

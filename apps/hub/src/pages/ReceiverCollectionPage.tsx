@@ -13,6 +13,7 @@ export function ReceiverCollectionPage({ parcelId = "", onBack }: ReceiverCollec
   const [otp, setOtp] = useState("");
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!parcelId) return;
@@ -30,11 +31,17 @@ export function ReceiverCollectionPage({ parcelId = "", onBack }: ReceiverCollec
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting || verified) return;
     const targetId = parcel?.id || parcelId;
     if (!targetId) return;
-    const res = await hubApi.verifyReceiverOtp(targetId, otp);
-    setResultMsg(res.message);
-    if (res.success) setVerified(true);
+    setIsSubmitting(true);
+    try {
+      const res = await hubApi.verifyReceiverOtp(targetId, otp);
+      setResultMsg(res.message);
+      if (res.success) setVerified(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -109,9 +116,10 @@ export function ReceiverCollectionPage({ parcelId = "", onBack }: ReceiverCollec
               {resultMsg && <p className="text-xs font-semibold text-[#DC2626]">{resultMsg}</p>}
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
+                disabled={isSubmitting || verified}
+                className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C] disabled:opacity-60"
               >
-                Verify &amp; Mark Collected
+                {isSubmitting ? "Verifying..." : "Verify & Mark Collected"}
               </button>
             </form>
           )}

@@ -63,16 +63,24 @@ export function DashboardPage({
 
   const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
-    const target = parcelId.trim() || "BBX-90421";
-    const found = await hubApi.findParcelById(target);
-    if (!found) {
-      setFoundParcel(`No parcel found with ID "${target}".`);
+    const target = parcelId.trim();
+    if (!target) {
+      setFoundParcel("Please enter a Parcel ID.");
       return;
     }
-    if (onFindParcel) {
-      onFindParcel(found.id);
-    } else {
-      setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
+    try {
+      const found = await hubApi.findParcelById(target);
+      if (!found) {
+        setFoundParcel(`No parcel found with ID "${target}".`);
+        return;
+      }
+      if (onFindParcel) {
+        onFindParcel(found.id);
+      } else {
+        setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
+      }
+    } catch (err) {
+      setFoundParcel(err instanceof Error ? err.message : "Failed to look up parcel.");
     }
   };
 
