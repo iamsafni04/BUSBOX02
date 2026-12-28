@@ -45,4 +45,20 @@ export function getTripRevenue(deliveries: DeliveredParcel[]) {
   };
 }
 
-export type TripRevenue = ReturnType<typeof getTripRevenue>;
+export interface RevenueEntry {
+  id: string;
+  type: "Delivery credit" | "Penalty";
+  reference?: string;
+  deliveredAt?: string;
+  method?: string;
+  description: string;
+  amountLkr: number;
+}
+
+export interface TripRevenue {
+  deliveryCredits: (RevenueEntry & { deliveredAt: string })[];
+  transactions: RevenueEntry[];
+  deliveryRevenueLkr: number;
+  penaltiesLkr: number;
+  netRevenueLkr: number;
+}

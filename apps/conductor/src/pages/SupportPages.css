@@ -1,4 +1,13 @@
 /* Form fields, complaint history, and grouped notification rows. */
+.support-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.support-tabs a { font-weight: 650; color: #374151; }
+.support-tabs a[aria-current="page"] { color: #b91c1c; text-decoration: underline; text-underline-offset: 5px; }
+.support-tabs button { margin-left: auto; }
 .support-page,
 .support-card {
   display: grid;

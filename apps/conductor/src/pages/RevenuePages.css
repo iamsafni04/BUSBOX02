@@ -1,4 +1,12 @@
 /* Revenue statement and transaction ledger layouts. */
+.revenue-preview {
+  max-width: 1160px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 36px);
+}
+.revenue-preview h1 { font-size: 22px; }
+.revenue-preview .trip-card-heading { flex-wrap: wrap; gap: 12px; }
+.revenue-preview a { color: #b91c1c; }
 .revenue-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
