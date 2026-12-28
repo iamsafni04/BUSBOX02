@@ -12,23 +12,10 @@ interface SentParcel {
   confirmedAt: string;
 }
 
-const DISPATCHED_TO_RECEIVER: SentParcel[] = [
-  { id: "BBX-90408", destinationHub: "CMB-01 (Collection)", bus: "CP-3310", route: "Kandy → Colombo", assignedDate: "16 Dec 2026, 08:15", handoverStatus: "Awaiting Collection", confirmedAt: "—" },
-  { id: "BBX-90405", destinationHub: "CMB-01 (Collection)", bus: "SP-7186", route: "Matara → Colombo", assignedDate: "15 Dec 2026, 17:40", handoverStatus: "Collected", confirmedAt: "15 Dec 2026, 18:10" },
-];
-
-const HANDED_OVER_HUB_LIST: SentParcel[] = [
-  { id: "BBX-90428", destinationHub: "Matara Hub", bus: "SP-7186", route: "Colombo → Matara", assignedDate: "16 Dec 2026, 08:28", handoverStatus: "Assigned to Bus", confirmedAt: "—" },
-  { id: "BBX-90426", destinationHub: "Galle Hub", bus: "SP-5621", route: "Colombo → Galle", assignedDate: "16 Dec 2026, 08:18", handoverStatus: "Handover Exception", confirmedAt: "—" },
-  { id: "BBX-90424", destinationHub: "Kandy Central Hub", bus: "CP-3310", route: "Colombo → Kandy", assignedDate: "16 Dec 2026, 08:12", handoverStatus: "Awaiting Conductor Confirmation", confirmedAt: "—" },
-];
-
-const HANDED_OVER_CONDUCTOR_LIST: SentParcel[] = [
-  { id: "BBX-90399", destinationHub: "Jaffna Hub", bus: "WP-7731", route: "Colombo → Jaffna", assignedDate: "15 Dec 2026, 14:01", handoverStatus: "Received by Conductor", confirmedAt: "15 Dec 2026, 14:15" },
-];
-
 function badgeStyle(status: string) {
-  if (status === "Received by Conductor" || status === "Collected") return "bg-[#ECFDF5] text-[#059669]";
+  if (status === "Received by Conductor" || status === "Collected" || status === "DELIVERED") {
+    return "bg-[#ECFDF5] text-[#059669]";
+  }
   if (status === "Handover Exception") return "bg-[#FEF2F2] text-[#DC2626]";
   if (status === "Assigned to Bus") return "bg-[#F3F4F6] text-[#374151]";
   return "bg-[#FEF3C7] text-[#D97706]";
@@ -261,7 +248,10 @@ export function SentParcelsPage({
                 />
                 <button
                   type="button"
-                  onClick={() => setOtpVerified(true)}
+                  onClick={async () => {
+                    const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
+                    if (result.success) setOtpVerified(true);
+                  }}
                   className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C]"
                 >
                   Confirm Collection

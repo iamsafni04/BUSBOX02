@@ -305,14 +305,6 @@ export async function markAllNotificationsRead(customerId: string): Promise<void
   if (error) throw new Error(error.message);
 }
 
-// Loyalty points are calculated directly from completed orders in public.orders.
-export async function addLoyaltyTransaction(
-  _customerId: string,
-  _input: { type: "earned" | "used"; label: string; points: number }
-): Promise<void> {
-  // Earned points are derived automatically from PAID rows in public.orders.
-}
-
 // Compute loyalty points totals and history rows from the customer's paid orders.
 export async function getLoyaltySummary(customerId: string): Promise<LoyaltySummary> {
   const { data, error } = await supabase
@@ -341,5 +333,32 @@ export async function getLoyaltySummary(customerId: string): Promise<LoyaltySumm
     pointsEarned,
     pointsUsed: 0,
     activity,
+  };
+}
+
+// Listen for new or updated notifications for the signed-in customer in real time.
+export function subscribeToNotifications(
+  customerId: string,
+  onChange: () => void
+): () => void {
+  const channelName = `notifications-${customerId}-${Math.random().toString(36).slice(2, 7)}`;
+  const channel = supabase
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "notifications",
+        filter: `recipient_id=eq.${customerId}`,
+      },
+      () => {
+        onChange();
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
   };
 }

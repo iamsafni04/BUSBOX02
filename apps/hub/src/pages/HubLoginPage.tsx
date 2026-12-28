@@ -87,7 +87,9 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
           </div>
 
           <h2 className="mt-5 text-2xl font-extrabold text-[#0F172A]">Welcome back</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">Sign in to your Hub Management portal to continue.</p>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Sign in with the Hub Operator email and password created by BusBox Admin.
+          </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>

@@ -33,24 +33,14 @@ export type CustomerParcel = {
   busPlate: string;
   conductorName: string;
   currentLocation: string;
+  latitude?: number | null;
+  longitude?: number | null;
   headingDeg: number;
   otpCode: string;
   feeLkr: number;
   status: ParcelStatus;
   statusLabel: CustomerParcelStatusLabel;
   actionLabel: "Track Live" | "Receipt" | "View Hub";
-  createdAt: string;
-};
-
-// One row in the Shipment History page.
-export type ParcelHistoryItem = {
-  id: string;
-  customerId: string;
-  bookingId: string;
-  route: string;
-  updateText: string;
-  dateLabel: string;
-  status: CustomerParcelStatusLabel;
   createdAt: string;
 };
 
@@ -102,15 +92,6 @@ type OrderRow = {
   created_at: string;
 };
 
-// Format a readable date label like "24 Dec 2026".
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 // Generate a unique BusBox Booking ID (BBX-YYYY-NNNN).
 function generateBookingId(): string {
   const year = new Date().getFullYear();
@@ -154,7 +135,8 @@ function toCustomerParcel(
   parcel: ParcelRow,
   order?: OrderRow | null,
   liveHeadingDeg = 0,
-  liveBusPlate?: string | null
+  liveBusPlate?: string | null,
+  liveCoords?: { lat: number; lng: number } | null
 ): CustomerParcel {
   const bookingId = parcel.booking_number || parcel.id;
   const mapped = mapStatus(parcel.parcel_status);
@@ -190,6 +172,8 @@ function toCustomerParcel(
     busPlate,
     conductorName: parcel.bus_number ? "Assigned BusBox Conductor" : "Assigned at pickup",
     currentLocation: parcel.origin_hub,
+    latitude: liveCoords?.lat ?? null,
+    longitude: liveCoords?.lng ?? null,
     headingDeg: liveHeadingDeg,
     otpCode: getHandoverOtp(bookingId),
     feeLkr,
@@ -311,9 +295,10 @@ export async function getParcelByBookingId(
     .eq("parcel_id", parcel.id)
     .maybeSingle();
 
-  // Check if a live bus trip & GPS heading exist for this parcel.
+  // Check if a live bus trip & GPS position exist for this parcel.
   let liveHeadingDeg = 0;
   let liveBusPlate: string | null = null;
+  let liveCoords: { lat: number; lng: number } | null = null;
 
   const { data: latestLeg } = await supabase
     .from("parcel_legs")
@@ -326,12 +311,15 @@ export async function getParcelByBookingId(
   if (latestLeg?.trip_id) {
     const { data: gps } = await supabase
       .from("trip_locations")
-      .select("heading_deg")
+      .select("latitude, longitude, heading_deg")
       .eq("trip_id", latestLeg.trip_id)
       .order("recorded_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
+    if (gps?.latitude != null && gps?.longitude != null) {
+      liveCoords = { lat: Number(gps.latitude), lng: Number(gps.longitude) };
+    }
     if (gps?.heading_deg !== null && gps?.heading_deg !== undefined) {
       liveHeadingDeg = Number(gps.heading_deg);
     }
@@ -353,40 +341,7 @@ export async function getParcelByBookingId(
     }
   }
 
-  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate);
-}
-
-// Fetch shipment timeline events from public.parcel_events for the signed-in customer.
-export async function getMyHistory(customerId: string): Promise<ParcelHistoryItem[]> {
-  const myParcels = await getMyParcels(customerId);
-  if (myParcels.length === 0) return [];
-
-  const parcelIds = myParcels.map((p) => p.bookingId);
-  const routeMap = new Map(myParcels.map((p) => [p.bookingId, p.route]));
-
-  const { data: events, error } = await supabase
-    .from("parcel_events")
-    .select("*")
-    .in("parcel_id", parcelIds)
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-
-  return (events ?? []).map((ev) => {
-    const mapped = mapStatus(ev.status);
-    const createdAt = ev.created_at ?? new Date().toISOString();
-    const bid = ev.parcel_id ?? "";
-    return {
-      id: ev.id,
-      customerId,
-      bookingId: bid,
-      route: routeMap.get(bid) ?? ev.hub_code ?? "BusBox Route",
-      updateText: ev.title,
-      dateLabel: formatShortDate(createdAt),
-      status: mapped.statusLabel,
-      createdAt,
-    };
-  });
+  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate, liveCoords);
 }
 
 // Create a real booking across parcels, orders, payment_attempts, parcel_events, and notifications.
@@ -499,5 +454,45 @@ export async function createParcelBooking(
     weightKg: input.weightKg,
     dimensionsCm: input.dimensionsCm,
     category: input.category,
+  };
+}
+
+// Listen for real-time parcel status and bus GPS updates via Supabase Realtime.
+export function subscribeToParcelTracking(
+  bookingId: string,
+  onUpdate: (updated: CustomerParcel) => void
+): () => void {
+  const channelName = `parcel-live-${bookingId}-${Math.random().toString(36).slice(2, 7)}`;
+  const channel = supabase
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "parcels",
+        filter: `id=eq.${bookingId}`,
+      },
+      async () => {
+        const latest = await getParcelByBookingId(bookingId);
+        if (latest) onUpdate(latest);
+      }
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "trip_locations",
+      },
+      async () => {
+        const latest = await getParcelByBookingId(bookingId);
+        if (latest) onUpdate(latest);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
   };
 }
