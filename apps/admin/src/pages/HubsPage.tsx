@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Building2, Mail, Package, Phone, Plus, Search, User, UserPlus } from "lucide-react";
 import { Button, KpiCard, StatusBadge } from "@busbox/ui";
+import { SRI_LANKA_PROVINCES } from "../data/sriLankaLocations";
 import type { AdminHub } from "../services/adminData";
 
 interface HubsPageProps {
@@ -15,13 +16,19 @@ interface HubsPageProps {
  */
 export function HubsPage({ hubs, onOpenAddHub, onOpenAddHubOperator }: HubsPageProps) {
   const [search, setSearch] = useState("");
+  const [provinceFilter, setProvinceFilter] = useState("");
 
-  const filtered = hubs.filter(
-    (h) =>
+  const filtered = hubs.filter((h) => {
+    const matchesSearch =
       h.name.toLowerCase().includes(search.toLowerCase()) ||
       h.code.toLowerCase().includes(search.toLowerCase()) ||
-      h.city.toLowerCase().includes(search.toLowerCase())
-  );
+      h.city.toLowerCase().includes(search.toLowerCase());
+    const matchesProvince =
+      !provinceFilter ||
+      h.province.toLowerCase() === provinceFilter.toLowerCase() ||
+      provinceFilter.toLowerCase().includes(h.province.toLowerCase());
+    return matchesSearch && matchesProvince;
+  });
 
   const totalParcels = hubs.reduce((acc, h) => acc + h.activeParcels, 0);
   const totalCapacity = hubs.reduce((acc, h) => acc + h.dailyCapacity, 0);
@@ -36,14 +43,29 @@ export function HubsPage({ hubs, onOpenAddHub, onOpenAddHubOperator }: HubsPageP
 
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search hub name, code or city..."
-              className="w-full rounded-xl border border-[#E5E7EB] py-2 pr-3 pl-9 text-sm outline-none focus:border-[#DC2626]"
-            />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full max-w-xs sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search hub name, code or city..."
+                className="w-full rounded-xl border border-[#E5E7EB] py-2 pr-3 pl-9 text-sm outline-none focus:border-[#DC2626]"
+              />
+            </div>
+            <select
+              value={provinceFilter}
+              onChange={(e) => setProvinceFilter(e.target.value)}
+              aria-label="Filter hubs by province"
+              className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#111827] outline-none focus:border-[#DC2626]"
+            >
+              <option value="">All Provinces</option>
+              {SRI_LANKA_PROVINCES.map((prov) => (
+                <option key={prov} value={prov}>
+                  {prov}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={<UserPlus className="h-4 w-4" />} onClick={onOpenAddHubOperator}>
@@ -72,7 +94,9 @@ export function HubsPage({ hubs, onOpenAddHub, onOpenAddHubOperator }: HubsPageP
                     <div>
                       <span className="text-xs font-extrabold text-[#DC2626]">{hub.code}</span>
                       <h3 className="text-sm font-bold text-[#111827]">{hub.name}</h3>
-                      <p className="text-xs text-[#6B7280]">{hub.city} · {hub.province} Province</p>
+                      <p className="text-xs text-[#6B7280]">
+                        {hub.city} · {hub.province.toLowerCase().includes("province") ? hub.province : `${hub.province} Province`}
+                      </p>
                     </div>
                     <StatusBadge label={hub.status} tone={hub.status === "Active" ? "green" : "amber"} />
                   </div>

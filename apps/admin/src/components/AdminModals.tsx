@@ -1,8 +1,9 @@
 // Shared Admin Portal modals for adding Hubs (+ Operator login), Routes, Buses, Staff Roles (Hub/Bus/Conductor), Notifications, and Customer Care.
 import { useState, type FormEvent } from "react";
-import { Headphones, Phone, X } from "lucide-react";
+import { Eye, EyeOff, Headphones, Phone, Plus, X } from "lucide-react";
 import { Button } from "@busbox/ui";
 import type { AdminBusOperator, AdminHub, AdminNotification, AdminUserRole } from "../services/adminData";
+import { SriLankaCascadeDropdowns, SriLankaPlaceDropdown } from "./SriLankaLocationPicker";
 
 /** Reusable clean white modal shell matching the BusBox Light Red & White theme. */
 function ModalBackdrop({
@@ -61,12 +62,14 @@ export function AddHubModal({
 }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [city, setCity] = useState("");
   const [province, setProvince] = useState("");
+  const [district, setDistrict] = useState("");
+  const [city, setCity] = useState("");
   const [dailyCapacity, setDailyCapacity] = useState(100);
   const [managerName, setManagerName] = useState("");
   const [managerEmail, setManagerEmail] = useState("");
   const [managerPassword, setManagerPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [managerNic, setManagerNic] = useState("");
   const [phone, setPhone] = useState("");
   const [employeeCode, setEmployeeCode] = useState("");
@@ -76,8 +79,8 @@ export function AddHubModal({
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!code.trim() || !name.trim() || !city.trim() || !managerEmail.trim() || managerPassword.length < 8) {
-      setError("Complete all hub fields, login email, and an initial password of at least 8 characters.");
+    if (!code.trim() || !name.trim() || !province.trim() || !city.trim() || !managerEmail.trim() || managerPassword.length < 8) {
+      setError("Complete all hub fields (Province, District, City/Place), login email, and an initial password of at least 8 characters.");
       return;
     }
     setSubmitting(true);
@@ -86,7 +89,7 @@ export function AddHubModal({
         code: code.trim().toUpperCase(),
         name: name.trim(),
         city: city.trim(),
-        province: province.trim() || "Sri Lanka",
+        province: province.trim(),
         managerName: managerName.trim(),
         phone: phone.trim(),
         dailyCapacity: Number(dailyCapacity) || 100,
@@ -110,6 +113,19 @@ export function AddHubModal({
       onClose={onClose}
     >
       <form onSubmit={handleSave} className="max-h-[72vh] space-y-3.5 overflow-y-auto pr-1">
+        {/* Sri Lanka Province -> District -> City/Place cascading dropdowns from LK.txt */}
+        <SriLankaCascadeDropdowns
+          province={province}
+          district={district}
+          place={city}
+          placeLabel="City / Place"
+          onChange={(next) => {
+            setProvince(next.province);
+            setDistrict(next.district);
+            setCity(next.place);
+          }}
+        />
+
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-semibold text-[#374151]">Hub Code</label>
@@ -117,38 +133,6 @@ export function AddHubModal({
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="e.g. ANU-01"
-              required
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">City</label>
-            <input
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="e.g. Anuradhapura"
-              required
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="text-xs font-semibold text-[#374151]">Hub Name</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Anuradhapura Central Hub"
-            required
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Province</label>
-            <input
-              value={province}
-              onChange={(e) => setProvince(e.target.value)}
-              placeholder="e.g. North Central"
               required
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
@@ -163,6 +147,16 @@ export function AddHubModal({
               className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
             />
           </div>
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-[#374151]">Hub Name</label>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={city ? `e.g. ${city} Central Hub` : "e.g. Anuradhapura Central Hub"}
+            required
+            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+          />
         </div>
 
         {/* Hub Operator Account Provisioning */}
@@ -206,15 +200,25 @@ export function AddHubModal({
             </div>
             <div>
               <label className="text-xs font-semibold text-[#374151]">Initial Password</label>
-              <input
-                type="password"
-                value={managerPassword}
-                onChange={(e) => setManagerPassword(e.target.value)}
-                placeholder="Min. 8 characters"
-                required
-                minLength={8}
-                className="mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-              />
+              <div className="relative mt-1">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={managerPassword}
+                  onChange={(e) => setManagerPassword(e.target.value)}
+                  placeholder="Min. 8 characters"
+                  required
+                  minLength={8}
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2 pr-9 pl-3 text-sm outline-none focus:border-[#DC2626]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -274,26 +278,34 @@ export function AddRouteModal({
   const [routeCode, setRouteCode] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-  const [stopsText, setStopsText] = useState("");
+  const [stopDraft, setStopDraft] = useState("");
+  const [intermediateStops, setIntermediateStops] = useState<string[]>([]);
   const [distanceKm, setDistanceKm] = useState(100);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  function addStop() {
+    const clean = stopDraft.trim();
+    if (!clean || intermediateStops.includes(clean)) return;
+    setIntermediateStops((prev) => [...prev, clean]);
+    setStopDraft("");
+  }
+
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!origin.trim() || !destination.trim()) return;
-    const stops = stopsText
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    if (!origin.trim() || !destination.trim()) {
+      setError("Select both Origin and Destination places from the Sri Lanka dropdowns.");
+      return;
+    }
+    const orderedStops = [origin.trim(), ...intermediateStops.filter((s) => s !== origin.trim() && s !== destination.trim()), destination.trim()];
     setSubmitting(true);
     try {
       await onSubmit({
         routeCode: routeCode.trim().toUpperCase() || "RT-NEW",
         origin: origin.trim(),
         destination: destination.trim(),
-        stops: stops.length >= 2 ? stops : [origin.trim(), destination.trim()],
+        stops: orderedStops,
         distanceKm: Number(distanceKm) || 100,
       });
       onClose();
@@ -305,8 +317,8 @@ export function AddRouteModal({
   }
 
   return (
-    <ModalBackdrop title="Add Inter-City Bus Route" subtitle="Register a scheduled corridor and transfer stops" onClose={onClose}>
-      <form onSubmit={handleSave} className="space-y-3.5">
+    <ModalBackdrop title="Add Inter-City Bus Route" subtitle="Register a scheduled corridor and transfer stops from LK.txt" onClose={onClose}>
+      <form onSubmit={handleSave} className="max-h-[72vh] space-y-3.5 overflow-y-auto pr-1">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-semibold text-[#374151]">Route Code</label>
@@ -329,36 +341,56 @@ export function AddRouteModal({
             />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Origin Hub / City</label>
-            <input
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
-              placeholder="e.g. Colombo"
-              required
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-[#374151]">Destination Hub / City</label>
-            <input
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Batticaloa"
-              required
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="text-xs font-semibold text-[#374151]">Stops (comma-separated)</label>
-          <input
-            value={stopsText}
-            onChange={(e) => setStopsText(e.target.value)}
-            placeholder="Colombo Central Hub, Dambulla, Batticaloa Hub"
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SriLankaPlaceDropdown
+            label="Origin City / Place"
+            value={origin}
+            onChange={setOrigin}
+            required
+            placeholder="Select origin place..."
           />
+          <SriLankaPlaceDropdown
+            label="Destination City / Place"
+            value={destination}
+            onChange={setDestination}
+            required
+            placeholder="Select destination place..."
+          />
+        </div>
+        <div className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3">
+          <div className="flex items-end gap-2">
+            <div className="flex-1">
+              <SriLankaPlaceDropdown
+                label="Intermediate Stops (Optional)"
+                value={stopDraft}
+                onChange={setStopDraft}
+                placeholder="Pick a stop to add..."
+              />
+            </div>
+            <Button type="button" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={addStop}>
+              Add Stop
+            </Button>
+          </div>
+          {intermediateStops.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {intermediateStops.map((stop) => (
+                <span
+                  key={stop}
+                  className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-[#FEF2F2] px-2.5 py-1 text-xs font-semibold text-[#DC2626]"
+                >
+                  {stop}
+                  <button
+                    type="button"
+                    onClick={() => setIntermediateStops((prev) => prev.filter((item) => item !== stop))}
+                    className="cursor-pointer rounded-full hover:text-[#991B1B]"
+                    aria-label={`Remove ${stop}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
         {error ? <p role="alert" className="text-xs font-semibold text-[#B91C1C]">{error}</p> : null}
         <div className="flex justify-end gap-2 pt-2">
@@ -495,9 +527,13 @@ export function CreateRoleUserModal({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [nicNumber, setNicNumber] = useState("");
-  const [address, setAddress] = useState("");
+  const [streetAddress, setStreetAddress] = useState("");
+  const [addrProvince, setAddrProvince] = useState("");
+  const [addrDistrict, setAddrDistrict] = useState("");
+  const [addrPlace, setAddrPlace] = useState("");
   const [selectedHubId, setSelectedHubId] = useState(hubs[0]?.id ?? "");
   const [employeeCode, setEmployeeCode] = useState("");
   const [ntcLicenseNo, setNtcLicenseNo] = useState("");
@@ -514,10 +550,14 @@ export function CreateRoleUserModal({
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!name.trim() || !email.trim() || password.length < 8 || !nicNumber.trim() || !phone.trim()) {
-      setError("Fill name, login email, initial password (min 8 chars), OTP phone, and NIC number.");
+    if (!name.trim() || !email.trim() || password.length < 8 || !nicNumber.trim() || !phone.trim() || !addrProvince || !addrPlace) {
+      setError("Fill name, login email, initial password (min 8 chars), OTP phone, NIC number, and location dropdowns.");
       return;
     }
+
+    const composedAddress = [streetAddress.trim(), addrPlace.trim(), addrDistrict.trim(), addrProvince.trim()]
+      .filter(Boolean)
+      .join(", ");
 
     setSubmitting(true);
     try {
@@ -527,7 +567,7 @@ export function CreateRoleUserModal({
         password,
         phone: phone.trim(),
         nicNumber: nicNumber.trim(),
-        address: address.trim() || "Sri Lanka",
+        address: composedAddress || "Sri Lanka",
         role,
         hubId: role === "Hub Operator" ? chosenHub?.id : undefined,
         employeeCode: role === "Hub Operator" ? employeeCode.trim() || undefined : undefined,
@@ -602,15 +642,25 @@ export function CreateRoleUserModal({
           </div>
           <div>
             <label className="text-xs font-semibold text-[#374151]">Initial Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min. 8 characters"
-              required
-              minLength={8}
-              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
-            />
+            <div className="relative mt-1">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min. 8 characters"
+                required
+                minLength={8}
+                className="w-full rounded-xl border border-[#E5E7EB] py-2 pr-9 pl-3 text-sm outline-none focus:border-[#DC2626]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
         <p className="text-[11px] text-[#6B7280]">
@@ -641,15 +691,27 @@ export function CreateRoleUserModal({
           </div>
         </div>
 
-        <div>
-          <label className="text-xs font-semibold text-[#374151]">Residential / Official Address</label>
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="No. 42, Galle Road, Colombo 03"
-            required
-            className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+        <div className="space-y-2.5">
+          <SriLankaCascadeDropdowns
+            province={addrProvince}
+            district={addrDistrict}
+            place={addrPlace}
+            placeLabel="City / Place"
+            onChange={(next) => {
+              setAddrProvince(next.province);
+              setAddrDistrict(next.district);
+              setAddrPlace(next.place);
+            }}
           />
+          <div>
+            <label className="text-xs font-semibold text-[#374151]">Street / Building Address (Optional)</label>
+            <input
+              value={streetAddress}
+              onChange={(e) => setStreetAddress(e.target.value)}
+              placeholder="e.g. No. 42, Galle Road"
+              className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-[#DC2626]"
+            />
+          </div>
         </div>
 
         {/* Role-specific Sri Lankan Government / Licensing Fields */}
