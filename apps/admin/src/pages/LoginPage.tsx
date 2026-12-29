@@ -1,6 +1,6 @@
 // Admin Portal Login screen matching Figma 01 — Admin Login (clean red hero + white card + Customer Care).
 import { useState, type FormEvent } from "react";
-import { Lock, Mail, ShieldCheck, MapPin, Bus } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, MapPin, Bus } from "lucide-react";
 import { Button, CustomerCareButton, PortalLogo } from "@busbox/ui";
 
 export interface DemoAdmin {
@@ -32,8 +32,9 @@ export function LoginPage({
   onForgotPassword,
   onCustomerCare,
 }: LoginPageProps) {
-  const [email, setEmail] = useState(demoAccount?.email ?? "ahamed@busbox.lk");
+  const [email, setEmail] = useState(demoAccount?.email ?? "");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -144,12 +145,20 @@ export function LoginPage({
                 <input
                   id="admin-password"
                   autoComplete="current-password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-[#E5E7EB] py-2.5 pr-3.5 pl-10 text-sm outline-none focus:border-[#DC2626]"
+                  className="w-full rounded-xl border border-[#E5E7EB] py-2.5 pr-10 pl-10 text-sm outline-none focus:border-[#DC2626]"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 
