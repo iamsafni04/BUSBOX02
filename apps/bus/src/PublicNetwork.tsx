@@ -1,10 +1,8 @@
-// Public totals and published timetables are separate from private dispatch tools.
+// Public totals and directory references are separate from private dispatch tools.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bus, CalendarDays, MapPin, Users } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
-import { ntcSource, references } from "./services/timetable";
-
 import {training} from "./services/backend";
 import {useTowns} from "./services/useTowns";
 import depots from "./services/depots.json";
@@ -30,40 +28,6 @@ function Directory(){
         <p>{places.length} matches · Approximate locations</p>
         <div className="max-h-64 overflow-auto">{places.map((t,i)=><div key={i} className="py-2"><b>{t.town} · {t.postal}</b><p>{t.district} · {t.lat}, {t.lon}</p></div>)}</div></div>
     </div>
-  </section>;
-}
-
-// Keep the official archive available even when Supabase is offline.
-export function PublishedTimes() {
-  const [from,setFrom] = useState("Matara");
-  const [days,setDays] = useState("Tue-Thu");
-  const selected = references.find(r=>r.from===from && r.days===days)!;
-  return <section className="panel grid gap-4">
-    <div className="row">
-      <div><h3>SLTB timetable archive · EX-1-1</h3>
-        <p>NTC document dated 15 January 2016 · Sri Lanka time</p></div>
-      <a href={ntcSource} target="_blank" rel="noreferrer">Official PDF ↗</a>
-    </div>
-    <p>Historical times only. Confirm today's service with the depot before travelling or assigning a bus.</p>
-    <div className="grid gap-4 sm:grid-cols-2">
-      <label>Direction<select value={from} onChange={e=>setFrom(e.target.value)}>
-        <option value="Matara">Matara → Maharagama</option>
-        <option value="Maharagama">Maharagama → Matara</option>
-      </select></label>
-      <label>Service days<select value={days} onChange={e=>setDays(e.target.value)}>
-        <option value="Tue-Thu">Tuesday – Thursday</option>
-        <option value="Fri-Sat">Friday – Saturday</option>
-        <option value="Sun-Mon">Sunday – Monday</option>
-      </select></label>
-    </div>
-    <p>{selected.times.length} departure times · {selected.from} to {selected.to}</p>
-    <div className="overflow-auto max-h-96"><table>
-      <thead><tr><th>Route</th><th>Departure</th><th>Arrival</th></tr></thead>
-      <tbody>{selected.times.map(pair=>{
-        const [start,end]=pair.split(" - ");
-        return <tr key={pair}><td>EX-1-1</td><td>{start}</td><td>{end}</td></tr>;
-      })}</tbody>
-    </table></div>
   </section>;
 }
 
@@ -97,7 +61,6 @@ export function PublicNetwork() {
       </div>
       </>}
       <Directory/>
-      <PublishedTimes/>
     </main>
     <CustomerCareButton onClick={()=>alert("Contact your depot administrator for operator access.")}/>
   </div>;

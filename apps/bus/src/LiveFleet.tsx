@@ -2,7 +2,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {useTowns} from "./services/useTowns";
 import corridors from "./services/corridors.json";
-import { PublishedTimes } from "./PublicNetwork";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Grid, Heading, Metrics } from "./Common";
 import { backend, session, training, type Candidate, type Operations, type Vehicle, type Corridor, type Stop, type Service } from "./services/backend";
@@ -138,8 +137,6 @@ export function LiveFleet() {
       {!routes.length && !busy && !error && <p>No routes yet.</p>}
       {routes.map(r => <Link key={r.id} className="soft" to={(schedule ? "/schedules" : "/routes/details")+"?id="+r.id}>{r.name}</Link>)}
     </>}
-    {schedule && !id && <PublishedTimes/>}
-
     {route && <Link className="soft" to={"/assignments/new?route="+route.id}>Assign this route</Link>}
     {stops.map(s => <p key={s.position}>{s.position}. {s.roadside_name || "Hub "+s.hub_id}</p>)}
     {schedule && route && !busy && !error && !times.length && <p>No verified timetable entries.</p>}

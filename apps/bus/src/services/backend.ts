@@ -1,9 +1,9 @@
 // Use Supabase Auth and PostgREST with the operator's own permissions.
 export const canChooseBackend = import.meta.env.DEV && location.port==="3005" && ["localhost","127.0.0.1"].includes(location.hostname) && import.meta.env.VITE_BUS_LOCAL !== "off";
-// Keep the chosen backend in this browser tab and separate both login sessions.
+// A fresh localhost sign-in defaults to practice. The team link opts in to Supabase.
 if(canChooseBackend && location.pathname==="/login"){
   const mode=new URLSearchParams(location.search).get("backend");
-  if(mode==="supabase" || mode==="local")sessionStorage.setItem("bus-backend",mode);
+  sessionStorage.setItem("bus-backend",mode==="supabase" ? "supabase" : "local");
 }
 const localPortal=canChooseBackend && sessionStorage.getItem("bus-backend")!=="supabase";
 const url = localPortal ? "/training" : import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
