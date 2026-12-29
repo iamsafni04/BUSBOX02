@@ -35,7 +35,7 @@ export function HubHandoverPage({ trip, direction, batch }: HubHandoverPageProps
   const isDispatch = direction === "dispatch";
   const bus = `Bus ${trip.busRegistration} · Trip ${trip.tripNumber}`;
   const manifestSize = batch.waiting.length + batch.received.length;
-  const waitingLabel = isDispatch ? "Loaded on bus" : "Waiting at the hub";
+  const waitingLabel = isDispatch ? "Awaiting hub receipt" : "Waiting at the hub";
   const receivedLabel = isDispatch ? "Received by hub" : "Received on the bus";
   const columnLabel = isDispatch ? "Receiving hub" : "Drop location";
 
@@ -63,7 +63,7 @@ export function HubHandoverPage({ trip, direction, batch }: HubHandoverPageProps
             <StatusBadge label={`${batch.waiting.length} / ${manifestSize}`} tone="red" />
           </div>
           <HubParcelTable parcels={batch.waiting} titleId="hub-waiting-title" columnLabel={columnLabel}
-            emptyMessage={isDispatch ? "No parcels on the bus are awaiting handover to this hub." : "No parcels waiting at this hub."} />
+            emptyMessage={isDispatch ? "No parcels are awaiting receipt at this hub." : "No parcels waiting at this hub."} />
         </section>
 
         <div className="hub-transfer-arrow" aria-hidden="true"><img src={transferArrow} alt="" /></div>
@@ -80,7 +80,7 @@ export function HubHandoverPage({ trip, direction, batch }: HubHandoverPageProps
             emptyMessage={isDispatch ? "This hub has not received any parcels from the bus yet." : "No parcels received on the bus yet."} />
 
           <p className="trip-muted">
-            {isDispatch ? "Only hub staff can confirm dispatch to the hub." : "Only hub staff can add parcels to this bus."}
+            {isDispatch ? "Only hub staff can confirm receipt. Unloading alone does not confirm delivery to the hub." : "Only hub staff can add parcels to this bus."}
           </p>
         </section>
       </div>

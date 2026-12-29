@@ -1,13 +1,38 @@
 // Shows the assigned trip's completed deliveries and recorded earnings.
-import { BackIconButton } from "@busbox/ui";
+import { useEffect, useState } from "react";
+import { BackIconButton, Button } from "@busbox/ui";
 import { Link, useNavigate } from "react-router-dom";
-import type { DeliveredParcel } from "../services/deliveryHistoryService";
+import { loadDelivered, type DeliveredParcel } from "../services/deliveryHistoryService";
+import type { ConductorSession } from "../services/conductorAuth";
 import "./DeliveredHistoryPage.css";
 
 const deliveryTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
 });
 const revenueFormat = new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Reload the current trip after handover, without substituting example records. */
+export function CurrentDeliveries({ session }: { session: ConductorSession }) {
+  const [rows, setRows] = useState<DeliveredParcel[] | null | "error">();
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDelivered(session, controller.signal).then(
+      data => { if (!controller.signal.aborted) setRows(data); },
+      () => { if (!controller.signal.aborted) setRows("error"); },
+    );
+    return () => controller.abort();
+  }, [session, revision]);
+  return <>
+    <div className="trip-card trip-card-heading">
+      {rows === "error" ? <p role="alert">Delivery history unavailable. Check the shared API and trip access.</p>
+        : <p role="status">{rows === undefined ? "Loading deliveries…" : rows === null ? "No assigned trip." : "Current trip"}</p>}
+      <Button disabled={rows === undefined} variant="outline" onClick={() => { setRows(undefined); setRevision(n => n + 1); }}>
+        {rows === "error" ? "Retry" : "Refresh"}</Button>
+    </div>
+    {Array.isArray(rows) && <DeliveredHistoryPage deliveries={rows} />}
+  </>;
+}
 
 /** Lists only completed deliveries, including the recipient, stop, and handover time. */
 export function DeliveredHistoryPage({ deliveries }: { deliveries: DeliveredParcel[] }) {

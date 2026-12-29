@@ -21,10 +21,11 @@ const notificationTime = new Intl.DateTimeFormat("en-US", {
 
 /** Groups alerts by Sri Lanka calendar date and marks each one when opened. */
 export function NotificationsPage({
-  notifications, onRead,
+  notifications, onRead, sample,
 }: {
   notifications: ConductorNotification[];
-  onRead: (id: string) => void;
+  onRead: (id: string) => void | Promise<boolean>;
+  sample?: boolean;
 }) {
   const navigate = useNavigate();
   const grouped = new Map<string, ConductorNotification[]>();
@@ -38,7 +39,7 @@ export function NotificationsPage({
 
   return (
     <div className="support-page">
-      <BackIconButton className="support-mobile-back" ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />
+      {!sample && <BackIconButton className="support-mobile-back" ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />}
       <section className="trip-card support-card notifications-card" aria-labelledby="notifications-title">
         <div className="trip-card-heading">
           <div>
@@ -48,13 +49,18 @@ export function NotificationsPage({
           <StatusBadge label={`${unreadCount} unread`} tone={unreadCount ? "red" : "gray"} />
         </div>
 
+        {!notifications.length && <p className="trip-muted">No notifications yet.</p>}
         {[...grouped].map(([date, group]) => (
           <section key={date} className="notification-group" aria-label={date}>
             <h3 className="trip-muted">{date}</h3>
             <ul>
               {group.map((notification) => (
                 <li key={notification.id}>
-                  <Link className="notification-row" data-unread={notification.unread} to={notification.to} onClick={() => onRead(notification.id)}>
+                  <Link className="notification-row" data-unread={notification.unread} to={notification.to} onClick={async event => {
+                    if (!notification.unread) return;
+                    event.preventDefault();
+                    if (await onRead(notification.id) !== false) navigate(notification.to);
+                  }}>
                     <NotificationIcon notification={notification} />
                     <div className="notification-copy">
                       <p>{notification.title}</p>

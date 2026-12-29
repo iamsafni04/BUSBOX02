@@ -37,6 +37,6 @@ export async function loadOnboard(session: ConductorSession, signal: AbortSignal
       description: required(row.description), dropLocation: required(row.dropLocation) };
   });
   parcels.sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt));
-  return { parcels, trip: { parcelCapacity: capacity, parcelsOnBoard: parcels.length,
+  return { tripId, parcels, trip: { parcelCapacity: capacity, parcelsOnBoard: parcels.length,
     parcelSpacesLeft: capacity - parcels.length, totalParcelValueLkr: total / 100 } };
 }
