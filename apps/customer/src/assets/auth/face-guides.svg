@@ -1,0 +1,5 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="536" height="286" viewBox="0 0 536 286" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Face alignment guides">
+<path id="Vector" opacity="0.84" d="M160 74V49C160 46.8783 160.843 44.8434 162.343 43.3431C163.843 41.8429 165.878 41 168 41H193M343 41H368C370.122 41 372.157 41.8429 373.657 43.3431C375.157 44.8434 376 46.8783 376 49V74M376 212V237C376 239.122 375.157 241.157 373.657 242.657C372.157 244.157 370.122 245 368 245H343M193 245H168C165.878 245 163.843 244.157 162.343 242.657C160.843 241.157 160 239.122 160 237V212" stroke-width="2.5" stroke="white"/>
+</g>
+</svg>

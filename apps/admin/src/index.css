@@ -2,3 +2,24 @@
 @import "tailwindcss";
 @source "../../../packages/ui/src";
 @import "@busbox/ui/theme.css";
+
+/* Keep the Admin profile at the bottom while the page scrolls. */
+#root > div > aside {
+  /* Leave space below the profile for Logout. */
+  padding-bottom: 3.5rem;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Scroll the content column independently of the sidebar. */
+#root > div > aside + div {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+/* On short screens, let the menu scroll between the logo and profile. */
+#root > div > aside > nav {
+  min-height: 0;
+  overscroll-behavior-y: contain;
+}

@@ -1,47 +1,153 @@
-// Starter shell for the BusBox Customer & Live Tracking Portal (owned by Zuha / Maryam).
-import { LayoutDashboard, MapPin, Package, Plus, Printer, User } from "lucide-react";
-import { KpiCard, LiveBusMarker, PortalLayout, type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
+// Main router that connects all Customer Portal pages and URLs.
+import { useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Phone, X } from "lucide-react";
+import { AuthProvider } from "./context/AuthContext";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { CustomerLoginPage } from "./pages/auth/CustomerLoginPage";
+import { IndividualLoginPage } from "./pages/auth/IndividualLoginPage";
+import { CorporateLoginPage } from "./pages/auth/CorporateLoginPage";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
+import { SignUpAccountTypePage } from "./pages/auth/SignUpAccountTypePage";
+import { IndividualSignUpPage } from "./pages/auth/IndividualSignUpPage";
+import { CorporateSignUpPage } from "./pages/auth/CorporateSignUpPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { MyParcelsPage } from "./pages/MyParcelsPage";
+import { CustomerProfilePage } from "./pages/CustomerProfilePage";
+import { NewBookingPage } from "./pages/NewBookingPage";
+import { BookingConfirmationPage } from "./pages/BookingConfirmationPage";
+import { LiveTrackingPage } from "./pages/LiveTrackingPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { SavedStopsPage } from "./pages/SavedStopsPage";
+import { ComplaintsPage } from "./pages/ComplaintsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 
-/**
- * Root Customer Portal starter shell wired to the shared Light Red & White design system.
- */
+// Sets up all page routes and the Customer Care popup.
 export function App() {
-  const navItems: SidebarNavItem[] = [
-    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" />, active: true },
-    { id: "new-booking", label: "New Booking", icon: <Plus className="h-5 w-5" /> },
-    { id: "my-parcels", label: "My Parcels", icon: <Package className="h-5 w-5" /> },
-    { id: "live-tracking", label: "Live Tracking", icon: <MapPin className="h-5 w-5" /> },
-    { id: "profile", label: "Profile", icon: <User className="h-5 w-5" /> },
-  ];
-
-  const quickActions: TopbarQuickAction[] = [
-    { id: "book", label: "New Booking", icon: <Plus className="h-3.5 w-3.5" />, primary: true },
-    { id: "track", label: "Track Parcel", icon: <MapPin className="h-3.5 w-3.5" /> },
-    { id: "label", label: "Box Label", icon: <Printer className="h-3.5 w-3.5" /> },
-  ];
+  // Controls if the Customer Care popup is open.
+  const [careOpen, setCareOpen] = useState(false);
+  const openCare = () => setCareOpen(true);
 
   return (
-    <PortalLayout
-      portalName="Customer Portal"
-      pageTitle="Customer Home Dashboard"
-      pageSubtitle="Starter shell ready for Zuha's Customer & Live Tracking screens"
-      navItems={navItems}
-      quickActions={quickActions}
-      userName="Zuha Maryam"
-      userRole="B2B Business Customer"
-    >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label="Active Shipments" value={4} helper="Moratuwa → Jaffna corridor" icon={<Package className="h-5 w-5" />} />
-        <KpiCard label="In Transit" value={2} helper="Live GPS bus active" icon={<MapPin className="h-5 w-5" />} />
-        <KpiCard label="Delivered" value={28} helper="OTP confirmed handovers" icon={<User className="h-5 w-5" />} />
-      </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Login and Sign-Up pages */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<CustomerLoginPage onCustomerCareClick={openCare} />} />
+          <Route path="/login/individual" element={<IndividualLoginPage onCustomerCareClick={openCare} />} />
+          <Route path="/login/corporate" element={<CorporateLoginPage onCustomerCareClick={openCare} />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage onCustomerCareClick={openCare} />} />
+          <Route path="/signup" element={<SignUpAccountTypePage onCustomerCareClick={openCare} />} />
+          <Route path="/signup/individual" element={<IndividualSignUpPage onCustomerCareClick={openCare} />} />
+          <Route path="/signup/corporate" element={<CorporateSignUpPage onCustomerCareClick={openCare} />} />
 
-      <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-white p-6">
-        <LiveBusMarker direction="East" label="BBX-2026-8412 · Bus NP-GA-2104" />
-        <p className="mt-3 text-sm text-[#6B7280]">
-          Build Customer Login, Sign-Up, Booking Wizard, My Parcels, and Live Tracking inside <code>apps/customer/src/</code>.
-        </p>
-      </div>
-    </PortalLayout>
+          {/* Public Receiver Quick Track page */}
+          <Route path="/live-tracking" element={<LiveTrackingPage onCustomerCareClick={openCare} />} />
+
+          {/* Main Customer Portal pages (require sign-in) */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/new-booking"
+            element={
+              <ProtectedRoute>
+                <NewBookingPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking-confirmation"
+            element={
+              <ProtectedRoute>
+                <BookingConfirmationPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-parcels"
+            element={
+              <ProtectedRoute>
+                <MyParcelsPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved-stops"
+            element={
+              <ProtectedRoute>
+                <SavedStopsPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <ProtectedRoute>
+                <HistoryPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/complaints"
+            element={
+              <ProtectedRoute>
+                <ComplaintsPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <CustomerProfilePage onCustomerCareClick={openCare} />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+
+        {/* Customer Care popup box */}
+        {careOpen && (
+          <div className="fixed right-6 bottom-20 z-50 w-80 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#111827]">BusBox Customer Care</h3>
+                <p className="text-xs text-emerald-600">Online · Avg reply under 2 mins</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCareOpen(false)}
+                className="cursor-pointer rounded-lg p-1 text-[#6B7280] hover:bg-gray-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 space-y-3 text-xs text-[#6B7280]">
+              <p className="rounded-xl bg-[#FEF2F2] p-3 text-[#111827]">
+                Hi! Need help signing in or tracking a parcel? Call our 24/7 hotline below.
+              </p>
+              <div className="flex items-center gap-2 font-semibold text-[#DC2626]">
+                <Phone className="h-4 w-4" />
+                <span>+94 123456789</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

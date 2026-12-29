@@ -1,0 +1,12 @@
+{
+  "name": "busbox-operator-tests",
+  "private": true,
+  "scripts": {
+    "local": "node local.cjs",
+    "test": "node database.cjs && node dispatch.cjs && node connected.cjs && node portal.cjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "playwright-core": "1.66.1"
+  }
+}

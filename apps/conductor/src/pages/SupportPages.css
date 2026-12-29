@@ -1,0 +1,287 @@
+/* Form fields, complaint history, and grouped notification rows. */
+.support-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.support-tabs a { font-weight: 650; color: #374151; }
+.support-tabs a[aria-current="page"] { color: #b91c1c; text-decoration: underline; text-underline-offset: 5px; }
+.support-tabs button { margin-left: auto; }
+.support-page,
+.support-card {
+  display: grid;
+  gap: 18px;
+}
+
+.support-page .support-mobile-back {
+  display: none;
+}
+
+.support-field,
+.support-attachment {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.support-field label,
+.support-attachment legend {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.support-attachment legend {
+  margin-bottom: 6px;
+}
+
+.support-field :is(input, select, textarea),
+.support-field-value {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--busbox-border);
+  border-radius: 9px;
+  background: var(--busbox-surface);
+  font-size: 14px;
+}
+
+.support-field :is(input, textarea)::placeholder {
+  color: var(--busbox-muted);
+}
+
+.support-field select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("../assets/support/chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.support-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.support-field :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--busbox-red-dark);
+  outline-offset: 2px;
+}
+
+.support-input-row,
+.support-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.support-input-row .support-field-value {
+  flex: 1;
+  overflow-wrap: anywhere;
+  background-color: var(--busbox-canvas);
+}
+
+.support-input-row > button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.support-inline {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.support-text-action {
+  color: var(--busbox-red-dark);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.support-error {
+  color: var(--busbox-red-dark);
+  font-size: 13px;
+}
+
+.breakdown-issue {
+  width: min(100%, 525px);
+}
+
+.breakdown-issue select {
+  background-color: var(--busbox-canvas);
+}
+
+.complaints-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.3fr) minmax(275px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.complaint-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 16px;
+}
+
+.complaint-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--busbox-border);
+}
+
+.complaint-history details {
+  border-top: 1px solid var(--busbox-border);
+}
+
+.complaint-history summary {
+  display: block;
+  padding: 14px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.complaint-history summary::-webkit-details-marker {
+  display: none;
+}
+
+.complaint-history summary > strong {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+.complaint-id,
+.complaint-detail {
+  font-size: 14px;
+}
+
+.complaint-id {
+  font-weight: 650;
+}
+
+.complaint-detail {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.notification-group + .notification-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--busbox-border);
+}
+
+.notification-group ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.notification-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.notification-row[data-unread="true"],
+.notification-row:hover {
+  background: #f7f8f9;
+}
+
+.notification-row[data-unread="true"] .notification-copy > p:first-child {
+  color: var(--busbox-red-dark);
+}
+
+.notification-icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 9px;
+  background: #f7f8f9;
+  color: var(--busbox-muted);
+}
+
+.notification-row[data-unread="true"] .notification-icon {
+  background: var(--busbox-red-soft);
+  color: var(--busbox-red);
+}
+
+.notification-row[data-unread="false"] .notification-icon img {
+  filter: grayscale(1);
+}
+
+.notification-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-copy > p:first-child {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.notification-metadata {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--busbox-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.notification-indicator {
+  display: grid;
+  width: 7px;
+  height: 7px;
+  overflow: hidden;
+  place-content: center;
+}
+
+.notification-indicator img {
+  max-width: none;
+}
+
+@media (max-width: 959px) {
+  .support-page .support-mobile-back {
+    display: inline-flex;
+  }
+
+  .complaints-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .complaint-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .support-input-row {
+    flex-wrap: wrap;
+  }
+
+  .support-input-row .support-field-value {
+    flex-basis: 100%;
+  }
+
+  .notification-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding-inline: 10px;
+  }
+
+  .notification-metadata {
+    grid-column: 2;
+  }
+}

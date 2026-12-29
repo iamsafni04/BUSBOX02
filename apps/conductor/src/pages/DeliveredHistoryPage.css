@@ -1,0 +1,36 @@
+/* Spacing and alignment for completed delivery records. */
+.delivery-history-page {
+  display: grid;
+  gap: 20px;
+}
+
+.delivery-history-page .delivery-mobile-back {
+  display: none;
+}
+
+.delivery-history-page .delivery-history-table {
+  min-width: 760px;
+}
+
+.delivery-history-page .delivery-history-table :is(th, td) {
+  padding: 10px 14px;
+}
+
+.delivery-history-table :is(th, time),
+.delivery-history-table td:last-child {
+  white-space: nowrap;
+}
+
+.delivery-history-table time {
+  color: var(--busbox-muted);
+}
+
+.delivery-history-table tr > :last-child {
+  text-align: right;
+}
+
+@media (max-width: 959px) {
+  .delivery-history-page .delivery-mobile-back {
+    display: inline-flex;
+  }
+}
