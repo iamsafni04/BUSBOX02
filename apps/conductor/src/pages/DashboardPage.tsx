@@ -11,6 +11,7 @@ import nextHub from "../assets/trip/hub-next.svg";
 import upcomingHub from "../assets/trip/hub-upcoming.svg";
 import upcomingRoad from "../assets/trip/road-upcoming.svg";
 import type { AssignedTrip } from "../services/assignedTripService";
+import { previewTrip } from "../services/dashboardService";
 
 /** Renders the dashboard panels from the same assignment as the stop schedule. */
 export function DashboardPage({ trip }: { trip: AssignedTrip }) {
@@ -47,7 +48,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           <KpiCard
             label="Parcels on board"
             value={parcelCount}
-            helper={`${trip.handoversAtNextHub} ${trip.handoversAtNextHub === 1 ? "handover" : "handovers"} at the next hub`}
+            helper={previewTrip ? `${trip.handoversAtNextHub} handovers at the next hub` : `${trip.parcelSpacesLeft} spaces remaining`}
             icon={<img src={parcel} alt="" />}
           />
           <Link className="trip-delivered-link" to="/delivered">
@@ -55,7 +56,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           </Link>
           <Link className="trip-value" to="/onboard/value">
             <dl>
-              <dt>Total onboard parcel value</dt>
+              <dt>{previewTrip ? "Total onboard parcel value" : "Onboard order charges"}</dt>
               <dd>{parcelValue}</dd>
             </dl>
           </Link>
