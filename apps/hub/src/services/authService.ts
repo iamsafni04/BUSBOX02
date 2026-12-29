@@ -68,4 +68,9 @@ export const authService = {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) throw new Error(error.message);
   },
+
+  /** Sign out the current Hub Operator from Supabase Auth. */
+  async logout(): Promise<void> {
+    await supabase.auth.signOut();
+  },
 };

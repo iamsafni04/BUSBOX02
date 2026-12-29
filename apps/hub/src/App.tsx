@@ -4,7 +4,7 @@ import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phon
 import { type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubPortalLayout } from "./components/HubPortalLayout";
 import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
-import type { HubUser } from "./services/hubApi";
+import { hubApi, type HubUser } from "./services/hubApi";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -48,7 +48,15 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   "/settings": { title: "Settings", subtitle: "Hub Portal / Settings" },
 };
 
-function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCare: () => void }) {
+function HubPortalRoutes({
+  user,
+  onSignOut,
+  onOpenCare,
+}: {
+  user: HubUser | null;
+  onSignOut: () => void;
+  onOpenCare: () => void;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const [openReceived, setOpenReceived] = useState(true);
@@ -111,6 +119,7 @@ function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCar
       userName={user?.name ?? HUB_CONFIG.operatorName}
       userRole={user?.hubName ?? HUB_CONFIG.hubName}
       onProfileClick={() => navigate("/profile")}
+      onSignOut={onSignOut}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
       onCustomerCareClick={onOpenCare}
@@ -250,7 +259,14 @@ export function App() {
           />
         </Routes>
       ) : (
-        <HubPortalRoutes user={currentUser} onOpenCare={() => setCareOpen(true)} />
+        <HubPortalRoutes
+          user={currentUser}
+          onSignOut={async () => {
+            await hubApi.logout();
+            setCurrentUser(null);
+          }}
+          onOpenCare={() => setCareOpen(true)}
+        />
       )}
 
       {careOpen && (

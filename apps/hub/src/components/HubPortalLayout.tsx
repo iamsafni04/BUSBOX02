@@ -1,7 +1,7 @@
 // Hub-local portal layout shell extending the shared BusBox Light Red & White design
 // with a clickable sidebar bottom profile card that opens /profile.
 import type { ReactNode } from "react";
-import { AlertCircle, Bell } from "lucide-react";
+import { AlertCircle, Bell, LogOut } from "lucide-react";
 import {
   CustomerCareButton,
   PortalLogo,
@@ -18,6 +18,7 @@ interface HubPortalLayoutProps {
   userName: string;
   userRole: string;
   onProfileClick?: () => void;
+  onSignOut?: () => void;
   onNotificationsClick?: () => void;
   onComplaintsClick?: () => void;
   onCustomerCareClick?: () => void;
@@ -33,6 +34,7 @@ export function HubPortalLayout({
   userName,
   userRole,
   onProfileClick,
+  onSignOut,
   onNotificationsClick,
   onComplaintsClick,
   onCustomerCareClick,
@@ -73,23 +75,37 @@ export function HubPortalLayout({
           ))}
         </nav>
 
-        {/* Clickable signed-in operator footer */}
+        {/* Clickable signed-in operator footer + Sign Out icon */}
         <div className="border-t border-[#E5E7EB] p-4">
-          <button
-            type="button"
-            onClick={onProfileClick}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-[#F8FAFC] p-2.5 text-left transition-colors hover:bg-[#FEF2F2]"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
-              {initials || "BB"}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-bold text-[#111827]">
-                {userName}
+          <div className="flex items-center gap-2 rounded-xl bg-[#F8FAFC] p-2">
+            <button
+              type="button"
+              onClick={onProfileClick}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-0.5 text-left transition-colors hover:bg-[#FEF2F2]"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
+                {initials || "BB"}
               </div>
-              <div className="truncate text-xs text-[#6B7280]">{userRole}</div>
-            </div>
-          </button>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[#111827]">
+                  {userName}
+                </div>
+                <div className="truncate text-xs text-[#6B7280]">{userRole}</div>
+              </div>
+            </button>
+
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </aside>
 

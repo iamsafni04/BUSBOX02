@@ -158,6 +158,19 @@ GRANT SELECT, INSERT ON public.exceptions TO authenticated;
 GRANT SELECT, UPDATE ON public.notifications TO authenticated;
 GRANT SELECT ON public.hubs, public.hub_memberships, public.trips, public.trip_assignments, public.buses TO authenticated;
 
+-- Optional: allow Hub Operators to read customer_parcel_details if that table exists
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'customer_parcel_details'
+  ) THEN
+    EXECUTE 'GRANT SELECT ON public.customer_parcel_details TO authenticated';
+    EXECUTE 'DROP POLICY IF EXISTS "hub_read_customer_parcel_details" ON public.customer_parcel_details';
+    EXECUTE 'CREATE POLICY "hub_read_customer_parcel_details" ON public.customer_parcel_details FOR SELECT TO authenticated USING (true)';
+  END IF;
+END $$;
+
 -- ----------------------------------------------------------------------------
 -- 3. Atomic RPC: Accept Parcel at Hub (Intake + Receipt + Timeline)
 -- ----------------------------------------------------------------------------

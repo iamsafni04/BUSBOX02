@@ -1,7 +1,7 @@
 // Displays the four steps of the operator sign-in and recovery flow.
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bus, MapPin, Shield } from "lucide-react";
+import { Bus, Eye, EyeOff, MapPin, Shield } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
 import * as account from "./services/account";
 import { canChooseBackend, live, signIn, training } from "./services/backend";
@@ -14,6 +14,35 @@ const instructions = [
   "Enter the 6-digit code sent to your registered operator email.",
   "Use 8 or more characters, including a letter, a number and a symbol.",
 ];
+
+// Keep passwords hidden until the user asks to reveal the individual field.
+function PasswordField({ label, name, autoComplete }: {
+  label: string;
+  name: "password" | "confirm";
+  autoComplete: "current-password" | "new-password";
+}) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <div className="password-field relative mt-1.5">
+        <input id={id} name={name} type={visible ? "text" : "password"} autoComplete={autoComplete} required />
+        <button
+          type="button"
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-controls={id}
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-[10px] text-slate-600 focus-visible:outline-2 focus-visible:outline-slate-500"
+          onClick={() => setVisible(value => !value)}
+        >
+          <Icon size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // Use the URL to keep the correct form visible on back navigation.
 export function Auth() {
@@ -105,10 +134,12 @@ export function Auth() {
           <PortalLogo />
           <div>
             <h1>{screens[pathname][0]}</h1>
-            <p>{training ? "Local practice only · Use batticaloa@busbox.lk or colombo@busbox.lk or kandy@busbox.lk with password practice. Plates and staff are fictional." : instructions[step]}</p>
-        {canChooseBackend && <a className="text-xs font-semibold underline" href={"/login?backend="+(training?"supabase":"local")}>
-          {training?"Switch to team Supabase":"Switch to local practice"}
-        </a>}
+            <p>{training ? "Local practice. Sign in as batticaloa@example.test for the depot dashboard or admin@busbox.lk for fleet admin. Use the password practice for either account." : instructions[step]}</p>
+            {canChooseBackend && training && (
+              <a className="text-xs font-semibold underline" href="/login?backend=supabase">
+                Switch to team Supabase
+              </a>
+            )}
 
           </div>
           {step < 2 && (
@@ -118,7 +149,7 @@ export function Auth() {
                 name="email"
                 type="email"
                 required
-                defaultValue={training ? "batticaloa@busbox.lk" : live ? "" : account.email}
+                defaultValue={training ? "batticaloa@example.test" : live ? "" : account.email}
               />
             </label>
           )}
@@ -134,16 +165,14 @@ export function Auth() {
             </label>
           )}
           {(step === 0 || step === 3) && (
-            <label>
-              {step ? "New Password" : "Password"}
-              <input name="password" type="password" required />
-            </label>
+            <PasswordField
+              label={step ? "New Password" : "Password"}
+              name="password"
+              autoComplete={step ? "new-password" : "current-password"}
+            />
           )}
           {step === 3 && (
-            <label>
-              Confirm Password
-              <input name="confirm" type="password" required />
-            </label>
+            <PasswordField label="Confirm Password" name="confirm" autoComplete="new-password" />
           )}
           {live && !training && !step && <Link to={steps[1]}>Forgot password?</Link>}
           {!live && !step && (
@@ -158,7 +187,7 @@ export function Auth() {
           <small role="status" className="empty:hidden">
             {error ||
               state ||
-              (training ? "Do not use a real password." : live ? "Supabase - Active operators only" : null)}
+              (training ? "Do not use a real password." : null)}
           </small>
           <button className="primary" disabled={error === "Signing in…"}>
             {
@@ -180,7 +209,7 @@ export function Auth() {
           )}
           {!!step && <Link to="/login">Back to login</Link>}
         </form>
-        {live && <Link className="mode-link" to="/network">View network and SLTB timetables</Link>}
+        {live && <Link className="mode-link" to="/network">View bus network</Link>}
       </article>
       <CustomerCareButton
         onClick={() =>

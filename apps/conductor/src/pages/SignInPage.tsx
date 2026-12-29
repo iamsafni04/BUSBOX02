@@ -1,5 +1,6 @@
 // Collects conductor credentials without storing the password.
 import { useEffect, useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { checkLocalApi } from "../services/dashboardService";
 import { Button } from "@busbox/ui";
 import { Link, useLocation } from "react-router-dom";
@@ -14,6 +15,7 @@ interface SignInPageProps {
 export function SignInPage({ onSignIn }: SignInPageProps) {
   const { search } = useLocation();
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [apiNotice, setApiNotice] = useState("");
 
@@ -62,7 +64,36 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
           </div>
           <div className="sign-in-field">
             <label htmlFor="sign-in-password">Password</label>
-            <input id="sign-in-password" name="password" type="password" autoComplete="current-password" required />
+            <div style={{ position: "relative" }}>
+              <input
+                id="sign-in-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                style={{ width: "100%", paddingRight: "2.5rem" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                style={{
+                  position: "absolute",
+                  right: "0.75rem",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "#6B7280",
+                  display: "inline-flex",
+                  alignItems: "center",
+                }}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
           <div className="sign-in-options">
             <label className="sign-in-remember">
@@ -78,8 +109,6 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
       ) : (
         <p className="sign-in-notice">Account sign-in is currently unavailable.</p>
       )}
-      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/revenue">Preview revenue with sample data</Link>}
-      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/support/notifications">Preview notifications, complaints and profile</Link>}
     </ConductorAuthLayout>
   );
 }

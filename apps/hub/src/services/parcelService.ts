@@ -85,11 +85,34 @@ export const parcelService = {
     return (data ?? []).map(mapParcelRow);
   },
 
-  /** Look up a single parcel by its parcel ID (case-insensitive). */
+  /** Look up a single parcel by its parcel ID (case-insensitive) and enrich with customer_parcel_details. */
   async findParcelById(parcelId: string): Promise<ParcelRecord | null> {
     const { data, error } = await supabase.from("parcels").select("*").ilike("id", parcelId.trim()).maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? mapParcelRow(data) : null;
+    if (!data) return null;
+
+    const mapped = mapParcelRow(data);
+
+    try {
+      const { data: details } = await supabase
+        .from("customer_parcel_details")
+        .select("*")
+        .eq("parcel_id", mapped.id)
+        .maybeSingle();
+
+      if (details) {
+        mapped.description =
+          details.category ?? details.description ?? details.parcel_description ?? mapped.description;
+        mapped.weightKg =
+          details.weight_kg != null ? Number(details.weight_kg) : mapped.weightKg;
+        mapped.dimensions =
+          details.dimensions ?? details.dimensions_cm ?? details.size ?? mapped.dimensions;
+      }
+    } catch {
+      // Ignore if customer_parcel_details is not readable for this parcel
+    }
+
+    return mapped;
   },
 
   /** Look up a parcel by its customer booking number (e.g. BB-2026-0501). */
