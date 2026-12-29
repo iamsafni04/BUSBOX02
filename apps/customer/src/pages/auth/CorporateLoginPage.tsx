@@ -1,6 +1,7 @@
 //  Corporate Business Login
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { PortalLogo } from "@busbox/ui";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { AuthCardFooter } from "../../components/auth/AuthCardFooter";
@@ -20,6 +21,7 @@ export function CorporateLoginPage({ onCustomerCareClick }: Props) {
   //  for business email/phone, password, remember-me toggle, and validation error.
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -84,14 +86,24 @@ export function CorporateLoginPage({ onCustomerCareClick }: Props) {
             <label htmlFor="corp-password" className="block text-xs font-semibold text-[#111827]">
               Password
             </label>
-            <input
-              id="corp-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]"
-            />
+            <div className="relative">
+              <input
+                id="corp-password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white pr-10 pl-3.5 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#DC2626]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+              >
+                {showPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+              </button>
+            </div>
           </div>
         </div>
 

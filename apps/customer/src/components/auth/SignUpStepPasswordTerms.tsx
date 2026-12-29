@@ -1,5 +1,6 @@
 // Reusable Sign-Up-Password & Terms shared by Individual and Corporate registration .
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { BackIconButton } from "@busbox/ui";
 import illustrationSecureAccess from "../../assets/auth/illustration-secure-access.svg";
 import iconCheck from "../../assets/auth/icon-check.svg";
@@ -29,6 +30,8 @@ export function SignUpStepPasswordTerms({
   onNext,
 }: SignUpStepPasswordTermsProps) {
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Validate password rules and Terms checkbox
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -76,28 +79,52 @@ export function SignUpStepPasswordTerms({
           <label htmlFor="signup-password" className="text-[13px] font-semibold text-[#111827]">
             Password
           </label>
-          <input
-            id="signup-password"
-            type="password"
-            value={data.password}
-            onChange={(e) => onChange("password", e.target.value)}
-            placeholder="Enter a password"
-            className={inputClass}
-          />
+          <div className="relative">
+            <input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              value={data.password}
+              onChange={(e) => onChange("password", e.target.value)}
+              placeholder="Enter a password"
+              className={`${inputClass} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+            >
+              {showPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="signup-confirm-password" className="text-[13px] font-semibold text-[#111827]">
             Confirm password
           </label>
-          <input
-            id="signup-confirm-password"
-            type="password"
-            value={data.confirmPassword}
-            onChange={(e) => onChange("confirmPassword", e.target.value)}
-            placeholder="Re-enter your password"
-            className={inputClass}
-          />
+          <div className="relative">
+            <input
+              id="signup-confirm-password"
+              type={showConfirmPassword ? "text" : "password"}
+              value={data.confirmPassword}
+              onChange={(e) => onChange("confirmPassword", e.target.value)}
+              placeholder="Re-enter your password"
+              className={`${inputClass} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+            >
+              {showConfirmPassword ? (
+                <EyeOff className="h-4.5 w-4.5" />
+              ) : (
+                <Eye className="h-4.5 w-4.5" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Terms & Conditions checkbox */}

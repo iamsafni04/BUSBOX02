@@ -41,7 +41,7 @@ export function CorporateStepDetails({ data, onChange, onBack, onNext }: Props) 
     }
   }
 
-  // Filter districts when a province is selected and clear mismatching district.
+  // Filter districts when a province is selected 
   function handleProvinceChange(province: string) {
     onChange("province", province);
     if (province && data.district && getProvinceForDistrict(data.district) !== province) {
