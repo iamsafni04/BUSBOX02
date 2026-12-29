@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@busbox/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import type { ConductorSession } from "../services/conductorAuth";
+import { loadDelivered } from "../services/deliveryHistoryService";
 import { confirmDelivery, reviewDelivery, type DeliveryReview } from "../services/verifiedDelivery";
 import "./DispatchByCustomerPage.css";
 
@@ -12,6 +13,7 @@ export function CurrentCustomerDispatch({ session }: { session: ConductorSession
   const [scan, setScan] = useState(false);
   const [review, setReview] = useState<DeliveryReview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [historyStatus, setHistoryStatus] = useState("");
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState<"delivered" | "unknown" | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -63,6 +65,27 @@ export function CurrentCustomerDispatch({ session }: { session: ConductorSession
     }
   }
 
+  // History can help staff reconcile an interrupted request, but is not an OTP receipt.
+  async function checkHistory() {
+    if (!review || pending.current || outcome !== "unknown") return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setHistoryStatus("");
+    try {
+      const rows = await loadDelivered(session, controller.signal, review.tripId);
+      if (!controller.signal.aborted) setHistoryStatus(!rows ? "No current trip history available."
+        : rows.some(row => row.reference === review.reference && row.method === "Dispatch")
+          ? "History shows this reference as delivered. Ask hub staff to verify the handover."
+          : "No matching roadside delivery appears in this trip’s history yet.");
+    } catch {
+      if (!controller.signal.aborted) setHistoryStatus("Could not verify history for the original trip.");
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
   return <div className="dispatch-page">
     <section className="trip-card dispatch-card">
       <h2>{outcome ? "Delivery result" : review ? "Verify receiver" : "Find a customer parcel"}</h2>
@@ -70,6 +93,10 @@ export function CurrentCustomerDispatch({ session }: { session: ConductorSession
         {outcome === "delivered"
           ? <p role="status">Delivery confirmed for {review?.reference}.</p>
           : <p role="alert">Delivery of {review?.reference} is unconfirmed. Do not hand over or retry until hub staff check custody.</p>}
+        {outcome === "unknown" && <>
+          <Button variant="outline" disabled={busy} onClick={checkHistory}>{busy ? "Checking…" : "Check delivery history"}</Button>
+          <p role="status">{historyStatus}</p>
+        </>}
         {outcome === "delivered" && <Button onClick={() => { setReview(null); setOutcome(null); }}>Next parcel</Button>}
       </> : <form className="dispatch-card" onSubmit={submit} key={review?.key ?? String(scan)}>
         {review && <>

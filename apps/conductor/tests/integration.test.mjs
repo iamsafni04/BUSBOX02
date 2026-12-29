@@ -143,10 +143,25 @@ test("GPS stops on trip changes and ignores stale fixes", async () => {
   const fix = {timestamp:Date.now(),coords:{latitude:7,longitude:81,accuracy:5,heading:270}};
   replies.push({currentTrip:trip},{currentTrip:trip},{currentTrip:trip},
     {saved:true,tripNumber:"T1",conductorId:"c",recordedAt:new Date(fix.timestamp).toISOString()});
-  assert.equal(await tracking.shareFix(session,"T2",fix,signal),"ended");
-  assert.equal(await tracking.shareFix(session,"T1",{...fix,timestamp:0},signal),"stale");
-  assert.equal(await tracking.shareFix(session,"T1",fix,signal),"saved");
+  assert.equal(await tracking.shareFix(session,{...trip,tripNumber:"T2"},fix,signal),"ended");
+  assert.equal(await tracking.shareFix(session,trip,{...fix,timestamp:0},signal),"stale");
+  assert.equal(await tracking.shareFix(session,trip,fix,signal),"saved");
   assert.equal(calls.length,4); assert.equal(calls[3].body.headingDeg,-90);
+});
+
+test("Bus replacement stops GPS before sending coordinates even on the same trip", async () => {
+  replies.push({currentTrip:{...trip,busRegistration:"B2"}});
+  const fix = {timestamp:Date.now(),coords:{latitude:7,longitude:81,accuracy:5,heading:0}};
+  assert.equal(await tracking.shareFix(session,trip,fix,signal),"ended");
+  assert.deepEqual(calls.map(call => call.method), ["GET"]);
+});
+
+test("Uncertain delivery history cannot switch trips or repeat the OTP write", async () => {
+  const record = {manifest:{conductorId:"c",tripId:"t",deliveries:[]}};
+  replies.push(record, record);
+  await assert.rejects(history.loadDelivered(session,signal,"old-trip"));
+  assert.deepEqual(await history.loadDelivered(session,signal,"t"), []);
+  assert.deepEqual(calls.map(call => call.method), ["GET","GET"]);
 });
 
 test("Incident submissions reject another conductor's receipt and preserve retry key", async () => {
@@ -160,19 +175,21 @@ test("Incident submissions reject another conductor's receipt and preserve retry
 });
 
 test("Ledger excludes settlements, rejects duplicated deductions and wrong accounts", () => {
-  const sample = revenue.readStatement({
-    conductorId: "c",
-    entries: [
-      { conductorId: "c", id: "1", eventId: "a", kind: "DELIVER", reference: "R1", stop: "Dambulla", method: "OTP", occurredAt: now, amountMinor: 18550 },
-      { conductorId: "c", id: "2", eventId: "b", kind: "DELIVER", reference: "R2", stop: "Galewela", method: "QR", occurredAt: now, amountMinor: 12000 },
-      { conductorId: "c", id: "3", exceptionId: "c1", kind: "PENALTY", reference: "R3", reason: "Damaged", occurredAt: now, amountMinor: 4500 },
-    ],
-    settlements: [
-      { recipientProfileId: "c", category: "CONDUCTOR_PAYOUT", reference: "PAY-1", status: "PENDING", amountMinor: 26050, createdAt: now },
-    ],
-  }, "c");
-  assert.equal(sample.netRevenueLkr, 260.5);
-  assert.equal(revenue.sampleStatement().netRevenueLkr, 0);
+  const conductorId = "sample";
+  const statement = revenue.readStatement({ conductorId, entries: [
+    { conductorId, id: "1", eventId: "a", kind: "DELIVER", reference: "BBX-2026-1043", stop: "Dambulla",
+      method: "Receiver OTP", occurredAt: "2026-12-28T06:20:00Z", amountMinor: 18550 },
+    { conductorId, id: "2", eventId: "b", kind: "DELIVER", reference: "BBX-2026-1044", stop: "Galewala",
+      method: "Bill QR", occurredAt: "2026-12-28T05:40:00Z", amountMinor: 12000 },
+    { conductorId, id: "3", exceptionId: "c", kind: "PENALTY", reference: "BBX-2026-1032",
+      reason: "Damaged parcel", occurredAt: "2026-12-28T07:15:00Z", amountMinor: 4500 },
+  ], settlements: [
+    { recipientProfileId: conductorId, category: "CONDUCTOR_PAYOUT", reference: "PAY-002", status: "PENDING",
+      amountMinor: 26050, createdAt: "2026-12-28T08:00:00Z" },
+    { recipientProfileId: conductorId, category: "CONDUCTOR_PAYOUT", reference: "PAY-001", status: "PAID",
+      amountMinor: 75000, settledAt: "2026-12-21T08:00:00Z" },
+  ] }, conductorId);
+  assert.equal(statement.netRevenueLkr,260.5);
   const entry = {kind:"PENALTY",exceptionId:"x",conductorId:"c",amountMinor:101,id:"p",reason:"Damage",occurredAt:now};
   const read = entries => revenue.readStatement({conductorId:"c",entries,settlements:[]},"c");
   assert.equal(read([entry]).netRevenueLkr,-1.01);
@@ -181,10 +198,30 @@ test("Ledger excludes settlements, rejects duplicated deductions and wrong accou
 });
 
 test("Inbox ownership and matching profile save receipt are mandatory", async () => {
-  const data = {...support.sampleCenter(),conductorId:"c",complaints:[],notifications:[]};
+  const data = {profile:{displayName:"Test",phone:""},preferences:{tripUpdates:true,parcelHandovers:true,complaintUpdates:true},conductorId:"c",complaints:[],notifications:[]};
   const change = {action:"PROFILE",profile:data.profile};
   replies.push({...data,notifications:[{conductorId:"other"}]},data,{...data,requestId:"key"});
   await assert.rejects(support.requestCenter(session,signal));
   await assert.rejects(support.requestCenter(session,signal,change,"key"));
   assert.equal((await support.requestCenter(session,signal,change,"key")).profile.displayName,data.profile.displayName);
+});
+
+test("Live checks isolate failures and never write or display records", async () => {
+  const { checkLiveReads } = await service("liveChecks");
+  replies = [{ currentTrip: trip }, { httpStatus: 500 }, {}, ...Array(4).fill({ manifest: null }),
+    { tripNumber: "T1", reports: [] }];
+  const rows = await checkLiveReads(session, new AbortController().signal);
+  assert.equal(calls.length, 8);
+  assert.ok(calls.every(call => call.method === "GET"));
+  assert.ok(rows.includes("Revenue: failed"));
+  assert.ok(rows.includes("Incidents: passed"));
+  assert.ok(!rows.join().includes(trip.tripNumber));
+});
+
+test("No assignment skips trip reads but still checks the account", async () => {
+  const { checkLiveReads } = await service("liveChecks");
+  replies = [{ currentTrip: null }, {}, {}];
+  const rows = await checkLiveReads(session, new AbortController().signal);
+  assert.equal(calls.length, 3);
+  assert.match(rows.at(-1), /skipped/);
 });

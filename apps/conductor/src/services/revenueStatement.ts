@@ -75,9 +75,3 @@ export function readStatement(data: Record<string, unknown>, conductorId: string
 export async function loadStatement(token: string, id: string, signal: AbortSignal) {
   return readStatement(await conductorRequest(token, "/v1/me/revenue", signal), id);
 }
-
-/** Empty initial statement when live API data has not loaded. */
-export function sampleStatement() {
-  const conductorId = "conductor";
-  return readStatement({ conductorId, entries: [], settlements: [] }, conductorId);
-}

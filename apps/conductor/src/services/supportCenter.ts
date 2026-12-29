@@ -60,29 +60,3 @@ export async function requestCenter(session: ConductorSession, signal: AbortSign
     notifications: alerts.sort((a,b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)),
     complaints: (complaints as unknown as ComplaintReport[]).sort((a,b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt)) };
 }
-
-/** Empty fallback center snapshot with no hardcoded fake complaints or alerts. */
-export function sampleCenter(): Center {
-  return {
-    profile: { displayName: "Conductor", phone: "" },
-    preferences: { tripUpdates: true, parcelHandovers: true, complaintUpdates: true },
-    complaints: [],
-    notifications: [],
-  };
-}
-
-/** Apply only to the isolated sample page. */
-export function updateSample(data: Center, change: Change): Center {
-  switch (change.action) {
-    case "PROFILE": return { ...data, profile: change.profile };
-    case "PREFERENCES": return { ...data, preferences: change.preferences };
-    case "READ": return { ...data, notifications: data.notifications.map(n => change.ids.includes(n.id) ? { ...n, unread: false } : n) };
-    case "COMPLAINT": {
-      const id = "CP-" + String(data.complaints.length + 1).padStart(3, "0");
-      const now = new Date().toISOString();
-      return { ...data, complaints: [{ ...change.complaint, id, status: "Submitted", submittedAt: now }, ...data.complaints],
-        notifications: [{ id, kind: "complaint", title: "Complaint submitted", detail: id, occurredAt: now,
-          unread: true, to: "/preview/support/complaints#" + id }, ...data.notifications] };
-    }
-  }
-}

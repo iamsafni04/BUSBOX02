@@ -14,10 +14,10 @@ export interface DeliveredParcel {
 }
 
 /** A hub transfer is not a completed delivery; reject stale or unrelated rows. */
-export async function loadDelivered(session: ConductorSession, signal: AbortSignal): Promise<DeliveredParcel[] | null> {
+export async function loadDelivered(session: ConductorSession, signal: AbortSignal, expectedTripId?: string): Promise<DeliveredParcel[] | null> {
   const { manifest } = await conductorRequest(session.token, "/v1/me/trips/current/delivered", signal);
   if (manifest === null) return null;
-  if (manifest.conductorId !== session.id || typeof manifest.tripId !== "string" ||
+  if (manifest.conductorId !== session.id || (expectedTripId !== undefined && manifest.tripId !== expectedTripId) || typeof manifest.tripId !== "string" ||
       !manifest.tripId.trim() || !Array.isArray(manifest.deliveries)) throw new Error("Invalid delivery history");
   const seen = new Set<string>();
   const rows: DeliveredParcel[] = [];

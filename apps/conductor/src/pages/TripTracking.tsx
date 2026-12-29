@@ -46,6 +46,7 @@ export function TripTracking({ session, dashboard }: { session: ConductorSession
       if (signal.aborted) return;
       if (!trip || trip.status !== "ON_ROUTE") return stop("Sharing requires an assignment that is on route.");
       const number = trip.tripNumber;
+      const assignment = { tripNumber: number, busRegistration: trip.busRegistration };
       setMessage(`Trip ${number} · Waiting for GPS permission and a position…`);
       let timer: number;
       signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
@@ -57,9 +58,9 @@ export function TripTracking({ session, dashboard }: { session: ConductorSession
         navigator.geolocation.getCurrentPosition(async position => {
           if (signal.aborted) return;
           try {
-            const result = await shareFix(session, number, position, signal);
+            const result = await shareFix(session, assignment, position, signal);
             if (signal.aborted) return;
-            if (result === "ended") return stop("Trip ended or changed. Sharing stopped.");
+            if (result === "ended") return stop("Trip ended or bus assignment changed. Sharing stopped.");
             if (result === "stale") return stop("No recent GPS fix. Sharing stopped.");
             const time = new Date(position.timestamp).toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo" });
             setMessage(`Trip ${number} · Last shared ${time} · GPS accuracy ±${Math.round(position.coords.accuracy)} m`);
