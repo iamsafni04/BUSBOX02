@@ -17,7 +17,6 @@ await esbuild.build({
   format: "esm",
   platform: "node",
   target: "es2022",
-  conditions: ["workerd", "worker", "import"],
   external: ["cloudflare:*", "node:*"],
   outfile: outFile,
   banner: {
