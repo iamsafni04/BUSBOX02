@@ -17,17 +17,27 @@ interface AssignedParcelRoutePageProps {
 
 export function AssignedParcelRoutePage({ parcelId = "", onBack }: AssignedParcelRoutePageProps) {
   const [parcel, setParcel] = useState<ParcelRecord | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     if (!parcelId) return;
+    setLoading(true);
+    setError(null);
     hubApi
       .findParcelById(parcelId)
       .then((data) => {
         if (active) setParcel(data);
       })
-      .catch(() => {
-        if (active) setParcel(null);
+      .catch((err) => {
+        if (active) {
+          setParcel(null);
+          setError(err instanceof Error ? err.message : "Failed to load route details.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -80,6 +90,18 @@ export function AssignedParcelRoutePage({ parcelId = "", onBack }: AssignedParce
       >
         <ArrowLeft className="h-5 w-5" />
       </button>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-[#FEF2F2] px-4 py-3 text-xs font-semibold text-[#B91C1C]">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-xs font-medium text-[#6B7280]">
+          Loading route details...
+        </div>
+      )}
 
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">

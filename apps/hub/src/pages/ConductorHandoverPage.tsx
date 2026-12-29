@@ -1,11 +1,31 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, Bus, CheckCircle2, QrCode, User } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface ConductorHandoverPageProps {
   parcelId?: string;
   onBack?: () => void;
 }
 
-export function ConductorHandoverPage({ parcelId = "BBX-90399", onBack }: ConductorHandoverPageProps) {
+export function ConductorHandoverPage({ parcelId = "", onBack }: ConductorHandoverPageProps) {
+  const [parcel, setParcel] = useState<ParcelRecord | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!parcelId) return;
+    hubApi
+      .findParcelById(parcelId)
+      .then((data) => {
+        if (active) setParcel(data);
+      })
+      .catch(() => {
+        if (active) setParcel(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [parcelId]);
+
   return (
     <div className="space-y-4">
       <button
@@ -20,12 +40,16 @@ export function ConductorHandoverPage({ parcelId = "BBX-90399", onBack }: Conduc
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
           <div>
-            <h2 className="text-lg font-bold text-[#111827]">Conductor Handover — Received · {parcelId}</h2>
-            <p className="text-xs text-[#6B7280]">Colombo → Jaffna · Bus WP-7731</p>
+            <h2 className="text-lg font-bold text-[#111827]">
+              Conductor Handover — {parcel?.handoverStatus ?? "Pending"} · {parcel?.id ?? (parcelId || "—")}
+            </h2>
+            <p className="text-xs text-[#6B7280]">
+              {parcel ? `${parcel.origin} → ${parcel.destination} · Bus ${parcel.bus}` : "—"}
+            </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Received by Conductor</span>
+            <span>{parcel?.handoverStatus ?? "Received by Conductor"}</span>
           </span>
         </div>
 
@@ -35,17 +59,17 @@ export function ConductorHandoverPage({ parcelId = "BBX-90399", onBack }: Conduc
               <Bus className="h-3.5 w-3.5" />
               <span>ASSIGNED BUS</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">WP-7731</p>
-            <p className="text-xs text-[#6B7280]">Destination: Jaffna Hub</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.bus ?? "—"}</p>
+            <p className="text-xs text-[#6B7280]">Destination: {parcel?.destination ?? "—"}</p>
           </div>
 
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <User className="h-3.5 w-3.5" />
-              <span>CONDUCTOR</span>
+              <span>SENDER / RECEIVER</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">K. Silva</p>
-            <p className="text-xs text-[#6B7280]">Assigned: 15 Dec 2026, 14:01</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.sender ?? "—"}</p>
+            <p className="text-xs text-[#6B7280]">To: {parcel?.receiver ?? "—"}</p>
           </div>
 
           <div className="rounded-xl bg-[#F9FAFB] p-4">
@@ -53,8 +77,8 @@ export function ConductorHandoverPage({ parcelId = "BBX-90399", onBack }: Conduc
               <QrCode className="h-3.5 w-3.5" />
               <span>QR CONFIRMATION</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#059669]">Confirmed via Conductor QR</p>
-            <p className="text-xs text-[#6B7280]">15 Dec 2026, 14:15</p>
+            <p className="mt-1 text-sm font-bold text-[#059669]">{parcel?.handoverStatus ?? "—"}</p>
+            <p className="text-xs text-[#6B7280]">{parcel?.timestamp ?? "—"}</p>
           </div>
         </div>
       </div>

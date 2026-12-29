@@ -1,7 +1,7 @@
-// Hub and operator settings page displaying the signed-in operator's live profile and assigned hub.
+// Hub and operator settings page displaying the signed-in operator's live profile and password update.
 import { useEffect, useState } from "react";
 import { Bell, Lock, Printer, Settings } from "lucide-react";
-import type { HubUser } from "../services/hubApi";
+import { hubApi, type HubUser } from "../services/hubApi";
 
 export function SettingsPage({ user }: { user?: HubUser | null }) {
   const [operatorName, setOperatorName] = useState(user?.name ?? "Hub Operator");
@@ -9,7 +9,10 @@ export function SettingsPage({ user }: { user?: HubUser | null }) {
   const [incomingAlerts, setIncomingAlerts] = useState(true);
   const [handoverAlerts, setHandoverAlerts] = useState(true);
   const [exceptionAlerts, setExceptionAlerts] = useState(true);
-  const [saved, setSaved] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwMessage, setPwMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Sync the displayed operator name whenever the signed-in Hub user changes.
   useEffect(() => {
@@ -18,14 +21,28 @@ export function SettingsPage({ user }: { user?: HubUser | null }) {
 
   const assignedHubLabel = user ? `${user.hubName} (${user.hubCode})` : "—";
 
-  const handleSave = (e: React.FormEvent) => {
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setPwMessage(null);
+    if (!currentPassword || !newPassword) {
+      setPwMessage({ type: "error", text: "Please enter both current and new passwords." });
+      return;
+    }
+    setPwLoading(true);
+    try {
+      await hubApi.updatePassword(newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setPwMessage({ type: "success", text: "Password updated successfully." });
+    } catch (err) {
+      setPwMessage({ type: "error", text: err instanceof Error ? err.message : "Failed to update password." });
+    } finally {
+      setPwLoading(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSave} className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       {/* Hub & Printer Preferences */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex items-center gap-2">
@@ -93,30 +110,45 @@ export function SettingsPage({ user }: { user?: HubUser | null }) {
       </div>
 
       {/* Security */}
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+      <form onSubmit={handlePasswordUpdate} className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex items-center gap-2">
           <Lock className="h-5 w-5 text-[#DC2626]" />
           <h2 className="text-base font-bold text-[#111827]">Security</h2>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <input type="password" placeholder="Current password" className="rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none" />
-          <input type="password" placeholder="New password" className="rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none" />
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Current password"
+            className="rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none"
+          />
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="New password (min 6 chars)"
+            className="rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm focus:border-[#DC2626] focus:outline-none"
+          />
         </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        {saved ? (
-          <span className="text-sm font-semibold text-[#059669]">Settings saved!</span>
-        ) : (
-          <span />
+        {pwMessage && (
+          <p className={`mt-3 text-xs font-semibold ${pwMessage.type === "success" ? "text-[#059669]" : "text-[#B91C1C]"}`}>
+            {pwMessage.text}
+          </p>
         )}
-        <button
-          type="submit"
-          className="rounded-xl bg-[#DC2626] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
-        >
-          Save Settings
-        </button>
-      </div>
-    </form>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="text-xs text-[#6B7280]">
+            Print &amp; alert preferences are session-only (persistence coming soon).
+          </span>
+          <button
+            type="submit"
+            disabled={pwLoading}
+            className="rounded-xl bg-[#DC2626] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#B91C1C] disabled:opacity-60"
+          >
+            {pwLoading ? "Updating..." : "Update Password"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

@@ -1,11 +1,10 @@
-// Root BusBox Hub Management Portal wiring live Hub Operator profile, assigned hub, real QR intake, and OpenStreetMap routes.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bus, LayoutDashboard, MapPin, MessageSquareWarning, Package, Phone, QrCode, Send, Settings, X } from "lucide-react";
 import { type SidebarNavItem, type TopbarQuickAction } from "@busbox/ui";
 import { HubPortalLayout } from "./components/HubPortalLayout";
 import { DEFAULT_IDS, HUB_CONFIG } from "./constants/hubConfig";
-import { hubApi, type HubUser } from "./services/hubApi";
+import type { HubUser } from "./services/hubApi";
 import { HubLoginPage } from "./pages/HubLoginPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -49,13 +48,7 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   "/settings": { title: "Settings", subtitle: "Hub Portal / Settings" },
 };
 
-function HubPortalRoutes({
-  currentUser,
-  onOpenCare,
-}: {
-  currentUser: HubUser;
-  onOpenCare: () => void;
-}) {
+function HubPortalRoutes({ user, onOpenCare }: { user: HubUser | null; onOpenCare: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [openReceived, setOpenReceived] = useState(true);
@@ -115,8 +108,8 @@ function HubPortalRoutes({
       pageSubtitle={meta.subtitle}
       navItems={navItems}
       quickActions={quickActions}
-      userName={currentUser.name}
-      userRole={`${currentUser.hubName} (${currentUser.hubCode})`}
+      userName={user?.name ?? HUB_CONFIG.operatorName}
+      userRole={user?.hubName ?? HUB_CONFIG.hubName}
       onProfileClick={() => navigate("/profile")}
       onNotificationsClick={() => navigate("/notifications")}
       onComplaintsClick={() => navigate("/complaints")}
@@ -128,8 +121,8 @@ function HubPortalRoutes({
           path="/dashboard"
           element={
             <DashboardPage
-              hubName={currentUser.hubName}
-              hubCode={currentUser.hubCode}
+              hubName={user?.hubName}
+              hubCode={user?.hubCode}
               onNavigate={(p) => navigate(p)}
               onFindParcel={(id) => {
                 setSelectedParcelId(id);
@@ -145,7 +138,7 @@ function HubPortalRoutes({
           element={
             <ReceivedParcelsPage
               mode="customer"
-              hubName={currentUser.hubName}
+              hubName={user?.hubName}
               onViewDetails={(id) => {
                 setSelectedParcelId(id);
                 setDetailSource("customer");
@@ -172,7 +165,7 @@ function HubPortalRoutes({
           element={
             <SentParcelsPage
               mode="receiver"
-              hubName={currentUser.hubName}
+              hubName={user?.hubName}
               onVerifyOtp={(id) => {
                 setSelectedParcelId(id);
                 navigate("/parcels/collection");
@@ -228,9 +221,10 @@ function HubPortalRoutes({
         <Route path="/complaints" element={<ComplaintsPage onReportComplaint={() => navigate("/complaints/report")} />} />
         <Route path="/complaints/report" element={<ReportComplaintPage onBack={() => navigate("/complaints")} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/profile" element={<ProfilePage user={currentUser} />} />
-        <Route path="/settings" element={<SettingsPage user={currentUser} />} />
+        <Route path="/profile" element={<ProfilePage user={user} />} />
+        <Route path="/settings" element={<SettingsPage user={user} />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      
       </Routes>
     </HubPortalLayout>
   );
@@ -238,34 +232,7 @@ function HubPortalRoutes({
 
 export function App() {
   const [currentUser, setCurrentUser] = useState<HubUser | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
   const [careOpen, setCareOpen] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    hubApi
-      .getCurrentUser()
-      .then((user) => {
-        if (active) {
-          setCurrentUser(user);
-          setCheckingAuth(false);
-        }
-      })
-      .catch(() => {
-        if (active) setCheckingAuth(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (checkingAuth) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-white text-sm font-semibold text-[#6B7280]">
-        Verifying Hub Operator session...
-      </div>
-    );
-  }
 
   return (
     <BrowserRouter>
@@ -283,7 +250,7 @@ export function App() {
           />
         </Routes>
       ) : (
-        <HubPortalRoutes currentUser={currentUser} onOpenCare={() => setCareOpen(true)} />
+        <HubPortalRoutes user={currentUser} onOpenCare={() => setCareOpen(true)} />
       )}
 
       {careOpen && (

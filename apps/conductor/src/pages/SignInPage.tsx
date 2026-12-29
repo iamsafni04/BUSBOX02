@@ -1,5 +1,6 @@
 // Collects conductor credentials without storing the password.
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { checkLocalApi } from "../services/dashboardService";
 import { Button } from "@busbox/ui";
 import { Link, useLocation } from "react-router-dom";
 import { authConfigured, signIn, type ConductorSession } from "../services/conductorAuth";
@@ -14,6 +15,18 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
   const { search } = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [apiNotice, setApiNotice] = useState("");
+
+  // A local API outage should not block independent Supabase sign-in.
+  useEffect(() => {
+    const controller = new AbortController();
+    checkLocalApi(controller.signal).then(message => {
+      if (!controller.signal.aborted) setApiNotice(message);
+    }).catch(() => {
+      if (!controller.signal.aborted) setApiNotice("Shared API unavailable. Check the server and reload this page.");
+    });
+    return () => controller.abort();
+  }, []);
 
   /** Submit once and keep the form available for retry on failure. */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -58,12 +71,15 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
             </label>
             <Link className="sign-in-link" to="/forgot-password">Forgot password?</Link>
           </div>
+          {apiNotice && <p className="trip-muted" role="status">{apiNotice}</p>}
           {error && <p className="recovery-error" role="alert">{error}</p>}
           <Button className="sign-in-submit" disabled={busy} type="submit">{busy ? "Signing in..." : "Sign in"}</Button>
         </form>
       ) : (
         <p className="sign-in-notice">Account sign-in is currently unavailable.</p>
       )}
+      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/revenue">Preview revenue with sample data</Link>}
+      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/support/notifications">Preview notifications, complaints and profile</Link>}
     </ConductorAuthLayout>
   );
 }

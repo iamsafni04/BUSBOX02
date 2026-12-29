@@ -30,13 +30,21 @@ export const supportService = {
     stopOrHub: string;
     description: string;
   }) {
+    const complaintType = payload.complaintType.trim();
+    const stopOrHub = payload.stopOrHub.trim();
+    const description = payload.description.trim();
+
+    if (!complaintType || !stopOrHub || !description) {
+      throw new Error("Complaint type, stop/hub, and description are required.");
+    }
+
     const id = `CP-${Date.now().toString().slice(-6)}`;
     const { error } = await supabase.from("complaints").insert({
       id,
-      parcel_id: payload.parcelId || null,
-      complaint_type: payload.complaintType,
-      stop_or_hub: payload.stopOrHub,
-      description: payload.description,
+      parcel_id: payload.parcelId?.trim() || null,
+      complaint_type: complaintType,
+      stop_or_hub: stopOrHub,
+      description,
       status: HUB_STATUS.complaintSubmitted,
     });
     if (error) throw new Error(error.message);

@@ -1,4 +1,6 @@
-// Combines completed customer deliveries with the trip's sample hub collection record.
+// Keep live completed deliveries separate from the sample trip history.
+import { conductorRequest } from "./dashboardService";
+import type { ConductorSession } from "./conductorAuth";
 import type { DispatchHistoryRow } from "./customerDispatchService";
 import { calculateDeliveryCommission } from "./revenueService";
 
@@ -9,6 +11,28 @@ export interface DeliveredParcel {
   method: "Dispatch" | "Hub";
   deliveredAt: string;
   revenueLkr: number;
+}
+
+/** A hub transfer is not a completed delivery; reject stale or unrelated rows. */
+export async function loadDelivered(session: ConductorSession, signal: AbortSignal): Promise<DeliveredParcel[] | null> {
+  const { manifest } = await conductorRequest(session.token, "/v1/me/trips/current/delivered", signal);
+  if (manifest === null) return null;
+  if (manifest.conductorId !== session.id || typeof manifest.tripId !== "string" ||
+      !manifest.tripId.trim() || !Array.isArray(manifest.deliveries)) throw new Error("Invalid delivery history");
+  const seen = new Set<string>();
+  const rows: DeliveredParcel[] = [];
+  for (const row of manifest.deliveries) {
+    if (row.tripId !== manifest.tripId || row.status !== "DELIVERED" ||
+        ![row.reference, row.receiverName, row.deliveryStop, row.deliveredAt].every(v => typeof v === "string" && v.trim()) ||
+        !["Dispatch", "Hub"].includes(row.method) || !Number.isFinite(Date.parse(row.deliveredAt)) ||
+        !Number.isSafeInteger(row.revenueMinor) || row.revenueMinor < 0 || seen.has(row.reference.trim())) {
+      throw new Error("Invalid delivery record");
+    }
+    seen.add(row.reference.trim());
+    rows.push({ reference: row.reference.trim(), receiverName: row.receiverName, deliveryStop: row.deliveryStop,
+      method: row.method, deliveredAt: row.deliveredAt, revenueLkr: row.revenueMinor / 100 });
+  }
+  return rows.sort((a, b) => Date.parse(b.deliveredAt) - Date.parse(a.deliveredAt));
 }
 
 // This represents a completed collection. A transfer to another hub is still in transit.
