@@ -105,7 +105,7 @@ export function ReceiveNewParcelPage() {
               type="text"
               value={bookingInput}
               onChange={(e) => setBookingInput(e.target.value)}
-              placeholder="Booking number (e.g. BB-2026-0501)"
+              placeholder="Enter booking number..."
               className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
             />
           </div>
@@ -138,7 +138,7 @@ export function ReceiveNewParcelPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingInput || "BB-2026-0501"}</h3>
+            <h3 className="text-lg font-bold text-[#111827]">Booking Details · {bookingInput.trim() || bookingParcel.bookingNumber || bookingParcel.id}</h3>
             <span className="rounded-full border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#DC2626]">
               BOOKED · PENDING HUB DROP-OFF
             </span>

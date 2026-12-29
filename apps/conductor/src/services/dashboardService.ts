@@ -3,7 +3,6 @@ import type { AssignedTrip } from "./assignedTripService";
 
 // The team template ends in /api/v1 while older conductor setups use /api.
 const base = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
-export const previewTrip = import.meta.env.DEV && !base;
 
 /** Check the shared server separately from Supabase Auth without sending credentials. */
 export async function checkLocalApi(signal: AbortSignal) {

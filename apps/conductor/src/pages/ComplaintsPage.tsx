@@ -11,7 +11,6 @@ interface ComplaintsPageProps {
   trip?: AssignedTrip;
   complaints: ComplaintReport[];
   onSubmit: (details: ComplaintDetails) => void | Promise<boolean>;
-  sample?: boolean;
   busy?: boolean;
 }
 
@@ -20,7 +19,7 @@ const complaintTime = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** Keep the draft until the submission has been acknowledged. */
-export function ComplaintsPage({ trip, complaints, onSubmit, sample, busy }: ComplaintsPageProps) {
+export function ComplaintsPage({ trip, complaints, onSubmit, busy }: ComplaintsPageProps) {
   const [attachmentName, setAttachmentName] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -48,7 +47,7 @@ export function ComplaintsPage({ trip, complaints, onSubmit, sample, busy }: Com
 
   return (
     <div className="support-page">
-      {!sample && <BackIconButton ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />}
+      <BackIconButton ariaLabel="Back to dashboard" onClick={() => navigate("/dashboard")} />
       <div className="complaints-grid">
         <form className="trip-card support-card" aria-labelledby="complaint-form-title" onSubmit={submitComplaint} onChange={() => setError("")}>
           <div>
@@ -65,7 +64,7 @@ export function ComplaintsPage({ trip, complaints, onSubmit, sample, busy }: Com
             </div>
             <div className="support-field">
               <label htmlFor="complaint-reference">Parcel reference no. (if applicable)</label>
-              <input id="complaint-reference" name="reference" maxLength={32} placeholder="e.g. BB-2026-8412" />
+              <input id="complaint-reference" name="reference" maxLength={32} placeholder="Parcel reference" />
             </div>
             <div className="support-field">
               <label htmlFor="complaint-stop">Stop or hub *</label>

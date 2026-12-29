@@ -97,7 +97,7 @@ export function DashboardPage({
             type="text"
             value={parcelId}
             onChange={(e) => setParcelId(e.target.value)}
-            placeholder="Enter Parcel ID (e.g. BBX-90421)..."
+            placeholder="Enter Parcel ID or Booking Number..."
             className="min-w-[260px] flex-1 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
           />
           <button

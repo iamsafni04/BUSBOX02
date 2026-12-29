@@ -18,10 +18,10 @@ interface ConductorAccount {
 }
 
 const STORAGE_KEY = "busbox.conductor.account";
-export const DEMO_MISSING_DELIVERY_COUNT = 2;
+export const DEMO_MISSING_DELIVERY_COUNT = 0;
 
 const defaultAccount: ConductorAccount = {
-  profile: { displayName: "Hamza", phone: "" },
+  profile: { displayName: "Conductor", phone: "" },
   preferences: { tripUpdates: true, parcelHandovers: true, complaintUpdates: false },
 };
 

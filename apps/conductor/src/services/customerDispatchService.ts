@@ -18,11 +18,8 @@ export interface DispatchHistoryRow extends DispatchReceipt {
 }
 
 const SESSION_KEY = "busbox.conductor.customerDispatches";
-const DEMO_CUSTOMER_DELIVERY_CHARGE_LKR = 7500;
-const sampleHistory: DispatchHistoryRow[] = [
-  { reference: "BB-2026-8408", dispatchStop: "Polonnaruwa roadside stop", confirmation: "Collection code", receiverName: "A. Jayasinghe", revenueLkr: calculateDeliveryCommission(7500), deliveredAt: "2026-12-15T11:20:00+05:30", status: "DELIVERED" },
-  { reference: "BB-2026-8405", dispatchStop: "Dambulla", confirmation: "Collection code", receiverName: "M. Silva", revenueLkr: calculateDeliveryCommission(6000), deliveredAt: "2026-12-15T09:10:00+05:30", status: "DELIVERED" },
-];
+const DEMO_CUSTOMER_DELIVERY_CHARGE_LKR = 0;
+const sampleHistory: DispatchHistoryRow[] = [];
 
 /** Identifies parcels assigned to a customer handover instead of a hub transfer. */
 export function isCustomerDispatchParcel(parcel: OnboardParcel): parcel is DispatchParcel {

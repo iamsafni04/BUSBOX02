@@ -12,16 +12,8 @@ export interface OnboardParcel {
   customerReceiver?: { name: string; phone: string };
 }
 
-// The first parcel received from the hub is supplied by the batch itself.
-const initialLoad: Omit<OnboardParcel, "status">[] = [
-  { reference: "BB-2026-8431", description: "Promotional materials", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-15T11:05:00+05:30", valueLkr: 1200 },
-  { reference: "BB-2026-8430", description: "Replacement fittings", dropLocation: "Dambulla", receivedAt: "2026-12-15T08:40:00+05:30", valueLkr: 1700 },
-  { reference: "BB-2026-8426", description: "Office supplies", dropLocation: "Dambulla", receivedAt: "2026-12-15T08:20:00+05:30", valueLkr: 1250 },
-  { reference: "BB-2026-8420", description: "Packaged books", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-12T07:00:00+05:30", valueLkr: 1450 },
-  { reference: "BB-2026-8418", description: "Textile swatches", dropLocation: "Polonnaruwa roadside stop", receivedAt: "2026-12-12T06:55:00+05:30", valueLkr: 1750, customerReceiver: { name: "S. Perera", phone: "+94 77 000 0148" } },
-  { reference: "BB-2026-8417", description: "Stationery supplies", dropLocation: "Dambulla", receivedAt: "2026-12-12T06:50:00+05:30", valueLkr: 950 },
-  { reference: "BB-2026-8416", description: "Display set", dropLocation: "Batticaloa Transfer Hub", receivedAt: "2026-12-12T06:45:00+05:30", valueLkr: 2400 },
-];
+// Live inventory comes strictly from the shared API; keep initial fallback load empty.
+const initialLoad: Omit<OnboardParcel, "status">[] = [];
 
 /** Returns the inventory newest first, with each parcel reference represented once. */
 export function getOnboardParcels(

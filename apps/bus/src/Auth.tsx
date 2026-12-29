@@ -1,7 +1,7 @@
 // Displays the four steps of the operator sign-in and recovery flow.
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bus, MapPin, Shield } from "lucide-react";
+import { Bus, Eye, EyeOff, MapPin, Shield } from "lucide-react";
 import { CustomerCareButton, PortalLogo } from "@busbox/ui";
 import * as account from "./services/account";
 import { canChooseBackend, live, signIn, training } from "./services/backend";
@@ -21,6 +21,8 @@ export function Auth() {
   const step = steps.indexOf(pathname);
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   // Validate each step before allowing the next recovery screen.
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -136,13 +138,69 @@ export function Auth() {
           {(step === 0 || step === 3) && (
             <label>
               {step ? "New Password" : "Password"}
-              <input name="password" type="password" required />
+              <div style={{ position: "relative" }}>
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  style={{ width: "100%", paddingRight: "2.5rem" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  style={{
+                    position: "absolute",
+                    right: "0.75rem",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "transparent",
+                    border: "none",
+                    padding: 0,
+                    width: "auto",
+                    cursor: "pointer",
+                    color: "#6B7280",
+                    display: "inline-flex",
+                    alignItems: "center",
+                  }}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </label>
           )}
           {step === 3 && (
             <label>
               Confirm Password
-              <input name="confirm" type="password" required />
+              <div style={{ position: "relative" }}>
+                <input
+                  name="confirm"
+                  type={showConfirm ? "text" : "password"}
+                  required
+                  style={{ width: "100%", paddingRight: "2.5rem" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                  aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+                  style={{
+                    position: "absolute",
+                    right: "0.75rem",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "transparent",
+                    border: "none",
+                    padding: 0,
+                    width: "auto",
+                    cursor: "pointer",
+                    color: "#6B7280",
+                    display: "inline-flex",
+                    alignItems: "center",
+                  }}
+                >
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </label>
           )}
           {live && !training && !step && <Link to={steps[1]}>Forgot password?</Link>}

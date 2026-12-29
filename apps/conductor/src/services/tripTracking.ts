@@ -14,9 +14,11 @@ export function locationFix(position: GeolocationPosition) {
 }
 
 /** Recheck assignment before each upload. The API must also check it at write time. */
-export async function shareFix(session: ConductorSession, tripNumber: string, position: GeolocationPosition, signal: AbortSignal) {
+export async function shareFix(session: ConductorSession, assignment: { tripNumber: string; busRegistration: string }, position: GeolocationPosition, signal: AbortSignal) {
+  const { tripNumber, busRegistration } = assignment;
   const trip = await loadCurrentTrip(session.token, session.id, signal);
-  if (!trip || trip.status !== "ON_ROUTE" || trip.tripNumber !== tripNumber) return "ended";
+  if (!trip || trip.status !== "ON_ROUTE" || trip.tripNumber !== tripNumber ||
+      trip.busRegistration !== busRegistration) return "ended";
   const fix = locationFix(position);
   if (!fix) return "stale";
   const receipt = await conductorRequest(session.token, "/v1/me/trips/current/location", signal,
