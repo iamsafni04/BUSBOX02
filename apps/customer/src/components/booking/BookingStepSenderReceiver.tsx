@@ -1,6 +1,10 @@
 // Booking step 1: sender and receiver contact and address forms.
 import { useState } from "react";
-import { SRI_LANKA_DISTRICTS } from "../../constants/sriLankaLocations";
+import {
+  SRI_LANKA_DISTRICTS,
+  findTownDetails,
+  getTownsForDistrict,
+} from "../../constants/sriLankaLocations";
 import senderImg from "../../assets/booking/illustration-sender.svg";
 import receiverImg from "../../assets/booking/illustration-receiver.svg";
 
@@ -31,6 +35,44 @@ export function BookingStepSenderReceiver({
   onNext,
 }: Props) {
   const [error, setError] = useState("");
+  const senderTowns = getTownsForDistrict(sender.district);
+  const receiverTowns = getTownsForDistrict(receiver.district);
+
+  // Pick a sender city and auto-fill its matching district and postal code.
+  function handleSenderCityChange(city: string) {
+    onSenderChange("city", city);
+    const info = findTownDetails(city, sender.district);
+    if (info) {
+      if (info.district) onSenderChange("district", info.district);
+      if (info.postal) onSenderChange("postalCode", info.postal);
+    }
+  }
+
+  // Update sender district and clear city if it does not belong to the new district.
+  function handleSenderDistrictChange(district: string) {
+    onSenderChange("district", district);
+    if (district && sender.city && !getTownsForDistrict(district).includes(sender.city)) {
+      onSenderChange("city", "");
+    }
+  }
+
+  // Pick a receiver city and auto-fill its matching district and postal code.
+  function handleReceiverCityChange(city: string) {
+    onReceiverChange("city", city);
+    const info = findTownDetails(city, receiver.district);
+    if (info) {
+      if (info.district) onReceiverChange("district", info.district);
+      if (info.postal) onReceiverChange("postalCode", info.postal);
+    }
+  }
+
+  // Update receiver district and clear city if it does not belong to the new district.
+  function handleReceiverDistrictChange(district: string) {
+    onReceiverChange("district", district);
+    if (district && receiver.city && !getTownsForDistrict(district).includes(receiver.city)) {
+      onReceiverChange("city", "");
+    }
+  }
 
   // Make sure both sender and receiver names are filled before continuing.
   function handleContinue(e: React.FormEvent) {
@@ -105,19 +147,24 @@ export function BookingStepSenderReceiver({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">City</label>
-                <input
-                  type="text"
+                <select
                   value={sender.city}
-                  onChange={(e) => onSenderChange("city", e.target.value)}
-                  placeholder="Enter city"
+                  onChange={(e) => handleSenderCityChange(e.target.value)}
                   className={inputStyle}
-                />
+                >
+                  <option value="">Select city</option>
+                  {senderTowns.map((town) => (
+                    <option key={town} value={town}>
+                      {town}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">District</label>
                 <select
                   value={sender.district}
-                  onChange={(e) => onSenderChange("district", e.target.value)}
+                  onChange={(e) => handleSenderDistrictChange(e.target.value)}
                   className={inputStyle}
                 >
                   <option value="">Select district</option>
@@ -198,19 +245,24 @@ export function BookingStepSenderReceiver({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">City</label>
-                <input
-                  type="text"
+                <select
                   value={receiver.city}
-                  onChange={(e) => onReceiverChange("city", e.target.value)}
-                  placeholder="Enter city"
+                  onChange={(e) => handleReceiverCityChange(e.target.value)}
                   className={inputStyle}
-                />
+                >
+                  <option value="">Select city</option>
+                  {receiverTowns.map((town) => (
+                    <option key={town} value={town}>
+                      {town}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#111827]">District</label>
                 <select
                   value={receiver.district}
-                  onChange={(e) => onReceiverChange("district", e.target.value)}
+                  onChange={(e) => handleReceiverDistrictChange(e.target.value)}
                   className={inputStyle}
                 >
                   <option value="">Select district</option>

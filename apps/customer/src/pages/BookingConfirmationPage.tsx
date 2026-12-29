@@ -140,6 +140,12 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
                     <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
                       Weight: {parcel.weightKg} kg
                     </span>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#374151]">
+                      Size: {parcel.dimensionsCm}
+                    </span>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#374151]">
+                      {parcel.category}
+                    </span>
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                       Receiver OTP: {parcel.otpCode}
                     </span>
@@ -245,6 +251,18 @@ export function BookingConfirmationPage({ onCustomerCareClick }: Props) {
                 <div className="flex justify-between">
                   <span className="text-[#6B7280]">Collection Mode</span>
                   <span className="font-semibold text-[#111827]">{parcel.collectionType}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6B7280]">Weight</span>
+                  <span className="font-semibold text-[#111827]">{parcel.weightKg} kg</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6B7280]">Dimensions (L×W×H)</span>
+                  <span className="font-semibold text-[#111827]">{parcel.dimensionsCm}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6B7280]">Category</span>
+                  <span className="font-semibold text-[#111827]">{parcel.category}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#6B7280]">Total Paid</span>

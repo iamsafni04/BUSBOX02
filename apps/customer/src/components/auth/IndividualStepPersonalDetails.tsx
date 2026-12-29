@@ -4,8 +4,10 @@ import { BackIconButton } from "@busbox/ui";
 import illustrationAccount from "../../assets/auth/illustration-account.svg";
 import {
   SRI_LANKA_PROVINCES,
+  findTownDetails,
   getDistrictsForProvince,
   getProvinceForDistrict,
+  getTownsForDistrict,
 } from "../../constants/sriLankaLocations";
 
 
@@ -39,21 +41,37 @@ export function IndividualStepPersonalDetails({
 }: IndividualStepPersonalDetailsProps) {
   const [error, setError] = useState("");
   const availableDistricts = getDistrictsForProvince(data.province);
+  const availableTowns = getTownsForDistrict(data.district);
 
-  // Auto-fill province when a Sri Lankan district is selected.
+  // Auto-fill postal code, district, and province when a Sri Lankan town is selected.
+  function handleTownChange(town: string) {
+    onChange("town", town);
+    const info = findTownDetails(town, data.district);
+    if (info) {
+      if (info.postal) onChange("postalCode", info.postal);
+      if (info.district) onChange("district", info.district);
+      if (info.province) onChange("province", info.province);
+    }
+  }
+
+  // Auto-fill province when a Sri Lankan district is selected and clear mismatching town.
   function handleDistrictChange(district: string) {
     onChange("district", district);
     const matchedProvince = getProvinceForDistrict(district);
     if (matchedProvince) {
       onChange("province", matchedProvince);
     }
+    if (district && data.town && !getTownsForDistrict(district).includes(data.town)) {
+      onChange("town", "");
+    }
   }
 
-  // Filter districts when a province is selected and clear mismatching district.
+  // Filter districts when a province is selected and clear mismatching district/town.
   function handleProvinceChange(province: string) {
     onChange("province", province);
     if (province && data.district && getProvinceForDistrict(data.district) !== province) {
       onChange("district", "");
+      onChange("town", "");
     }
   }
 
@@ -165,14 +183,19 @@ export function IndividualStepPersonalDetails({
             <label htmlFor="signup-town" className="text-[13px] font-semibold text-[#111827]">
               Town
             </label>
-            <input
+            <select
               id="signup-town"
-              type="text"
               value={data.town}
-              onChange={(e) => onChange("town", e.target.value)}
-              placeholder="Enter town"
+              onChange={(e) => handleTownChange(e.target.value)}
               className={inputClass}
-            />
+            >
+              <option value="">Select town</option>
+              {availableTowns.map((town) => (
+                <option key={town} value={town}>
+                  {town}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex flex-col gap-1.5">
