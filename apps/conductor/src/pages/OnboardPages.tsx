@@ -4,7 +4,6 @@ import { BackIconButton, Button, StatusBadge } from "@busbox/ui";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ConductorSession } from "../services/conductorAuth";
 import { loadOnboard } from "../services/onboardManifest";
-import { previewTrip } from "../services/dashboardService";
 import type { AssignedTrip } from "../services/assignedTripService";
 import type { OnboardParcel } from "../services/onboardParcelService";
 import "./OnboardPages.css";
@@ -81,7 +80,7 @@ export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
             <h2 id="onboard-details">Onboard parcel details</h2>
             <p className="trip-muted">Onboard load &amp; free slots</p>
           </div>
-          <Link className="onboard-value-link" to={"/onboard/value" + search}>{previewTrip ? "View parcel value" : "View order charges"}</Link>
+          <Link className="onboard-value-link" to={"/onboard/value" + search}>{"View order charges"}</Link>
         </div>
         <div className="trip-card-heading">
           <StatusBadge label={busIsFull ? "Fully loaded" : "Not fully loaded"} tone="red" />
@@ -100,7 +99,7 @@ export function OnboardParcelsPage({ trip, parcels }: OnboardPageProps) {
         {filter}
         <div className="receive-table-scroll" role="region" aria-labelledby="onboard-history" tabIndex={0}>
           <table className="receive-table onboard-table" aria-labelledby="onboard-history">
-            <thead><tr><th scope="col">Parcel reference</th><th scope="col">Stop</th><th scope="col">{previewTrip ? "Received at" : "Parcel created at"}</th></tr></thead>
+            <thead><tr><th scope="col">Parcel reference</th><th scope="col">Stop</th><th scope="col">{"Parcel created at"}</th></tr></thead>
             <tbody>
               {rows.map((parcel) => (
                 <tr key={parcel.reference}>
@@ -130,7 +129,7 @@ export function OnboardParcelValuePage({ trip, parcels }: OnboardPageProps) {
       <BackIconButton ariaLabel="Back to onboard parcels" onClick={() => navigate("/onboard" + search, { replace: true })} />
       <section className="trip-card onboard-value-summary" aria-labelledby="onboard-value-title">
         <div>
-          <h2 id="onboard-value-title">{previewTrip ? "Total onboard parcel value" : "Onboard order charges"}</h2>
+          <h2 id="onboard-value-title">{"Onboard order charges"}</h2>
           <p className="onboard-value-amount">LKR {valueFormat.format(trip.totalParcelValueLkr)}</p>
         </div>
         <div className="onboard-value-count">
@@ -143,7 +142,7 @@ export function OnboardParcelValuePage({ trip, parcels }: OnboardPageProps) {
         {stop && <p aria-live="polite">Destination subtotal: LKR {valueFormat.format(subtotal)}</p>}
         <div className="receive-table-scroll" role="region" aria-label="Parcel value breakdown" tabIndex={0}>
           <table className="receive-table onboard-value-table" aria-label="Parcel value breakdown">
-            <thead><tr><th scope="col">Parcel reference no.</th><th scope="col">Description</th><th scope="col">{previewTrip ? "Parcel value (LKR)" : "Order charge (LKR)"}</th></tr></thead>
+            <thead><tr><th scope="col">Parcel reference no.</th><th scope="col">Description</th><th scope="col">{"Order charge (LKR)"}</th></tr></thead>
             <tbody>
               {parcelsByReference.map((parcel) => (
                 <tr key={parcel.reference}>

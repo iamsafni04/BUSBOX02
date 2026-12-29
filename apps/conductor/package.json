@@ -7,6 +7,7 @@
     "test": "node --test tests/integration.test.mjs",
     "check:integration": "node tests/readiness.mjs",
     "dev": "vite --port 3004",
+    "dev:api": "node tests/start-live-api.mjs",
     "dev:team": "node tests/local-team.mjs",
     "build": "vite build",
     "preview": "vite preview --port 3004",

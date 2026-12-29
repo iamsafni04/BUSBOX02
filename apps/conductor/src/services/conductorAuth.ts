@@ -4,16 +4,6 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const authConfigured = Boolean(url?.startsWith("https://") && key?.startsWith("sb_publishable_"));
 export const sessionKey = "busbox.conductor.auth.v1";
 
-/** Never show a previous conductor's preview receipts or support drafts to a new user. */
-export function preparePreview(id: string) {
-  const owner = "busbox.conductor.previewOwner";
-  if (sessionStorage.getItem(owner) === id) return;
-  for (const key of Object.keys(sessionStorage)) {
-    if (key.startsWith("busbox.conductor.") && key !== sessionKey) sessionStorage.removeItem(key);
-  }
-  sessionStorage.setItem(owner, id);
-}
-
 export interface ConductorSession {
   id: string;
   email: string;

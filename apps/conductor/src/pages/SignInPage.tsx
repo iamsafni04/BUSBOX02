@@ -78,8 +78,6 @@ export function SignInPage({ onSignIn }: SignInPageProps) {
       ) : (
         <p className="sign-in-notice">Account sign-in is currently unavailable.</p>
       )}
-      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/revenue">Preview revenue with sample data</Link>}
-      {import.meta.env.DEV && <Link className="sign-in-link" to="/preview/support/notifications">Preview notifications, complaints and profile</Link>}
     </ConductorAuthLayout>
   );
 }
