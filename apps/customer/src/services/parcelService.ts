@@ -116,6 +116,14 @@ type OrderRow = {
   created_at: string;
 };
 
+type ParcelDetailsRow = {
+  parcel_id: string;
+  weight_kg: number | null;
+  dimensions_cm: string | null;
+  category: string | null;
+  photo_path: string | null;
+};
+
 // Generate a unique BusBox Booking ID (BBX-YYYY-NNNN).
 function generateBookingId(): string {
   const year = new Date().getFullYear();
@@ -154,13 +162,14 @@ function mapStatus(rawStatus: string): {
   return { status: "BOOKED", statusLabel: "Booked", actionLabel: "Track Live" };
 }
 
-// Convert a Supabase parcel row + optional order row into the CustomerParcel shape used by UI pages.
+// Convert a Supabase parcel row + optional order & parcel specs rows into the CustomerParcel shape used by UI pages.
 function toCustomerParcel(
   parcel: ParcelRow,
   order?: OrderRow | null,
   liveHeadingDeg = 0,
   liveBusPlate?: string | null,
-  liveCoords?: { lat: number; lng: number } | null
+  liveCoords?: { lat: number; lng: number } | null,
+  details?: ParcelDetailsRow | null
 ): CustomerParcel {
   const bookingId = parcel.booking_number || parcel.id;
   const mapped = mapStatus(parcel.parcel_status);
@@ -186,9 +195,9 @@ function toCustomerParcel(
     originMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
     destinationMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
     collectionType,
-    weightKg: 1,
-    dimensionsCm: "Standard",
-    category: "Parcel",
+    weightKg: details?.weight_kg != null ? Number(details.weight_kg) : 1,
+    dimensionsCm: details?.dimensions_cm || "Standard",
+    category: details?.category || "Parcel",
     currentBusOrHub:
       parcel.bus_number
         ? `Bus ${parcel.bus_number}`
@@ -371,21 +380,29 @@ export async function getMyParcels(customerId: string): Promise<CustomerParcel[]
 
   if (parcelIds.length === 0) return [];
 
-  const { data: parcels, error: parcelsError } = await supabase
-    .from("parcels")
-    .select("*")
-    .in("id", parcelIds);
+  const [parcelsRes, detailsRes] = await Promise.all([
+    supabase.from("parcels").select("*").in("id", parcelIds),
+    supabase.from("customer_parcel_details").select("*").in("parcel_id", parcelIds),
+  ]);
 
-  if (parcelsError) throw new Error(parcelsError.message);
+  if (parcelsRes.error) throw new Error(parcelsRes.error.message);
 
   const parcelMap = new Map<string, ParcelRow>();
-  (parcels ?? []).forEach((p) => parcelMap.set(p.id, p));
+  (parcelsRes.data ?? []).forEach((p) => parcelMap.set(p.id, p));
+
+  const detailsMap = new Map<string, ParcelDetailsRow>();
+  if (!detailsRes.error) {
+    ((detailsRes.data as ParcelDetailsRow[] | null) ?? []).forEach((d) =>
+      detailsMap.set(d.parcel_id, d)
+    );
+  }
 
   return orders
     .map((order) => {
       if (!order.parcel_id) return null;
       const parcel = parcelMap.get(order.parcel_id);
-      return parcel ? toCustomerParcel(parcel, order) : null;
+      const details = detailsMap.get(order.parcel_id) ?? null;
+      return parcel ? toCustomerParcel(parcel, order, 0, null, null, details) : null;
     })
     .filter((item): item is CustomerParcel => item !== null);
 }
@@ -405,12 +422,17 @@ export async function getParcelByBookingId(
 
   if (error || !parcel) return null;
 
-  // Check if the signed-in user has a matching order row (for fee & receiver phone).
-  const { data: order } = await supabase
-    .from("orders")
-    .select("*")
-    .eq("parcel_id", parcel.id)
-    .maybeSingle();
+  // Load matching order row and saved parcel specs (weight, dimensions, category) in parallel.
+  const [orderRes, detailsRes] = await Promise.all([
+    supabase.from("orders").select("*").eq("parcel_id", parcel.id).maybeSingle(),
+    supabase
+      .from("customer_parcel_details")
+      .select("*")
+      .eq("parcel_id", parcel.id)
+      .maybeSingle(),
+  ]);
+  const order = orderRes.data;
+  const details = detailsRes.error ? null : (detailsRes.data as ParcelDetailsRow | null);
 
   // Check if a live bus trip & GPS position exist for this parcel.
   let liveHeadingDeg = 0;
@@ -458,7 +480,7 @@ export async function getParcelByBookingId(
     }
   }
 
-  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate, liveCoords);
+  return toCustomerParcel(parcel, order, liveHeadingDeg, liveBusPlate, liveCoords, details);
 }
 
 // Create a real booking across parcels, orders, payment_attempts, parcel_events, and notifications.
@@ -551,6 +573,7 @@ export async function createParcelBooking(
   });
 
   // 5. Upload optional parcel photo into the private parcel-photos bucket.
+  let photoPath: string | null = null;
   if (input.photoFile) {
     const ext = input.photoFile.name.split(".").pop()?.toLowerCase() || "jpg";
     const filePath = `${customerId}/${bookingId}.${ext}`;
@@ -561,9 +584,23 @@ export async function createParcelBooking(
     if (uploadError) {
       throw new Error(`Booking saved, but parcel photo upload failed: ${uploadError.message}`);
     }
+    photoPath = filePath;
   }
 
-  // 6. Notify the customer in public.notifications.
+  // 6. Save weight, dimensions, category, and photo path into public.customer_parcel_details.
+  const { error: specsError } = await supabase.from("customer_parcel_details").upsert({
+    parcel_id: bookingId,
+    customer_id: customerId,
+    weight_kg: input.weightKg,
+    dimensions_cm: input.dimensionsCm,
+    category: input.category,
+    photo_path: photoPath,
+  });
+  if (specsError) {
+    console.warn("Could not save parcel specs to customer_parcel_details:", specsError.message);
+  }
+
+  // 7. Notify the customer in public.notifications.
   await addNotification(customerId, {
     title: "Booking confirmed",
     message: `${bookingId} · ${originHub.name} → ${destinationHub.name}`,
@@ -571,13 +608,13 @@ export async function createParcelBooking(
     targetPath: `/booking-confirmation?id=${encodeURIComponent(bookingId)}`,
   });
 
-  const created = toCustomerParcel(parcelRow, orderRow);
-  return {
-    ...created,
-    weightKg: input.weightKg,
-    dimensionsCm: input.dimensionsCm,
+  return toCustomerParcel(parcelRow, orderRow, 0, null, null, {
+    parcel_id: bookingId,
+    weight_kg: input.weightKg,
+    dimensions_cm: input.dimensionsCm,
     category: input.category,
-  };
+    photo_path: photoPath,
+  });
 }
 
 // Listen for real-time parcel status and bus GPS updates via Supabase Realtime.

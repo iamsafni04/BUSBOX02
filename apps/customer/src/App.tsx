@@ -17,6 +17,7 @@ import { CustomerProfilePage } from "./pages/CustomerProfilePage";
 import { NewBookingPage } from "./pages/NewBookingPage";
 import { BookingConfirmationPage } from "./pages/BookingConfirmationPage";
 import { LiveTrackingPage } from "./pages/LiveTrackingPage";
+import { ReceiverPassPage } from "./pages/ReceiverPassPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { SavedStopsPage } from "./pages/SavedStopsPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
@@ -42,8 +43,9 @@ export function App() {
           <Route path="/signup/individual" element={<IndividualSignUpPage onCustomerCareClick={openCare} />} />
           <Route path="/signup/corporate" element={<CorporateSignUpPage onCustomerCareClick={openCare} />} />
 
-          {/* Public Receiver Quick Track page */}
+          {/* Public Receiver Quick Track & Collection QR Pass pages */}
           <Route path="/live-tracking" element={<LiveTrackingPage onCustomerCareClick={openCare} />} />
+          <Route path="/receiver-pass" element={<ReceiverPassPage onCustomerCareClick={openCare} />} />
 
           {/* Main Customer Portal pages (require sign-in) */}
           <Route

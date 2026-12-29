@@ -1,7 +1,7 @@
-// Live Bus Tracking page displaying real OpenStreetMap Sri Lankan roads, GPS bus telemetry, and receiver OTP.
+// Live Bus Tracking page displaying real OpenStreetMap Sri Lankan roads, GPS bus telemetry, receiver OTP, and QR Pass link.
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { QrCode, Search } from "lucide-react";
 import {
   SriLankaOsmMap,
   computeRoadBearingDeg,
@@ -302,8 +302,15 @@ export function LiveTrackingPage({ onCustomerCareClick }: Props) {
                   {parcel.otpCode}
                 </p>
                 <p className="mt-1 text-[11px] text-[#6B7280]">
-                  Share this code with the bus conductor or hub at handover.
+                  Share this code or show your Receiver QR Pass at handover.
                 </p>
+                <Link
+                  to={`/receiver-pass?id=${encodeURIComponent(parcel.bookingId)}`}
+                  className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-3 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>Open Receiver QR Pass</span>
+                </Link>
               </div>
 
               <div className="space-y-2.5 text-xs">
