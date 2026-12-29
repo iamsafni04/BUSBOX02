@@ -135,7 +135,6 @@ export function SentParcelsPage({
                 </span>
               </button>
             </div>
-            <span className="text-xs font-medium text-[#6B7280]">Auto-updated via conductor QR</span>
           </div>
         )}
 
