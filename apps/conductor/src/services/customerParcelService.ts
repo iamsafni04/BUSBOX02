@@ -25,43 +25,16 @@ export interface PickupReceipt {
 
 const SESSION_KEY = "busbox.conductor.customerPickups";
 
-export const DEMO_SCAN_REFERENCE = "PRC-028491";
-export const DEMO_BOOKING_NUMBER = "BBX-2026-1043";
+export const DEMO_SCAN_REFERENCE = "";
+export const DEMO_BOOKING_NUMBER = "";
 
-const pending: CustomerBooking[] = [
-  {
-    bookingNumber: "BBX-2026-1049", reference: DEMO_SCAN_REFERENCE, status: "BOOKED",
-    senderName: "J. Silva", senderPhone: "070 000 0107", receiverName: "R. Fernando", receiverPhone: "070 000 0108",
-    description: "Books · 1 box", note: "Keep dry", dropLocation: "Batticaloa Transfer Hub", valueLkr: 1600,
-  },
-  {
-    bookingNumber: DEMO_BOOKING_NUMBER, reference: "REF-10431", status: "BOOKED",
-    senderName: "T. Perera", senderPhone: "070 000 0109", receiverName: "K. Kumar", receiverPhone: "070 000 0110",
-    description: "Clothing · 1 bag", note: "Keep dry", dropLocation: "Polonnaruwa roadside stop", valueLkr: 2000, roadsideDelivery: true,
-  },
-];
+const pending: CustomerBooking[] = [];
 
 interface ReceivedParcel extends CustomerParcel {
   receivedAt: string;
 }
 
-const history: ReceivedParcel[] = [
-  {
-    bookingNumber: "BBX-2026-1042", reference: "REF-10428", status: "PICKED_UP_ROADSIDE",
-    senderName: "A. Perera", senderPhone: "070 000 0101", receiverName: "N. Silva", receiverPhone: "070 000 0102",
-    description: "Clothing · 1 bag", note: "Keep dry", receivedAt: "2026-12-12T10:42:00+05:30",
-  },
-  {
-    bookingNumber: "BBX-2026-1041", reference: "REF-10417", status: "PICKED_UP_ROADSIDE",
-    senderName: "M. Fernando", senderPhone: "070 000 0103", receiverName: "D. Jayasinghe", receiverPhone: "070 000 0104",
-    description: "Documents · 1 envelope", note: "Do not fold", receivedAt: "2026-12-12T09:18:00+05:30",
-  },
-  {
-    bookingNumber: "BBX-2026-1040", reference: "REF-10402", status: "PICKED_UP_ROADSIDE",
-    senderName: "S. Bandara", senderPhone: "070 000 0105", receiverName: "R. Kumar", receiverPhone: "070 000 0106",
-    description: "Household items · 1 box", note: "Fragile", receivedAt: "2026-12-11T16:36:00+05:30",
-  },
-];
+const history: ReceivedParcel[] = [];
 
 /** Restores valid receipts and discards unknown or duplicate booking numbers. */
 export function loadCustomerPickups(): PickupReceipt[] {

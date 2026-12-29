@@ -61,17 +61,14 @@ export async function requestCenter(session: ConductorSession, signal: AbortSign
     complaints: (complaints as unknown as ComplaintReport[]).sort((a,b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt)) };
 }
 
-/** In-memory examples for the development-only screen. No Auth or storage writes. */
+/** Empty fallback center snapshot with no hardcoded fake complaints or alerts. */
 export function sampleCenter(): Center {
-  const occurredAt = "2026-12-28T09:00:00Z";
-  return { profile: { displayName: "Sample Conductor", phone: "" },
+  return {
+    profile: { displayName: "Conductor", phone: "" },
     preferences: { tripUpdates: true, parcelHandovers: true, complaintUpdates: true },
-    complaints: [{ id: "CP-001", type: "Parcel damaged", reference: "BBX-2026-1043", stop: "Dambulla",
-      occurredAt, submittedAt: occurredAt, description: "Outer wrapping torn at handover.", status: "In review", attachmentName: "" }],
-    notifications: [
-      { id: "1", kind: "complaint", title: "Complaint under review", detail: "CP-001 · Dambulla", occurredAt, unread: true, to: "/preview/support/complaints" },
-      { id: "2", kind: "stop", title: "Trip assigned", detail: "Colombo to Batticaloa", occurredAt, unread: true, to: "/preview/support/notifications" },
-    ] };
+    complaints: [],
+    notifications: [],
+  };
 }
 
 /** Apply only to the isolated sample page. */

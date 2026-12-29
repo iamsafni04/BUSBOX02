@@ -35,27 +35,16 @@ export async function loadDelivered(session: ConductorSession, signal: AbortSign
   return rows.sort((a, b) => Date.parse(b.deliveredAt) - Date.parse(a.deliveredAt));
 }
 
-// This represents a completed collection. A transfer to another hub is still in transit.
-const completedHubCollection: DeliveredParcel = {
-  reference: "BB-2026-8402",
-  receiverName: "K. Fernando",
-  deliveryStop: "Batticaloa Transfer Hub",
-  method: "Hub",
-  deliveredAt: "2026-12-14T16:45:00+05:30",
-  revenueLkr: calculateDeliveryCommission(9500),
-};
-
 /** Builds the delivered list from completed handovers, with the newest delivery first. */
 export function getDeliveredHistory(customerHistory: DispatchHistoryRow[]): DeliveredParcel[] {
-  const customerDeliveries: DeliveredParcel[] = customerHistory.map((receipt) => ({
-    reference: receipt.reference,
-    receiverName: receipt.receiverName,
-    deliveryStop: receipt.dispatchStop,
-    method: "Dispatch",
-    deliveredAt: receipt.deliveredAt,
-    revenueLkr: receipt.revenueLkr,
-  }));
-
-  return [...customerDeliveries, completedHubCollection]
+  return customerHistory
+    .map((receipt) => ({
+      reference: receipt.reference,
+      receiverName: receipt.receiverName,
+      deliveryStop: receipt.dispatchStop,
+      method: "Dispatch" as const,
+      deliveredAt: receipt.deliveredAt,
+      revenueLkr: receipt.revenueLkr,
+    }))
     .sort((first, second) => Date.parse(second.deliveredAt) - Date.parse(first.deliveredAt));
 }

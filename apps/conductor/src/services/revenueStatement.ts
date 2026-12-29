@@ -76,20 +76,8 @@ export async function loadStatement(token: string, id: string, signal: AbortSign
   return readStatement(await conductorRequest(token, "/v1/me/revenue", signal), id);
 }
 
-/** Fixed fictional examples for the development-only preview, never a live fallback. */
+/** Empty initial statement when live API data has not loaded. */
 export function sampleStatement() {
-  const conductorId = "sample";
-  return readStatement({ conductorId, entries: [
-    { conductorId, id: "1", eventId: "a", kind: "DELIVER", reference: "BBX-2026-1043", stop: "Dambulla",
-      method: "Receiver OTP", occurredAt: "2026-12-28T06:20:00Z", amountMinor: 18550 },
-    { conductorId, id: "2", eventId: "b", kind: "DELIVER", reference: "BBX-2026-1044", stop: "Galewala",
-      method: "Bill QR", occurredAt: "2026-12-28T05:40:00Z", amountMinor: 12000 },
-    { conductorId, id: "3", exceptionId: "c", kind: "PENALTY", reference: "BBX-2026-1032",
-      reason: "Damaged parcel", occurredAt: "2026-12-28T07:15:00Z", amountMinor: 4500 },
-  ], settlements: [
-    { recipientProfileId: conductorId, category: "CONDUCTOR_PAYOUT", reference: "PAY-002", status: "PENDING",
-      amountMinor: 26050, createdAt: "2026-12-28T08:00:00Z" },
-    { recipientProfileId: conductorId, category: "CONDUCTOR_PAYOUT", reference: "PAY-001", status: "PAID",
-      amountMinor: 75000, settledAt: "2026-12-21T08:00:00Z" },
-  ] }, conductorId);
+  const conductorId = "conductor";
+  return readStatement({ conductorId, entries: [], settlements: [] }, conductorId);
 }

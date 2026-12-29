@@ -160,7 +160,19 @@ test("Incident submissions reject another conductor's receipt and preserve retry
 });
 
 test("Ledger excludes settlements, rejects duplicated deductions and wrong accounts", () => {
-  assert.equal(revenue.sampleStatement().netRevenueLkr,260.5);
+  const sample = revenue.readStatement({
+    conductorId: "c",
+    entries: [
+      { conductorId: "c", id: "1", eventId: "a", kind: "DELIVER", reference: "R1", stop: "Dambulla", method: "OTP", occurredAt: now, amountMinor: 18550 },
+      { conductorId: "c", id: "2", eventId: "b", kind: "DELIVER", reference: "R2", stop: "Galewela", method: "QR", occurredAt: now, amountMinor: 12000 },
+      { conductorId: "c", id: "3", exceptionId: "c1", kind: "PENALTY", reference: "R3", reason: "Damaged", occurredAt: now, amountMinor: 4500 },
+    ],
+    settlements: [
+      { recipientProfileId: "c", category: "CONDUCTOR_PAYOUT", reference: "PAY-1", status: "PENDING", amountMinor: 26050, createdAt: now },
+    ],
+  }, "c");
+  assert.equal(sample.netRevenueLkr, 260.5);
+  assert.equal(revenue.sampleStatement().netRevenueLkr, 0);
   const entry = {kind:"PENALTY",exceptionId:"x",conductorId:"c",amountMinor:101,id:"p",reason:"Damage",occurredAt:now};
   const read = entries => revenue.readStatement({conductorId:"c",entries,settlements:[]},"c");
   assert.equal(read([entry]).netRevenueLkr,-1.01);

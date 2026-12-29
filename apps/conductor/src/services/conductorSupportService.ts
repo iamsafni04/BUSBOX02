@@ -54,23 +54,7 @@ export interface ConductorNotification {
 const STORAGE_KEY = "busbox.conductor.support";
 const emptySupport: SupportState = { breakdowns: [], complaints: [], readNotificationIds: [] };
 
-const sampleComplaints: ComplaintReport[] = [
-  {
-    id: "CP-2026-0042", type: "Parcel damaged", reference: "BB-2026-8412", stop: "Colombo Central Hub",
-    occurredAt: "2026-12-15T10:45:00+05:30", submittedAt: "2026-12-15T10:45:00+05:30",
-    description: "The envelope was damaged when the parcel was handed over.", attachmentName: "", status: "In review",
-  },
-  {
-    id: "CP-2026-0038", type: "Dispatch issue", reference: "BB-2026-8414", stop: "Polonnaruwa roadside stop",
-    occurredAt: "2026-12-14T14:20:00+05:30", submittedAt: "2026-12-14T14:20:00+05:30",
-    description: "The receiver requested a different collection time.", attachmentName: "", status: "Submitted",
-  },
-  {
-    id: "CP-2026-0031", type: "Missing parcel label", reference: "BB-2026-8406", stop: "Dambulla",
-    occurredAt: "2026-12-12T09:10:00+05:30", submittedAt: "2026-12-12T09:10:00+05:30",
-    description: "The hub replaced the missing label.", attachmentName: "", status: "Resolved",
-  },
-];
+const sampleComplaints: ComplaintReport[] = [];
 
 /** Restores the tab's support records and falls back to the sample data if storage fails. */
 export function loadConductorSupport(): SupportState {
