@@ -1,4 +1,4 @@
-// Collects demo customer or parcel complaints and shows the conductor's recent reports.
+// Collect customer or parcel complaints and show the conductor's recent reports.
 import { useState, type FormEvent } from "react";
 import { BackIconButton, Button, StatusBadge } from "@busbox/ui";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,24 +8,25 @@ import { SupportAttachment } from "./SupportAttachment";
 import "./SupportPages.css";
 
 interface ComplaintsPageProps {
-  trip: AssignedTrip;
+  trip?: AssignedTrip;
   complaints: ComplaintReport[];
-  onSubmit: (details: ComplaintDetails) => void;
+  onSubmit: (details: ComplaintDetails) => void | Promise<boolean>;
+  busy?: boolean;
 }
 
 const complaintTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
 });
 
-/** Validates the report, records it locally, and opens its submission notification. */
-export function ComplaintsPage({ trip, complaints, onSubmit }: ComplaintsPageProps) {
+/** Keep the draft until the submission has been acknowledged. */
+export function ComplaintsPage({ trip, complaints, onSubmit, busy }: ComplaintsPageProps) {
   const [attachmentName, setAttachmentName] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
 
   /** Interprets the incident timestamp in Sri Lanka time before saving it. */
-  function submitComplaint(event: FormEvent<HTMLFormElement>) {
+  async function submitComplaint(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const type = complaintTypes.find((option) => option === fields.get("type"));
@@ -38,8 +39,10 @@ export function ComplaintsPage({ trip, complaints, onSubmit }: ComplaintsPagePro
     }
 
     const reference = String(fields.get("reference") ?? "").trim().toUpperCase();
-    onSubmit({ type, reference, stop, occurredAt: occurredAt.toISOString(), description, attachmentName });
-    navigate("/notifications");
+    const form = event.currentTarget;
+    const saved = await onSubmit({ type, reference, stop, occurredAt: occurredAt.toISOString(), description, attachmentName });
+    if (trip) navigate("/notifications");
+    else if (saved) form.reset();
   }
 
   return (
@@ -49,7 +52,7 @@ export function ComplaintsPage({ trip, complaints, onSubmit }: ComplaintsPagePro
         <form className="trip-card support-card" aria-labelledby="complaint-form-title" onSubmit={submitComplaint} onChange={() => setError("")}>
           <div>
             <h2 id="complaint-form-title">Report a complaint</h2>
-            <p className="trip-muted">Trip {trip.tripNumber} · Bus {trip.busRegistration}</p>
+            {trip && <p className="trip-muted">Trip {trip.tripNumber} · Bus {trip.busRegistration}</p>}
           </div>
           <div className="complaint-fields">
             <div className="support-field">
@@ -61,7 +64,7 @@ export function ComplaintsPage({ trip, complaints, onSubmit }: ComplaintsPagePro
             </div>
             <div className="support-field">
               <label htmlFor="complaint-reference">Parcel reference no. (if applicable)</label>
-              <input id="complaint-reference" name="reference" maxLength={32} placeholder="e.g. BB-2026-8412" />
+              <input id="complaint-reference" name="reference" maxLength={32} placeholder="Parcel reference" />
             </div>
             <div className="support-field">
               <label htmlFor="complaint-stop">Stop or hub *</label>
@@ -77,19 +80,19 @@ export function ComplaintsPage({ trip, complaints, onSubmit }: ComplaintsPagePro
             <label htmlFor="complaint-description">What happened? *</label>
             <textarea id="complaint-description" name="description" maxLength={1000} placeholder="Describe the issue and action taken." required />
           </div>
-          <SupportAttachment label="Evidence (optional)" buttonLabel="Add attachment" emptyText="No attachment selected"
-            fileName={attachmentName} onChange={setAttachmentName} />
+          {trip && <SupportAttachment label="Evidence (optional)" buttonLabel="Add attachment" emptyText="No attachment selected"
+            fileName={attachmentName} onChange={setAttachmentName} />}
           {error && <p className="receive-feedback" data-error="true" role="alert">{error}</p>}
           <div className="complaint-footer">
             <p className="trip-muted">* Required fields</p>
-            <Button type="submit">Submit complaint</Button>
+            <Button type="submit" disabled={busy}>Submit complaint</Button>
           </div>
         </form>
 
         <section className="trip-card support-card complaint-history" aria-labelledby="my-complaints">
           <div>
             <h2 id="my-complaints">My complaints</h2>
-            <p className="trip-muted">Recent reports</p>
+            <p className="trip-muted">{complaints.length ? "Recent reports" : "No complaints yet."}</p>
           </div>
           <div>
             {complaints.map((complaint) => (

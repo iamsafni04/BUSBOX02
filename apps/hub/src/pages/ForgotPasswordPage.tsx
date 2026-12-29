@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Bus, CheckCircle2, Headphones, MapPin, ShieldCheck } from "lucide-react";
 import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
+import { hubApi } from "../services/hubApi";
 
 interface ForgotPasswordPageProps {
   onBackToLogin: () => void;
@@ -9,10 +10,25 @@ interface ForgotPasswordPageProps {
 export function ForgotPasswordPage({ onBackToLogin }: ForgotPasswordPageProps) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
+    setError(null);
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await hubApi.resetPassword(email.trim());
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send reset link.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

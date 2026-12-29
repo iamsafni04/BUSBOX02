@@ -5,7 +5,10 @@
 - **Git Branch:** `feat/amna-hub`
 
 ## Current Implemented Features
-- Clean Hub Management starter shell wired to `@busbox/ui` (Light Red & White theme, sidebar, unified top bar, floating Customer Care button).
+- Full Hub Management frontend (`apps/hub`) wired to `@busbox/ui` and `HubPortalLayout` (clickable sidebar profile card).
+- Real Supabase Auth login & password reset (`HubLoginPage`, `ForgotPasswordPage`).
+- Live Supabase data integration across all pages (Dashboard KPIs & recent activity, Receive New Parcel + back-camera QR scanner, Received/Sent Parcels + live list counts, Parcel Details, Assigned Route, Parcel Tracking, Buses, Complaints, Notifications).
+- Modular service layer (`authService.ts`, `parcelService.ts`, `supportService.ts`, `hubApi.ts`) + `HUB_BACKEND_SETUP.sql` (Hub Operator RLS policies, grants, and atomic RPCs `accept_parcel_at_hub` & `verify_parcel_delivery`).
 
 ## Target Figma Screens (`03 — Hub Management`)
 1. Hub Login & Forgot Password
@@ -23,3 +26,5 @@
 
 ## Ordered Feature & Integration Log
 - `#001` — Starter portal shell initialized by Team Lead; ready for Hub Management frontend implementation.
+- `#002` — Completed all Hub Management UI screens, clickable `HubPortalLayout`, and back-camera QR scanner on `ReceiveNewParcelPage`.
+- `#003` — Completed Supabase backend integration (`HUB_BACKEND_SETUP.sql` RLS/RPCs, modular `authService`/`parcelService`/`supportService`, and live queries across all Hub pages).

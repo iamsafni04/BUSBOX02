@@ -1,4 +1,4 @@
-// Barrel export for all shared BusBox UI components and assets.
+// Barrel export for all shared BusBox UI components, OpenStreetMap tools, and Sri Lanka road geometry.
 export { PortalLogo } from "./components/PortalLogo";
 export { BackIconButton } from "./components/BackIconButton";
 export { CustomerCareButton } from "./components/CustomerCareButton";
@@ -12,3 +12,21 @@ export type {
   SidebarNavItem,
   TopbarQuickAction,
 } from "./components/PortalLayout";
+export { SriLankaOsmMap } from "./components/SriLankaOsmMap";
+export type {
+  OsmBusMarker,
+  OsmHubPin,
+  OsmIncidentPin,
+  OsmRoutePolyline,
+  SriLankaOsmMapProps,
+} from "./components/SriLankaOsmMap";
+export {
+  SRI_LANKA_CENTER,
+  SRI_LANKA_HUBS,
+  SRI_LANKA_ROAD_CORRIDORS,
+  computeRoadBearingDeg,
+  fetchLiveOsmRoadRoute,
+  findRoadCorridor,
+  resolveSriLankaHub,
+} from "./data/sriLankaRoads";
+export type { LatLngPoint, SriLankaHubGeo, SriLankaRoadCorridor } from "./data/sriLankaRoads";

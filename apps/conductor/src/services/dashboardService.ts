@@ -1,8 +1,21 @@
 // Maps the shared API's current assignment to the dashboard and stop schedule.
 import type { AssignedTrip } from "./assignedTripService";
 
-const base = import.meta.env.VITE_API_BASE_URL?.trim();
-export const previewTrip = import.meta.env.DEV && !base;
+// The team template ends in /api/v1 while older conductor setups use /api.
+const base = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+
+/** Check the shared server separately from Supabase Auth without sending credentials. */
+export async function checkLocalApi(signal: AbortSignal) {
+  if (!import.meta.env.DEV || !base) return "";
+  const response = await fetch(base + "/v1/health", {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    cache: "no-store", credentials: "omit", redirect: "error",
+  });
+  if (!response.ok) throw new Error("Health check failed");
+  const health = await response.json();
+  if (health.databaseStatus === "not_configured") return "The shared API needs Supabase server credentials. Live trip and parcel data are unavailable.";
+  return health.databaseStatus === "connected" ? "" : "The shared API cannot connect to Supabase.";
+}
 const clock = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit",
 });
@@ -57,7 +70,9 @@ export function mapCurrentTrip(data: unknown, conductorId: string): AssignedTrip
   return {
     title: text(trip.title), busRegistration: text(trip.busRegistration),
     tripNumber: text(trip.tripNumber), status: text(trip.status),
-    currentLocation: trip.currentLocation == null ? "" : text(trip.currentLocation),
+    // The shared API currently copies the next scheduled stop into currentLocation.
+    currentLocation: trip.currentLocation == null || trip.currentLocation === stops[nextStopIndex].name
+      ? "" : text(trip.currentLocation),
     stops, nextStopIndex, nextStop: stops[nextStopIndex], previousStop: stops[nextStopIndex - 1],
     departedCount: nextStopIndex,
     route: stops.map(stop => ({ name: stop.place, label: stop.type === "Roadside stop" ? "road" : "high" })),
@@ -71,7 +86,7 @@ export function mapCurrentTrip(data: unknown, conductorId: string): AssignedTrip
 /** Send the user's token only to the configured API, never through redirects. */
 export async function conductorRequest(token: string, path: string, signal: AbortSignal, body?: object, key?: string) {
   if (!base) throw new Error("Missing API URL");
-  const url = new URL(base.replace(/\/+$/, "") + path, window.location.origin);
+  const url = new URL(base + path, window.location.origin);
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) {
     throw new Error("HTTPS required");
   }

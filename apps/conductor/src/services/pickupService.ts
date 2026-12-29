@@ -14,7 +14,9 @@ export async function lookupPickup(session: ConductorSession, value: string, sca
   const data = await conductorRequest(session.token, "/v1/me/pickups/lookup", signal,
     scan ? { qrToken: value.trim() } : { bookingNumber: booking });
   const bookingNumber = required(data.bookingNumber);
-  if (data.conductorId !== session.id || (!scan && bookingNumber !== booking)
+  // The shared lookup accepts either the customer booking number or the parcel ID.
+  const lookupId = (scan ? booking.split("|")[0] : booking).trim();
+  if (data.conductorId !== session.id || ![bookingNumber.toUpperCase(), required(data.parcelId).toUpperCase()].includes(lookupId)
     || !Number.isSafeInteger(data.version) || data.version < 0) throw new Error("Invalid booking");
   if (data.status !== "BOOKED" || data.paymentStatus !== "PAID" || data.eligible !== true
     || !Number.isSafeInteger(data.spacesLeft) || data.spacesLeft < 1) return null;

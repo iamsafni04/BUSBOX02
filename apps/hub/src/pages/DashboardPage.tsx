@@ -1,55 +1,86 @@
-// Hub Operations Dashboard displaying live parcel counts and recent activity from Supabase.
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Package } from "lucide-react";
-import { hubApi, type HubDashboardSummary } from "../services/hubApi";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
-function statusBadgeClass(status: string): string {
-  if (status === "DELIVERED") return "bg-[#ECFDF5] text-[#059669]";
-  if (status === "IN_TRANSIT" || status === "PICKED_UP_ROADSIDE") return "bg-[#FEF2F2] text-[#DC2626]";
-  if (status === "AT_ORIGIN_HUB" || status === "AT_TRANSFER_HUB") return "bg-[#FEF3C7] text-[#D97706]";
-  return "bg-[#F3F4F6] text-[#4B5563]";
+interface RecentActivityRow {
+  id: string;
+  route: string;
+  activity: string;
+  time: string;
+  badgeClass: string;
 }
 
-export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: string) => void }) {
+export function DashboardPage({
+  hubName = "Colombo Central Hub",
+  hubCode = "CMB-01",
+  onFindParcel,
+  onNavigate,
+}: {
+  hubName?: string;
+  hubCode?: string;
+  onFindParcel?: (parcelId: string) => void;
+  onNavigate?: (path: string) => void;
+}) {
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
-  const [summary, setSummary] = useState<HubDashboardSummary>({
-    receivedCount: 0,
-    readyForDispatchCount: 0,
+  const [recentActivity, setRecentActivity] = useState<RecentActivityRow[]>([]);
+  const [awaitingParcels, setAwaitingParcels] = useState<ParcelRecord[]>([]);
+  const [counts, setCounts] = useState({
+    parcelsReceived: 0,
+    readyForDispatch: 0,
     incomingBuses: 0,
     outgoingBuses: 0,
-    recentParcels: [],
   });
 
   useEffect(() => {
     let active = true;
     hubApi
-      .getDashboardSummary()
+      .getDashboardCounts(hubName)
       .then((data) => {
-        if (active) setSummary(data);
+        if (active) setCounts(data);
       })
       .catch(() => {});
+    hubApi
+      .getAwaitingParcels(hubName)
+      .then((rows) => {
+        if (active) setAwaitingParcels(rows);
+      })
+      .catch(() => {
+        if (active) setAwaitingParcels([]);
+      });
+    hubApi
+      .getRecentParcelActivities(5)
+      .then((rows) => {
+        if (active) setRecentActivity(rows);
+      })
+      .catch(() => {
+        if (active) setRecentActivity([]);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [hubName]);
 
   const handleFind = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = parcelId.trim();
     if (!target) {
-      setFoundParcel("Enter a Booking Number or Parcel ID to search.");
+      setFoundParcel("Please enter a Parcel ID.");
       return;
     }
-    const found = await hubApi.findParcelById(target);
-    if (!found) {
-      setFoundParcel(`No parcel found with ID "${target}".`);
-      return;
-    }
-    if (onFindParcel) {
-      onFindParcel(found.id);
-    } else {
-      setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
+    try {
+      const found = await hubApi.findParcelById(target);
+      if (!found) {
+        setFoundParcel(`No parcel found with ID "${target}".`);
+        return;
+      }
+      if (onFindParcel) {
+        onFindParcel(found.id);
+      } else {
+        setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
+      }
+    } catch (err) {
+      setFoundParcel(err instanceof Error ? err.message : "Failed to look up parcel.");
     }
   };
 
@@ -66,7 +97,7 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
             type="text"
             value={parcelId}
             onChange={(e) => setParcelId(e.target.value)}
-            placeholder="Enter Booking Number or Parcel ID (e.g. BBX-2026-1987)..."
+            placeholder="Enter Parcel ID or Booking Number..."
             className="min-w-[260px] flex-1 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
           />
           <button
@@ -77,25 +108,29 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
           </button>
         </div>
         {foundParcel && (
-          <p className="mt-3 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+          <p className="mt-3 rounded-lg bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#059669]">
             {foundParcel}
           </p>
         )}
       </form>
 
-      {/* Live Hub KPIs */}
+      {/* Today at Hub */}
       <div>
-        <h2 className="text-base font-bold text-[#111827]">Today at Colombo Central Hub (CMB-01)</h2>
+        <h2 className="text-base font-bold text-[#111827]">
+          Today at {hubName} ({hubCode})
+        </h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Parcels received", value: summary.receivedCount, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Ready for dispatch", value: summary.readyForDispatchCount, icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Incoming buses", value: summary.incomingBuses, icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
-            { label: "Outgoing buses", value: summary.outgoingBuses, icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Parcels received", value: counts.parcelsReceived, path: "/parcels/received/customer", icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Ready for dispatch", value: counts.readyForDispatch, path: "/parcels/sent/conductor", icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Incoming buses", value: counts.incomingBuses, path: "/buses/incoming", icon: <ArrowDownToLine className="h-4 w-4 text-[#DC2626]" /> },
+            { label: "Outgoing buses", value: counts.outgoingBuses, path: "/buses/outgoing", icon: <ArrowUpFromLine className="h-4 w-4 text-[#DC2626]" /> },
           ].map((kpi) => (
-            <div
+            <button
               key={kpi.label}
-              className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xs"
+              type="button"
+              onClick={() => onNavigate?.(kpi.path)}
+              className="cursor-pointer rounded-2xl border border-[#E5E7EB] bg-white p-5 text-left shadow-xs transition hover:border-[#DC2626]/40 hover:bg-[#FEF2F2]/30"
             >
               <p className="text-sm font-bold text-[#111827]">{kpi.label}</p>
               <div className="mt-4 flex items-center justify-between">
@@ -104,12 +139,58 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
                   {kpi.icon}
                 </span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Live Recent Parcel Activity */}
+      {/* Awaiting Customer Drop-off */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white">
+        <div className="flex items-center justify-between border-b border-[#F3F4F6] px-6 py-4">
+          <h3 className="text-base font-bold text-[#111827]">Awaiting Customer Drop-off</h3>
+          <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-xs font-bold text-[#DC2626]">
+            {awaitingParcels.length}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#F3F4F6] text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                <th className="px-6 py-3">PARCEL</th>
+                <th className="px-6 py-3">SENDER → RECEIVER</th>
+                <th className="px-6 py-3 text-right">DESTINATION</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3F4F6]">
+              {awaitingParcels.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    No parcels awaiting drop-off.
+                  </td>
+                </tr>
+              ) : (
+                awaitingParcels.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => onFindParcel?.(p.id)}
+                    className="cursor-pointer hover:bg-[#F9FAFB]"
+                  >
+                    <td className="px-6 py-3.5 font-bold text-[#111827]">{p.id}</td>
+                    <td className="px-6 py-3.5 text-xs text-[#4B5563]">
+                      {p.sender} → {p.receiver}
+                    </td>
+                    <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">
+                      {p.destination}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Recent parcel activity */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white">
         <div className="border-b border-[#F3F4F6] px-6 py-4">
           <h3 className="text-base font-bold text-[#111827]">Recent parcel activity</h3>
@@ -124,31 +205,25 @@ export function DashboardPage({ onFindParcel }: { onFindParcel?: (parcelId: stri
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {summary.recentParcels.length === 0 ? (
+              {recentActivity.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
-                    No live parcels recorded yet. Create a booking in the Customer Portal to see it here.
+                    No recent parcel activity found.
                   </td>
                 </tr>
               ) : (
-                summary.recentParcels.map((row) => (
-                  <tr
-                    key={row.id}
-                    onClick={() => onFindParcel?.(row.id)}
-                    className="cursor-pointer hover:bg-[#F9FAFB]"
-                  >
+                recentActivity.map((row, idx) => (
+                  <tr key={`${row.id}-${idx}`} className="hover:bg-[#F9FAFB]">
                     <td className="px-6 py-3.5">
-                      <p className="font-bold text-[#111827]">{row.bookingNumber}</p>
-                      <p className="text-xs text-[#6B7280]">
-                        {row.origin} → {row.destination}
-                      </p>
+                      <p className="font-bold text-[#111827]">{row.id}</p>
+                      <p className="text-xs text-[#6B7280]">{row.route}</p>
                     </td>
                     <td className="px-6 py-3.5">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(row.parcelStatus)}`}>
-                        {row.parcelStatus}
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${row.badgeClass}`}>
+                        {row.activity}
                       </span>
                     </td>
-                    <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">{row.timestamp}</td>
+                    <td className="px-6 py-3.5 text-right text-xs font-medium text-[#6B7280]">{row.time}</td>
                   </tr>
                 ))
               )}

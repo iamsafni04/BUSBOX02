@@ -8,25 +8,20 @@ interface NotificationRow {
   created_at: string;
 }
 
-const FALLBACK_NOTIFICATIONS: NotificationRow[] = [
-  { id: "1", message: "Conductor confirmed BBX-90399 on WP-7731", created_at: "15 Dec 2026, 14:15" },
-  { id: "2", message: "Incoming bus SP-8820 approaching Colombo Central Hub", created_at: "Today, 10:15" },
-];
-
 export function NotificationsPage() {
-  const [items, setItems] = useState<NotificationRow[]>(FALLBACK_NOTIFICATIONS);
+  const [items, setItems] = useState<NotificationRow[]>([]);
 
   useEffect(() => {
     let active = true;
     hubApi
       .getNotifications()
       .then((data) => {
-        if (active && data.length > 0) {
+        if (active) {
           setItems(data as NotificationRow[]);
         }
       })
       .catch(() => {
-        if (active) setItems(FALLBACK_NOTIFICATIONS);
+        if (active) setItems([]);
       });
     return () => {
       active = false;

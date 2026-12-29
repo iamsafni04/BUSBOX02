@@ -1,4 +1,3 @@
-// Outgoing parcels and receiver OTP collection screen backed exclusively by live Supabase records.
 import { useEffect, useState } from "react";
 import { Building2, Bus, KeyRound, Search } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
@@ -10,7 +9,6 @@ interface SentParcel {
   route: string;
   assignedDate: string;
   handoverStatus: string;
-  parcelStatus: string;
   confirmedAt: string;
 }
 
@@ -19,29 +17,53 @@ function badgeStyle(status: string) {
     return "bg-[#ECFDF5] text-[#059669]";
   }
   if (status === "Handover Exception") return "bg-[#FEF2F2] text-[#DC2626]";
+  if (status === "Assigned to Bus") return "bg-[#F3F4F6] text-[#374151]";
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 
 export function SentParcelsPage({
   mode = "conductor",
+  hubName,
   onVerifyOtp,
   onViewDetails,
 }: {
   mode?: "receiver" | "conductor";
+  hubName?: string;
   onVerifyOtp?: (parcelId: string) => void;
   onViewDetails?: (parcelId: string) => void;
 }) {
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
+  const [listCounts, setListCounts] = useState({ hub: 0, conductor: 0 });
+
+  useEffect(() => {
+    let active = true;
+    hubApi
+      .getListCounts("conductor")
+      .then((counts) => {
+        if (active) setListCounts(counts);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
   const [otpInput, setOtpInput] = useState("");
-  const [otpMessage, setOtpMessage] = useState<string | null>(null);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [rows, setRows] = useState<SentParcel[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadRows = () => {
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
     hubApi
-      .getSentParcels(mode, subTab)
+      .getSentParcels(mode, subTab, hubName)
       .then((data: ParcelRecord[]) => {
+        if (!active) return;
         setRows(
           data.map((d) => ({
             id: d.id,
@@ -50,17 +72,23 @@ export function SentParcelsPage({
             route: `${d.origin} → ${d.destination}`,
             assignedDate: d.timestamp,
             handoverStatus: d.handoverStatus,
-            parcelStatus: d.parcelStatus,
-            confirmedAt: d.parcelStatus === "DELIVERED" ? d.timestamp : "—",
+            confirmedAt: d.handoverStatus === "Received by Conductor" ? d.timestamp : "—",
           }))
         );
       })
-      .catch(() => setRows([]));
-  };
-
-  useEffect(() => {
-    loadRows();
-  }, [mode, subTab]);
+      .catch((err) => {
+        if (active) {
+          setRows([]);
+          setError(err instanceof Error ? err.message : "Failed to load parcels.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, subTab, hubName]);
 
   const filtered = rows.filter(
     (r) =>
@@ -71,6 +99,7 @@ export function SentParcelsPage({
 
   return (
     <div className="space-y-6">
+      {/* Main Table Card */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white">
         {mode === "conductor" && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
@@ -86,6 +115,9 @@ export function SentParcelsPage({
               >
                 <Building2 className="h-3.5 w-3.5" />
                 <span>Hub List</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "hub" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
+                  {listCounts.hub}
+                </span>
               </button>
               <button
                 type="button"
@@ -98,9 +130,11 @@ export function SentParcelsPage({
               >
                 <Bus className="h-3.5 w-3.5" />
                 <span>Conductor List</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${subTab === "conductor" ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#E5E7EB] text-[#6B7280]"}`}>
+                  {listCounts.conductor}
+                </span>
               </button>
             </div>
-            <span className="text-xs font-medium text-[#6B7280]">Live Supabase sync</span>
           </div>
         )}
 
@@ -112,8 +146,17 @@ export function SentParcelsPage({
               ? "Hub List — Assigned to outgoing buses"
               : "Conductor List — Confirmed by conductors"}
           </h2>
+          {error && (
+            <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+              {error}
+            </p>
+          )}
+          {loading && (
+            <p className="mt-2 text-xs font-medium text-[#6B7280]">Loading parcels...</p>
+          )}
         </div>
 
+        {/* Search & Filters */}
         <div className="flex flex-wrap items-center gap-3 px-6 py-4">
           <div className="relative min-w-[260px] flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
@@ -125,8 +168,15 @@ export function SentParcelsPage({
               className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
             />
           </div>
+          <select className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#4B5563]">
+            <option>All statuses</option>
+          </select>
+          <select className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#4B5563]">
+            <option>Any date</option>
+          </select>
         </div>
 
+        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -135,62 +185,56 @@ export function SentParcelsPage({
                 <th className="px-4 py-3">DESTINATION HUB</th>
                 <th className="px-4 py-3">BUS</th>
                 <th className="px-4 py-3">ROUTE</th>
-                <th className="px-4 py-3">DATE</th>
-                <th className="px-4 py-3">STATUS</th>
+                <th className="px-4 py-3">ASSIGNED DATE</th>
+                <th className="px-4 py-3">HANDOVER</th>
+                <th className="px-4 py-3">CONFIRMED AT</th>
                 <th className="px-6 py-3 text-right">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-xs text-[#6B7280]">
-                    No parcels in this outgoing list yet.
+              {filtered.map((row) => (
+                <tr key={row.id} className="hover:bg-[#F9FAFB]">
+                  <td className="px-6 py-3.5 font-bold text-[#111827]">{row.id}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.destinationHub}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.bus}</td>
+                  <td className="px-4 py-3.5 text-[#374151]">{row.route}</td>
+                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.assignedDate}</td>
+                  <td className="px-4 py-3.5">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.handoverStatus)}`}>
+                      {row.handoverStatus}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.confirmedAt}</td>
+                  <td className="px-6 py-3.5 text-right">
+                    {mode === "receiver" && row.handoverStatus === "Awaiting Collection" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onVerifyOtp) {
+                            onVerifyOtp(row.id);
+                          } else {
+                            setOtpParcel(row);
+                            setOtpVerified(false);
+                            setOtpInput("");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        <span>Verify OTP</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onViewDetails && onViewDetails(row.id)}
+                        className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
+                      >
+                        View Details
+                      </button>
+                    )}
                   </td>
                 </tr>
-              ) : (
-                filtered.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F9FAFB]">
-                    <td className="px-6 py-3.5 font-bold text-[#111827]">{row.id}</td>
-                    <td className="px-4 py-3.5 text-[#374151]">{row.destinationHub}</td>
-                    <td className="px-4 py-3.5 text-[#374151]">{row.bus}</td>
-                    <td className="px-4 py-3.5 text-[#374151]">{row.route}</td>
-                    <td className="px-4 py-3.5 text-xs text-[#6B7280]">{row.assignedDate}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(row.parcelStatus)}`}>
-                        {row.parcelStatus}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-right">
-                      {mode === "receiver" && row.parcelStatus !== "DELIVERED" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onVerifyOtp) {
-                              onVerifyOtp(row.id);
-                            } else {
-                              setOtpParcel(row);
-                              setOtpMessage(null);
-                              setOtpInput("");
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
-                        >
-                          <KeyRound className="h-3.5 w-3.5" />
-                          <span>Verify OTP</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onViewDetails?.(row.id)}
-                          className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
-                        >
-                          View Details
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
@@ -207,8 +251,10 @@ export function SentParcelsPage({
             <h3 className="text-lg font-bold text-[#111827]">Receiver OTP Verification · {otpParcel.id}</h3>
             <p className="mt-1 text-xs text-[#6B7280]">Enter the 6-digit OTP provided by the receiver.</p>
 
-            {otpMessage ? (
-              <p className="mt-4 rounded-xl bg-[#ECFDF5] p-3 text-sm font-semibold text-[#059669]">{otpMessage}</p>
+            {otpVerified ? (
+              <p className="mt-4 rounded-xl bg-[#ECFDF5] p-3 text-sm font-semibold text-[#059669]">
+                OTP verified! Parcel {otpParcel.id} marked as Collected.
+              </p>
             ) : (
               <div className="mt-4 space-y-3">
                 <input
@@ -220,14 +266,24 @@ export function SentParcelsPage({
                 />
                 <button
                   type="button"
+                  disabled={otpSubmitting || otpVerified}
                   onClick={async () => {
-                    const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
-                    setOtpMessage(result.message);
-                    if (result.success) loadRows();
+                    if (otpSubmitting || otpVerified) return;
+                    setOtpSubmitting(true);
+                    try {
+                      const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
+                      if (result.success) {
+                        setOtpVerified(true);
+                      } else {
+                        setError(result.message);
+                      }
+                    } finally {
+                      setOtpSubmitting(false);
+                    }
                   }}
-                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C]"
+                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
                 >
-                  Confirm Collection
+                  {otpSubmitting ? "Verifying..." : "Confirm Collection"}
                 </button>
               </div>
             )}

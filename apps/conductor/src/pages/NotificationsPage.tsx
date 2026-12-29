@@ -24,7 +24,7 @@ export function NotificationsPage({
   notifications, onRead,
 }: {
   notifications: ConductorNotification[];
-  onRead: (id: string) => void;
+  onRead: (id: string) => void | Promise<boolean>;
 }) {
   const navigate = useNavigate();
   const grouped = new Map<string, ConductorNotification[]>();
@@ -48,13 +48,18 @@ export function NotificationsPage({
           <StatusBadge label={`${unreadCount} unread`} tone={unreadCount ? "red" : "gray"} />
         </div>
 
+        {!notifications.length && <p className="trip-muted">No notifications yet.</p>}
         {[...grouped].map(([date, group]) => (
           <section key={date} className="notification-group" aria-label={date}>
             <h3 className="trip-muted">{date}</h3>
             <ul>
               {group.map((notification) => (
                 <li key={notification.id}>
-                  <Link className="notification-row" data-unread={notification.unread} to={notification.to} onClick={() => onRead(notification.id)}>
+                  <Link className="notification-row" data-unread={notification.unread} to={notification.to} onClick={async event => {
+                    if (!notification.unread) return;
+                    event.preventDefault();
+                    if (await onRead(notification.id) !== false) navigate(notification.to);
+                  }}>
                     <NotificationIcon notification={notification} />
                     <div className="notification-copy">
                       <p>{notification.title}</p>

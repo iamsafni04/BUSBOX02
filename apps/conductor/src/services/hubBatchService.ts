@@ -18,27 +18,10 @@ interface HubBatchReceipt {
 const SESSION_KEY = "busbox.conductor.hubBatch.BB-T204";
 
 export const hubBatch = {
-  sourceHub: "Colombo Central Hub",
-  conductor: "Hamza",
-  via: "Polonnaruwa",
-  parcels: [
-    {
-      reference: "BB-2026-8412", description: "Printed documents · 1 envelope",
-      dropLocation: "Batticaloa Transfer Hub", deliveryMethod: "Hub transfer",
-      status: "IN_TRANSIT", receivedAt: "2026-12-12T07:05:00+05:30", valueLkr: 1800,
-    },
-    {
-      reference: "BB-2026-8414", description: "Retail accessories · 1 box",
-      dropLocation: "Polonnaruwa roadside stop", deliveryMethod: "Roadside delivery",
-      customerReceiver: { name: "N. Perera", phone: "+94 77 000 0142" },
-      status: "AT_ORIGIN_HUB", valueLkr: 2400,
-    },
-    {
-      reference: "BB-2026-8415", description: "Packaged tea samples · 1 box",
-      dropLocation: "Batticaloa Transfer Hub", deliveryMethod: "Hub transfer",
-      status: "AT_ORIGIN_HUB", valueLkr: 1250,
-    },
-  ] satisfies HubParcel[],
+  sourceHub: "",
+  conductor: "Conductor",
+  via: "",
+  parcels: [] as HubParcel[],
 };
 
 /** Separates waiting and received parcels using the saved hub receipt. */

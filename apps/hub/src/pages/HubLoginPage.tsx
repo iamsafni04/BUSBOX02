@@ -1,21 +1,40 @@
 import { useState } from "react";
-import { Bus, Headphones, MapPin, ShieldCheck } from "lucide-react";
+import { Bus, Eye, EyeOff, Headphones, MapPin, ShieldCheck } from "lucide-react";
 import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
+import { hubApi, type HubUser } from "../services/hubApi";
 
 interface HubLoginPageProps {
-  onLoginSuccess?: () => void;
+  onLoginSuccess?: (user: HubUser) => void;
   onForgotPassword?: () => void;
 }
 
 export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (onLoginSuccess) {
-      onLoginSuccess();
+    setError(null);
+
+    if (!email.trim() || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const user = await hubApi.login(email.trim(), password);
+      if (onLoginSuccess) {
+        onLoginSuccess(user);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid email or password.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -69,7 +88,9 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
           </div>
 
           <h2 className="mt-5 text-2xl font-extrabold text-[#0F172A]">Welcome back</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">Sign in to your Hub Management portal to continue.</p>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Sign in with the Hub Operator email and password created by BusBox Admin.
+          </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
@@ -85,13 +106,23 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
 
             <div>
               <label className="block text-xs font-semibold text-[#111827]">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:bg-white focus:outline-none"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-2.5 pr-10 pl-4 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6B7280] hover:text-[#111827]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center justify-between pt-1">
@@ -114,11 +145,18 @@ export function HubLoginPage({ onLoginSuccess, onForgotPassword }: HubLoginPageP
               </button>
             </div>
 
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                {error}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="mt-2 w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B]"
+              disabled={isSubmitting}
+              className="mt-2 w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B] disabled:opacity-60"
             >
-              Sign In to Hub Portal
+              {isSubmitting ? "Signing In..." : "Sign In to Hub Portal"}
             </button>
           </form>
         </div>

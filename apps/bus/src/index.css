@@ -1,4 +1,579 @@
-/* Entry stylesheet for the Bus Management Portal importing Tailwind v4 and shared BusBox theme tokens. */
+/* Shared design tokens and portal-specific responsive layout. */
 @import "tailwindcss";
 @source "../../../packages/ui/src";
 @import "@busbox/ui/theme.css";
+
+:root {
+  --red: #dc2626;
+  --line: #e5e7eb;
+  --soft: #f8fafc;
+}
+body {
+  font-size: 14px;
+}
+button,
+a {
+  cursor: pointer;
+  font-weight: 600;
+}
+a,
+button.link,
+small[role="status"] {
+  color: var(--red);
+}
+button:hover,
+a:hover {
+  filter: brightness(0.9);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+h1,
+h2,
+h3 {
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.25;
+}
+h2 {
+  font-size: 20px;
+}
+h3 {
+  font-size: 17px;
+}
+p,
+small {
+  font-size: 13px;
+  color: #64748b;
+}
+.row,
+.primary,
+.soft,
+.chip,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.row {
+  justify-content: space-between;
+}
+.primary,
+.soft,
+.chip {
+  display: inline-flex;
+  justify-content: center;
+  padding: 10px 17px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.primary,
+.chip.selected {
+  background: var(--red);
+  color: white;
+}
+.primary:hover {
+  background: #b91c1c;
+}
+.soft,
+.workspace aside a[aria-current] {
+  background: #fef2f2;
+  color: var(--red);
+}
+.chip {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: #64748b;
+  padding: 7px 14px;
+}
+.panel,
+dialog {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+}
+dialog {
+  margin: auto;
+  max-width: min(500px, 95vw);
+}
+dialog p {
+  margin: 20px 0;
+}
+dialog::backdrop {
+  background: #11182755;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  margin-top: 6px;
+  border: 1px solid #d4ddec;
+  background: var(--soft);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 400;
+}
+input[type="checkbox"] {
+  accent-color: var(--red);
+  vertical-align: middle;
+  width: 18px;
+  height: 18px;
+}
+.auth,
+.workspace {
+  min-height: 100dvh;
+  display: flex;
+}
+.auth section {
+  background: var(--red);
+  width: 39.45%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 52px 56px;
+}
+.auth section * {
+  color: white;
+}
+.auth section p,
+.auth form p {
+  margin: 15px 0 26px;
+  font-size: 15px;
+}
+.auth section span {
+  display: flex;
+  gap: 12px;
+  padding: 13px 16px;
+  margin: 10px 0;
+  background: #ffffff14;
+  border-radius: 12px;
+}
+.auth article {
+  background: white;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 105px 20px;
+}
+.auth article > h1 {
+  position: absolute;
+  top: 32px;
+  right: 32px;
+  color: var(--red);
+}
+.auth form {
+  width: min(488px, 100%);
+  padding: 40px;
+  border-radius: 24px;
+  box-shadow: 0 20px 48px #11182714;
+}
+.auth form p {
+  margin-bottom: 0;
+}
+.auth .password-field input {
+  margin-top: 0;
+  padding-right: 48px;
+}
+.auth form .primary {
+  padding: 16px;
+  font-size: 15px;
+}
+.workspace aside {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  padding: 24px 16px;
+  gap: 5px;
+  background: white;
+  border-right: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+}
+.workspace aside > div,
+.workspace aside small {
+  margin: 0 10px 20px;
+}
+.workspace aside small {
+  margin: 12px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+aside > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  color: #64748b;
+}
+aside > a:hover {
+  background: var(--soft);
+}
+aside > a.nested {
+  padding-left: 28px;
+  background: white !important;
+}
+aside > a:last-of-type {
+  margin-top: auto;
+}
+footer {
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+footer b {
+  color: white;
+  background: var(--red);
+  border-radius: 100%;
+  padding: 9px;
+}
+footer a {
+  margin-left: auto;
+  color: #94a3b8;
+}
+header {
+  background: white;
+  padding: 13px 28px;
+  border-bottom: 1px solid var(--line);
+}
+header button {
+  background: var(--soft);
+  padding: 11px;
+  border-radius: 100%;
+}
+header svg,
+.auth span svg {
+  width: 17px;
+  height: 17px;
+}
+.workspace main {
+  padding: 24px 28px 80px;
+}
+main > [role="status"] {
+  background: #ecfdf5;
+  color: #047857;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.fields,
+.metrics,
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+  margin: 24px 6px;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 20px;
+}
+.split {
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 18px;
+  margin: 0;
+}
+table {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 22px 12px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: var(--soft);
+  font-size: 11px;
+  padding: 12px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+td:first-child {
+  font-weight: 650;
+}
+.badge {
+  display: inline-block;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.warn {
+  background: #fef2f2;
+  color: var(--red);
+}
+@media (max-width: 1150px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 1023px) {
+  .workspace aside {
+    display: none;
+  }
+  .workspace aside.opened {
+    display: flex;
+    position: fixed;
+    /* Keep sign-out clickable above the floating support button. */
+    z-index: 50;
+    top: 60px;
+    height: calc(100dvh - 60px);
+    box-shadow: 10px 10px 30px #11182722;
+  }
+  .auth section {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .workspace main,
+  header,
+  .panel,
+  .auth form {
+    padding: 14px;
+  }
+  .workspace main {
+    padding-bottom: 80px;
+  }
+  header a.primary,
+  header a.soft {
+    padding: 8px;
+    font-size: 11px;
+  }
+  header p,
+  header a svg {
+    display: none;
+  }
+  .metrics {
+    gap: 8px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+}
+.map {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.14;
+  border-radius: 12px;
+  background: #f1f6fa;
+  container-type: inline-size;
+}
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition:
+    top 3s linear,
+    left 3s linear;
+}
+.marker span {
+  position: absolute;
+  top: 0;
+  width: max-content;
+  padding: 4px 7px;
+  border: 1px solid;
+  border-radius: 7px;
+  background: white;
+  font-size: clamp(8px, 1.65cqw, 13px);
+}
+.marker small {
+  display: block;
+  font-size: inherit;
+}
+@container (max-width:480px) {
+  .marker small {
+    display: none;
+  }
+}
+/* Match the compact overview and taller fleet statistics in the desktop frames. */
+aside > a {
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 40px;
+}
+aside > a[aria-current] {
+  font-weight: 650;
+}
+.metrics .panel {
+  padding: 19px;
+}
+.metrics svg {
+  background: #fef2f2;
+  border-radius: 10px;
+  padding: 10px;
+  width: 38px;
+  height: 38px;
+}
+.stat h1 {
+  margin: 10px 0;
+  font-size: 26px;
+}
+.stat small {
+  color: #047857;
+  font-size: 12px;
+}
+.overview {
+  position: relative;
+  padding: 14px 19px !important;
+}
+.overview svg {
+  position: absolute;
+  right: 16px;
+  top: 30%;
+}
+.overview h1 {
+  font-size: 28px;
+  margin-top: 3px;
+}
+.overview:nth-child(2) svg {
+  background: #ecfdf5;
+}
+.overview:nth-child(3) svg {
+  background: #eff6ff;
+}
+td {
+  padding: 26px 12px;
+}
+.auth section h1 {
+  max-width: 415px;
+}
+.auth form {
+  gap: 16px;
+}
+@media (max-width: 680px) {
+  .overview svg,
+  .stat svg {
+    display: none;
+  }
+  .metrics .panel {
+    padding: 12px !important;
+  }
+  .metrics p {
+    font-size: 11px;
+  }
+}
+@media (min-width: 1160px) {
+  .overview-map {
+    aspect-ratio: 1.35;
+  }
+  .overview-map > img:first-child {
+    left: 5.74%;
+    top: -3.57%;
+    width: 88.3%;
+    height: 107%;
+  }
+  .overview-map .marker span {
+    padding: 0;
+    overflow: hidden;
+    width: 24cqw;
+    background: currentColor;
+  }
+  .overview-map .marker strong {
+    display: block;
+    color: white;
+    padding: 4px 8px;
+  }
+  .overview-map .marker small {
+    background: white;
+    padding: 4px 8px;
+    color: #111827;
+  }
+  .split .panel {
+    padding: 18px;
+  }
+  .split .panel a:not(.marker, .arrival) {
+    font-size: 13px;
+  }
+}
+.arrival {
+  color: #111827;
+}
+.arrival span:nth-child(3) {
+  color: #2563eb;
+}
+.arrival span:last-child {
+  color: #64748b;
+}
+
+/* Match the shared Figma header, fleet tables and compact dashboard. */
+.auth article { position: relative; }
+.auth article .mode-link { position: absolute; bottom: 26px; left: 28px; font-size: 12px; }
+.auth section > :first-child img { outline: 2px solid white; width: 48px; height: 48px; }
+.auth section h1 { font-weight: 800; }
+.auth form [role="status"]:empty { display: none; }
+.workspace header { min-height: 76px; }
+.workspace header [aria-label="Complaints"] { background: #fef2f2; color: var(--red); }
+
+.workspace .metrics .stat .parcel-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #fef2f2;
+  border-radius: 10px;
+}
+.workspace aside > div:first-child img, .auth form > div:first-child img { width: 42px; height: 42px; }
+.workspace aside > div:first-child .text-lg, .auth .leading-tight .text-lg { font-size: 22px; }
+.auth section .leading-tight .text-lg { font-size: 24px; }
+.auth section p { max-width: 385px; }
+.workspace header button:has(img) { padding: 10px; }
+.overview-map > small { color: #111827; font-weight: 600; font-size: clamp(9px,1.8cqw,13px); }
+.workspace .marker span { border: 1px solid currentColor; }
+@media (min-width: 1160px) {
+  .split { grid-template-columns: minmax(0,1.86fr) minmax(300px,1fr); }
+  .split > section.panel { padding: 16px; }
+  .metrics .overview { min-height: 96px; }
+  .overview-map .marker span { font-size: 1.65cqw; }
+}
+@media(max-width:680px) {
+  .workspace .metrics .stat .parcel-icon { display: none; }
+  .auth article > h1 { font-size: 24px; }
+}
+.workspace .metrics .overview svg { color: #6b7280; }
+.workspace .metrics .stat { min-height: 156px; }
+.workspace table th { letter-spacing: .04em; }
+.workspace .marker span { max-width: 180px; }
+.workspace .marker small { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.workspace .fields > * { min-width: 0; }
+.workspace .fields input, .workspace .fields select { min-width: 0; max-width: 100%; }
+@media (max-width: 680px) {
+  .auth article .mode-link { bottom: 84px; left: 16px; }
+  .auth article { padding-bottom: 130px; }
+  .workspace .metrics .stat { min-height: 112px; }
+  .workspace header { gap: 6px; }
+  .workspace header .mr-auto { max-width: 52%; }
+}
+@media (min-width: 1160px) {
+  .overview-map .kandy-marker span { top: 5cqw; margin-left: 8cqw; }
+  .overview-map .kandy-marker::after { content: ""; position: absolute; width: 10cqw; height: 1px; background: currentColor; left: 80%; top: 60%; transform-origin: left; transform: rotate(28deg); }
+}

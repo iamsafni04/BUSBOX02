@@ -47,7 +47,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           <KpiCard
             label="Parcels on board"
             value={parcelCount}
-            helper={`${trip.handoversAtNextHub} ${trip.handoversAtNextHub === 1 ? "handover" : "handovers"} at the next hub`}
+            helper={`${trip.parcelSpacesLeft} spaces remaining`}
             icon={<img src={parcel} alt="" />}
           />
           <Link className="trip-delivered-link" to="/delivered">
@@ -55,7 +55,7 @@ export function DashboardPage({ trip }: { trip: AssignedTrip }) {
           </Link>
           <Link className="trip-value" to="/onboard/value">
             <dl>
-              <dt>Total onboard parcel value</dt>
+              <dt>{"Onboard order charges"}</dt>
               <dd>{parcelValue}</dd>
             </dl>
           </Link>

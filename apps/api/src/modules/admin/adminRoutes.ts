@@ -52,6 +52,10 @@ const createHubSchema = z.object({
   managerName: z.string().min(2).default("Assigned Hub Lead"),
   phone: z.string().min(6).default("+94 11 000 0000"),
   dailyCapacity: z.number().int().positive().default(100),
+  managerEmail: z.string().email().optional(),
+  managerPassword: z.string().min(8).optional(),
+  managerNic: z.string().min(9).optional(),
+  employeeCode: z.string().optional(),
 });
 
 const assignHubOperatorSchema = z.object({
@@ -191,6 +195,9 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       notificationsRes,
       operatorsRes,
       handlingEventsRes,
+      tripLocationsRes,
+      staffRegsRes,
+      hubMembershipsRes,
     ] = await Promise.all([
       db.from("hubs").select("*").order("created_at", { ascending: false }),
       db.from("profiles").select("*"),
@@ -211,6 +218,9 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       db.from("notifications").select("*").order("created_at", { ascending: false }).limit(20),
       db.from("bus_operators").select("*").order("created_at", { ascending: false }),
       db.from("handling_events").select("*"),
+      db.from("trip_locations").select("*").order("recorded_at", { ascending: false }).limit(200),
+      db.from("staff_registrations").select("*"),
+      db.from("hub_memberships").select("*"),
     ]);
 
     const hubs = hubsRes.data ?? [];
@@ -232,26 +242,34 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
     const notifications = notificationsRes.data ?? [];
     const busOperators = operatorsRes.data ?? [];
     const handlingEvents = handlingEventsRes.data ?? [];
+    const tripLocations = tripLocationsRes.data ?? [];
+    const staffRegs = staffRegsRes.data ?? [];
+    const hubMemberships = hubMembershipsRes.data ?? [];
 
     const profileMap = new Map(profiles.map((p) => [p.id, p]));
     const hubMap = new Map(hubs.map((h) => [h.id, h]));
     const customerMap = new Map(customerProfiles.map((c) => [c.id, c]));
 
     // Map live Supabase tables into the clean Admin Portal UI structures without breaking existing screens.
-    const mappedHubs = hubs.map((h) => ({
-      id: h.id,
-      code: h.code,
-      name: h.name,
-      city: h.city || h.name.split(" ")[0] || "Colombo",
-      province: h.province || "Sri Lanka",
-      managerName: h.manager_name || "Assigned Hub Lead",
-      phone: h.phone || "+94 11 000 0000",
-      activeParcels: parcels.filter(
-        (p) => (p.origin_hub === h.code || p.destination_hub === h.code) && p.parcel_status !== "DELIVERED"
-      ).length,
-      dailyCapacity: h.daily_capacity || 100,
-      status: h.status === "Maintenance" ? "Maintenance" : "Active",
-    }));
+    const mappedHubs = hubs.map((h) => {
+      const mem = hubMemberships.find((m) => m.hub_id === h.id);
+      const mgrProfile = mem ? profileMap.get(mem.operator_id) : undefined;
+      return {
+        id: h.id,
+        code: h.code,
+        name: h.name,
+        city: h.city || h.name.split(" ")[0] || "Colombo",
+        province: h.province || "Sri Lanka",
+        managerName: mgrProfile?.display_name || h.manager_name || "Unassigned",
+        managerEmail: mgrProfile?.email || undefined,
+        phone: mgrProfile?.phone || h.phone || "Not set",
+        activeParcels: parcels.filter(
+          (p) => (p.origin_hub === h.code || p.destination_hub === h.code) && p.parcel_status !== "DELIVERED"
+        ).length,
+        dailyCapacity: h.daily_capacity || 100,
+        status: h.status === "Maintenance" ? "Maintenance" : "Active",
+      };
+    });
 
     const mappedCustomers = profiles
       .filter((p) => p.role === "CUSTOMER")
@@ -285,28 +303,55 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       CONDUCTOR: "Conductor",
     };
 
+    const staffRegMap = new Map(staffRegs.map((s) => [s.profile_id, s]));
+    const busOpMap = new Map(busOperators.map((o) => [o.profile_id, o]));
+
     const mappedUsers = profiles
       .filter((p) => p.role !== "CUSTOMER")
-      .map((p) => ({
-        id: p.id,
-        name: p.display_name,
-        email: p.email || `${p.display_name.toLowerCase().replace(/\s+/g, ".")}@busbox.lk`,
-        phone: p.phone || "+94 77 000 0000",
-        nicNumber: p.nic_number || "Verified on file",
-        role: roleLabelMap[p.role] || "Hub Operator",
-        rawRole: p.role,
-        assignedScope: p.role === "ADMIN" ? "All Portals & Governance" : `${p.role.replace("_", " ")} Portal`,
-        status: p.active ? "Active" : "Suspended",
-        lastActive: "Synced with Supabase",
-      }));
+      .map((p) => {
+        const reg = staffRegMap.get(p.id);
+        const busOp = busOpMap.get(p.id);
+        const mem = hubMemberships.find((m) => m.operator_id === p.id);
+        const assignedHub = mem ? hubMap.get(mem.hub_id) : undefined;
+        const assignedScope =
+          p.role === "ADMIN"
+            ? "All Portals & Governance"
+            : p.role === "HUB_OPERATOR" && assignedHub
+              ? `${assignedHub.name} (${assignedHub.code})`
+              : p.role === "BUS_OPERATOR" && (busOp?.company_name || reg?.company_name)
+                ? busOp?.company_name || reg?.company_name
+                : `${p.role.replace("_", " ")} Portal`;
+        const govCredential =
+          p.role === "CONDUCTOR" && reg?.ntc_license_no
+            ? `${reg.ntc_license_no}${reg.license_expiry_date ? ` (Exp ${reg.license_expiry_date})` : ""}`
+            : p.role === "BUS_OPERATOR" && (reg?.br_number || busOp?.registration_no)
+              ? `${reg?.br_number || busOp?.registration_no}${reg?.ntc_permit_no ? ` · ${reg.ntc_permit_no}` : ""}`
+              : p.role === "HUB_OPERATOR" && reg?.employee_code
+                ? reg.employee_code
+                : undefined;
 
-    // Default corridor plot positions when a bus does not yet have GPS rows in trip_locations.
-    const defaultCoords = [
-      { x: 57, y: 28, heading: 325 },
-      { x: 46, y: 54, heading: 45 },
-      { x: 35, y: 73, heading: 0 },
-      { x: 42, y: 63, heading: 55 },
-      { x: 40, y: 88, heading: 145 },
+        return {
+          id: p.id,
+          name: p.display_name,
+          email: p.email || `${p.display_name.toLowerCase().replace(/\s+/g, ".")}@busbox.lk`,
+          phone: p.phone || reg?.otp_phone || "+94 77 000 0000",
+          nicNumber: p.nic_number || reg?.nic_number || "Verified on file",
+          role: roleLabelMap[p.role] || "Hub Operator",
+          rawRole: p.role,
+          assignedScope,
+          govCredential,
+          status: p.active ? "Active" : "Suspended",
+          lastActive: "Synced with Supabase",
+        };
+      });
+
+    // Real Sri Lankan hub GPS coordinates used when a trip has not posted a GPS ping into trip_locations yet.
+    const defaultGpsPoints = [
+      { lat: 6.9344, lng: 79.8528, heading: 45 },  // Colombo Central Hub
+      { lat: 7.8742, lng: 80.6511, heading: 65 },  // Dambulla (A6/A9)
+      { lat: 7.2906, lng: 80.6337, heading: 75 },  // Kandy Central Hub
+      { lat: 7.7170, lng: 81.7010, heading: 335 }, // Batticaloa Transfer Hub
+      { lat: 6.0329, lng: 80.2170, heading: 155 }, // Galle Southern Hub
     ];
 
     const mappedBuses = buses.map((b, idx) => {
@@ -315,23 +360,24 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
       const route = trip ? routes.find((r) => r.id === trip.route_id) : undefined;
       const conductor = assignment ? profileMap.get(assignment.conductor_id) : undefined;
       const operator = profileMap.get(b.operator_id);
-      const slot = defaultCoords[idx % defaultCoords.length];
+      const latestGps = trip ? tripLocations.find((loc) => loc.trip_id === trip.id) : undefined;
+      const slot = defaultGpsPoints[idx % defaultGpsPoints.length];
       const busParcels = parcels.filter((p) => p.bus_number === b.plate_number).length;
 
       return {
         id: b.id,
         plateNumber: b.plate_number,
         operatorName: operator?.display_name || "Partner Bus Operator",
-        routeName: route?.name || "Scheduled Corridor",
+        routeName: route?.name || "Colombo → Batticaloa",
         conductorName: conductor?.display_name || "Assigned Conductor",
         capacityKg: b.parcel_capacity * 10,
         activeParcels: busParcels,
         status: trip?.status === "BREAKDOWN" ? "Breakdown" : trip?.status === "ON_ROUTE" ? "On Route" : "At Hub",
-        mapX: slot.x,
-        mapY: slot.y,
-        headingDeg: slot.heading,
+        latitude: latestGps ? Number(latestGps.latitude) : slot.lat,
+        longitude: latestGps ? Number(latestGps.longitude) : slot.lng,
+        headingDeg: latestGps?.heading_deg != null ? Number(latestGps.heading_deg) : slot.heading,
         speedKmh: trip?.status === "ON_ROUTE" ? 50 : 0,
-        currentLocation: route?.name || "At Regional Hub",
+        currentLocation: route?.name || "Colombo Central Hub",
       };
     });
 
@@ -488,7 +534,24 @@ adminRouter.get("/overview", async (_req: Request, res: Response) => {
         timeAgo: new Date(n.created_at).toLocaleTimeString(),
         unread: !n.read_at,
       })),
-      busOperators,
+      busOperators: busOperators.map((op) => {
+        const prof = profileMap.get(op.profile_id);
+        const reg = staffRegMap.get(op.profile_id);
+        return {
+          id: op.id,
+          profileId: op.profile_id,
+          companyName: op.company_name,
+          managerName: prof?.display_name || op.company_name,
+          email: prof?.email || "Not set",
+          phone: op.phone || prof?.phone || "Not set",
+          nicNumber: prof?.nic_number || reg?.nic_number || "Not set",
+          registrationNo: op.registration_no || reg?.br_number || "Pending BR",
+          ntcPermitNo: op.ntc_permit_no || reg?.ntc_permit_no || "Pending Permit",
+          approvalStatus: op.approval_status || "PENDING",
+          active: prof?.active ?? true,
+          busCount: buses.filter((b) => b.operator_id === op.profile_id).length,
+        };
+      }),
     });
   } catch (err) {
     res.status(500).json({
@@ -536,12 +599,36 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
       emergencyPhone,
     } = parsed.data;
 
+    // Resolve selected hub details when provisioning a Hub Operator so user_metadata & hub_memberships stay synced.
+    let resolvedHub: { id: string; code: string; name: string } | null = null;
+    if (role === "HUB_OPERATOR") {
+      if (hubId) {
+        const { data: h } = await db.from("hubs").select("id, code, name").eq("id", hubId).maybeSingle();
+        if (h) resolvedHub = h;
+      }
+      if (!resolvedHub) {
+        const { data: fallbackHub } = await db.from("hubs").select("id, code, name").order("code").limit(1).maybeSingle();
+        if (fallbackHub) resolvedHub = fallbackHub;
+      }
+    }
+
     // 1. Provision staff login inside Supabase Auth (staff can change initial password via Forgot Password).
     const { data: createdAuth, error: authErr } = await db.auth.admin.createUser({
       email: email.trim().toLowerCase(),
       password,
       email_confirm: true,
-      user_metadata: { display_name: name.trim(), role, phone: phone.trim() },
+      user_metadata: {
+        display_name: name.trim(),
+        name: name.trim(),
+        role,
+        phone: phone.trim(),
+        ...(resolvedHub
+          ? { hubId: resolvedHub.id, hubCode: resolvedHub.code, hubName: resolvedHub.name }
+          : {}),
+        ...(role === "BUS_OPERATOR" && companyName
+          ? { companyName: companyName.trim() }
+          : {}),
+      },
     });
 
     if (authErr || !createdAuth.user) {
@@ -593,8 +680,11 @@ adminRouter.post("/users", async (req: Request, res: Response) => {
     }
 
     // 4. Optional role-specific assignments (Hub membership or Bus Operator company approval).
-    if (role === "HUB_OPERATOR" && hubId) {
-      await db.from("hub_memberships").upsert({ hub_id: hubId, operator_id: profile.id });
+    if (role === "HUB_OPERATOR" && resolvedHub) {
+      await db.from("hub_memberships").upsert(
+        { hub_id: resolvedHub.id, operator_id: profile.id },
+        { onConflict: "hub_id,operator_id" }
+      );
     }
     if (role === "BUS_OPERATOR") {
       await db.from("bus_operators").upsert({
@@ -734,36 +824,123 @@ adminRouter.post("/hubs", async (req: Request, res: Response) => {
   }
 
   const db = getSupabaseAdmin();
-  const { data, error } = await db
+  const {
+    code,
+    name,
+    city,
+    province,
+    managerName,
+    phone,
+    dailyCapacity,
+    managerEmail,
+    managerPassword,
+    managerNic,
+    employeeCode,
+  } = parsed.data;
+
+  // 1. Register the new regional transfer hub in public.hubs.
+  const { data: hub, error } = await db
     .from("hubs")
     .insert({
-      code: parsed.data.code.trim().toUpperCase(),
-      name: parsed.data.name.trim(),
-      city: parsed.data.city.trim(),
-      province: parsed.data.province.trim(),
-      manager_name: parsed.data.managerName.trim(),
-      phone: parsed.data.phone.trim(),
-      daily_capacity: parsed.data.dailyCapacity,
+      code: code.trim().toUpperCase(),
+      name: name.trim(),
+      city: city.trim(),
+      province: province.trim(),
+      manager_name: managerName.trim(),
+      phone: phone.trim(),
+      daily_capacity: dailyCapacity,
       status: "Active",
     })
     .select()
     .single();
 
-  if (error) {
-    res.status(400).json({ error: "HUB_CREATE_FAILED", message: error.message });
+  if (error || !hub) {
+    res.status(400).json({ error: "HUB_CREATE_FAILED", message: error?.message || "Could not create hub." });
     return;
+  }
+
+  // 2. If Admin supplied Hub Operator credentials, provision their Supabase Auth login & hub_membership atomically.
+  let provisionedOperator: Record<string, unknown> | null = null;
+  if (managerEmail && managerPassword) {
+    const cleanEmail = managerEmail.trim().toLowerCase();
+    const { data: authCreated, error: authErr } = await db.auth.admin.createUser({
+      email: cleanEmail,
+      password: managerPassword,
+      email_confirm: true,
+      user_metadata: {
+        display_name: managerName.trim(),
+        name: managerName.trim(),
+        role: "HUB_OPERATOR",
+        phone: phone.trim(),
+        hubId: hub.id,
+        hubCode: hub.code,
+        hubName: hub.name,
+      },
+    });
+
+    if (authErr || !authCreated.user) {
+      // Roll back the hub row so Admin does not end up with an orphan hub when email already exists.
+      await db.from("hubs").delete().eq("id", hub.id);
+      res.status(400).json({
+        error: "HUB_OPERATOR_AUTH_FAILED",
+        message: authErr?.message || "Could not create Hub Operator login account.",
+      });
+      return;
+    }
+
+    const { data: prof, error: profErr } = await db
+      .from("profiles")
+      .upsert({
+        id: authCreated.user.id,
+        display_name: managerName.trim(),
+        email: cleanEmail,
+        phone: phone.trim(),
+        nic_number: managerNic?.trim() || "Verified on file",
+        address: `${city.trim()}, ${province.trim()}`,
+        role: "HUB_OPERATOR",
+        active: true,
+        verification_status: "VERIFIED",
+        verified_by: req.busboxUser?.id,
+        verified_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (profErr) {
+      await db.auth.admin.deleteUser(authCreated.user.id).catch(() => {});
+      await db.from("hubs").delete().eq("id", hub.id);
+      res.status(500).json({ error: "HUB_OPERATOR_PROFILE_FAILED", message: profErr.message });
+      return;
+    }
+
+    await db.from("staff_registrations").upsert({
+      profile_id: authCreated.user.id,
+      role: "HUB_OPERATOR",
+      nic_number: managerNic?.trim() || "Verified on file",
+      otp_phone: phone.trim(),
+      address: `${city.trim()}, ${province.trim()}`,
+      employee_code: employeeCode?.trim() || `EMP-${hub.code}`,
+      created_by: req.busboxUser?.id,
+    });
+
+    await db.from("hub_memberships").upsert(
+      { hub_id: hub.id, operator_id: authCreated.user.id },
+      { onConflict: "hub_id,operator_id" }
+    );
+
+    provisionedOperator = prof;
   }
 
   await writeAuditLog({
     actorId: req.busboxUser?.id,
     actorRole: "ADMIN",
-    action: "REGISTER_HUB",
+    action: provisionedOperator ? "REGISTER_HUB_WITH_OPERATOR" : "REGISTER_HUB",
     entityType: "hub",
-    entityId: data.id,
-    metadata: { code: data.code, name: data.name },
+    entityId: hub.id,
+    metadata: { code: hub.code, name: hub.name, managerEmail: managerEmail || null },
   });
 
-  res.status(201).json({ hub: data });
+  res.status(201).json({ hub, operator: provisionedOperator });
 });
 
 adminRouter.post("/hubs/:hubId/operators", async (req: Request, res: Response) => {

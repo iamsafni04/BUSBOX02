@@ -1,16 +1,50 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft, Bus, Clock, Package, User } from "lucide-react";
+import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface IncomingBusDetailsPageProps {
   busNumber?: string;
   onBack?: () => void;
 }
 
-const INCOMING_PARCELS = [
-  { id: "BBX-90430", sender: "Chamara Wijesinghe", receiver: "Nuwantha Silva", status: "In Transit (Conductor)" },
-  { id: "BBX-90412", sender: "Mihini Abeyratne", receiver: "Kavindu Lokuge", status: "Confirmed" },
-];
+export function IncomingBusDetailsPage({ busNumber = "", onBack }: IncomingBusDetailsPageProps) {
+  const [INCOMING_PARCELS, setIncomingParcels] = useState<
+    { id: string; sender: string; receiver: string; status: string }[]
+  >([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-export function IncomingBusDetailsPage({ busNumber = "SP-8820", onBack }: IncomingBusDetailsPageProps) {
+  useEffect(() => {
+    let active = true;
+    if (!busNumber) return;
+    setLoading(true);
+    setError(null);
+    hubApi
+      .getParcelsByBus(busNumber)
+      .then((rows: ParcelRecord[]) => {
+        if (!active) return;
+        setIncomingParcels(
+          rows.map((r) => ({
+            id: r.id,
+            sender: r.sender,
+            receiver: r.receiver,
+            status: r.parcelStatus,
+          }))
+        );
+      })
+      .catch((err) => {
+        if (active) {
+          setIncomingParcels([]);
+          setError(err instanceof Error ? err.message : "Failed to load bus parcels.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [busNumber]);
   return (
     <div className="space-y-4">
       <button
@@ -27,34 +61,42 @@ export function IncomingBusDetailsPage({ busNumber = "SP-8820", onBack }: Incomi
           <div className="flex items-center gap-2.5">
             <Bus className="h-5 w-5 text-[#DC2626]" />
             <div>
-              <h2 className="text-lg font-bold text-[#111827]">Incoming Details · {busNumber}</h2>
-              <p className="text-xs text-[#6B7280]">Galle → Colombo Central Hub (CMB-01)</p>
+              <h2 className="text-lg font-bold text-[#111827]">Incoming Details · {busNumber || "—"}</h2>
+              <p className="text-xs text-[#6B7280]">Assigned Bus Parcels</p>
             </div>
           </div>
-          <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#DC2626]">Arriving</span>
+          <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#DC2626]">
+            {loading ? "Loading..." : error ? "Error" : "Arriving"}
+          </span>
         </div>
+
+        {error && (
+          <p className="mt-3 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+            {error}
+          </p>
+        )}
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <Clock className="h-3.5 w-3.5" />
-              <span>ETA</span>
+              <span>STATUS</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">10:45 AM</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{loading ? "Loading..." : "Scheduled"}</p>
           </div>
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <User className="h-3.5 w-3.5" />
-              <span>CONDUCTOR</span>
+              <span>BUS NUMBER</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">S. Kumara</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{busNumber || "—"}</p>
           </div>
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <Package className="h-3.5 w-3.5" />
               <span>PARCELS</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">14 Parcels</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">{INCOMING_PARCELS.length} Parcels</p>
           </div>
         </div>
 

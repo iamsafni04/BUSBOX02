@@ -2,14 +2,13 @@
 import { Router, type Request, type Response } from "express";
 import { getSupabaseAdmin } from "../core/supabase.js";
 import { isSupabaseConfigured } from "../config/env.js";
-import { DEMO_HUBS } from "@busbox/database";
 
 export const sharedRouter = Router();
 
 /** Shared list of Sri Lankan BusBox hubs consumed across all 5 portals. */
 sharedRouter.get("/hubs", async (_req: Request, res: Response) => {
   if (!isSupabaseConfigured()) {
-    res.json({ source: "seed", hubs: DEMO_HUBS });
+    res.status(503).json({ error: "SUPABASE_NOT_CONFIGURED", hubs: [] });
     return;
   }
   const db = getSupabaseAdmin();
@@ -24,17 +23,7 @@ sharedRouter.get("/hubs", async (_req: Request, res: Response) => {
 /** Shared active pricing rule used by Customer booking quotes and Admin tariff preview. */
 sharedRouter.get("/pricing", async (_req: Request, res: Response) => {
   if (!isSupabaseConfigured()) {
-    res.json({
-      source: "seed",
-      pricing: {
-        baseFareLkr: 450,
-        ratePerKgLkr: 140,
-        transferHubFeeLkr: 180,
-        roadsidePickupFeeLkr: 120,
-        codCommissionPercent: 2.5,
-        conductorSharePercent: 18,
-      },
-    });
+    res.status(503).json({ error: "SUPABASE_NOT_CONFIGURED", pricing: null });
     return;
   }
   const db = getSupabaseAdmin();

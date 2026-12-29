@@ -1,0 +1,547 @@
+[
+  {
+    "code": "AG",
+    "depot": "Angoda",
+    "email": "angoda@busbox.lk"
+  },
+  {
+    "code": "HG",
+    "depot": "Homagama",
+    "email": "homagama@busbox.lk"
+  },
+  {
+    "code": "KTB",
+    "depot": "Katubedda",
+    "email": "katubedda@busbox.lk"
+  },
+  {
+    "code": "KB",
+    "depot": "Kesbewa",
+    "email": "kesbewa@busbox.lk"
+  },
+  {
+    "code": "MH",
+    "depot": "Maharagama",
+    "email": "maharagama@busbox.lk"
+  },
+  {
+    "code": "MR",
+    "depot": "Moratuwa",
+    "email": "moratuwa@busbox.lk"
+  },
+  {
+    "code": "MM",
+    "depot": "Meethotamulla",
+    "email": "meethotamulla@busbox.lk"
+  },
+  {
+    "code": "MK",
+    "depot": "Mattakkuliya",
+    "email": "mattakkuliya@busbox.lk"
+  },
+  {
+    "code": "RL",
+    "depot": "Rathmalana",
+    "email": "rathmalana@busbox.lk"
+  },
+  {
+    "code": "TL",
+    "depot": "Thalangama",
+    "email": "thalangama@busbox.lk"
+  },
+  {
+    "code": "UM",
+    "depot": "Udahamulla",
+    "email": "udahamulla@busbox.lk"
+  },
+  {
+    "code": "AV",
+    "depot": "Avissawella",
+    "email": "avissawella@busbox.lk"
+  },
+  {
+    "code": "DP",
+    "depot": "Diulapitiya",
+    "email": "diulapitiya@busbox.lk"
+  },
+  {
+    "code": "GM",
+    "depot": "Gampaha",
+    "email": "gampaha@busbox.lk"
+  },
+  {
+    "code": "JL",
+    "depot": "JaEla",
+    "email": "jaela@busbox.lk"
+  },
+  {
+    "code": "KD",
+    "depot": "Kirindiwela",
+    "email": "kirindiwela@busbox.lk"
+  },
+  {
+    "code": "KW",
+    "depot": "Kadawatha",
+    "email": "kadawatha@busbox.lk"
+  },
+  {
+    "code": "KE",
+    "depot": "Kelaniya",
+    "email": "kelaniya@busbox.lk"
+  },
+  {
+    "code": "NB",
+    "depot": "Negombo",
+    "email": "negombo@busbox.lk"
+  },
+  {
+    "code": "NT",
+    "depot": "Nittambuwa",
+    "email": "nittambuwa@busbox.lk"
+  },
+  {
+    "code": "WS",
+    "depot": "Welisara",
+    "email": "welisara@busbox.lk"
+  },
+  {
+    "code": "AW",
+    "depot": "Alawwa",
+    "email": "alawwa@busbox.lk"
+  },
+  {
+    "code": "CL",
+    "depot": "Chilaw",
+    "email": "chilaw@busbox.lk"
+  },
+  {
+    "code": "GU",
+    "depot": "Giriulla",
+    "email": "giriulla@busbox.lk"
+  },
+  {
+    "code": "KP",
+    "depot": "Kuliyapitiya",
+    "email": "kuliyapitiya@busbox.lk"
+  },
+  {
+    "code": "KGS",
+    "depot": "Kurunegala - South",
+    "email": "kurunegalasouth@busbox.lk"
+  },
+  {
+    "code": "RG",
+    "depot": "Rideegama - Sub",
+    "email": "rideegamasub@busbox.lk"
+  },
+  {
+    "code": "KGN",
+    "depot": "Kurunegala - North",
+    "email": "kurunegalanorth@busbox.lk"
+  },
+  {
+    "code": "MHO",
+    "depot": "Maho",
+    "email": "maho@busbox.lk"
+  },
+  {
+    "code": "NK",
+    "depot": "Nikaweratiya",
+    "email": "nikaweratiya@busbox.lk"
+  },
+  {
+    "code": "PT",
+    "depot": "Puttlam",
+    "email": "puttlam@busbox.lk"
+  },
+  {
+    "code": "WP",
+    "depot": "Wennappuwa",
+    "email": "wennappuwa@busbox.lk"
+  },
+  {
+    "code": "WR",
+    "depot": "Wariyapola",
+    "email": "wariyapola@busbox.lk"
+  },
+  {
+    "code": "GG",
+    "depot": "Galgamuwa",
+    "email": "galgamuwa@busbox.lk"
+  },
+  {
+    "code": "AP",
+    "depot": "Anuradhapura",
+    "email": "anuradhapura@busbox.lk"
+  },
+  {
+    "code": "DB",
+    "depot": "Dambulla",
+    "email": "dambulla@busbox.lk"
+  },
+  {
+    "code": "HP",
+    "depot": "Horowpathana",
+    "email": "horowpathana@busbox.lk"
+  },
+  {
+    "code": "KK",
+    "depot": "Kekirawa",
+    "email": "kekirawa@busbox.lk"
+  },
+  {
+    "code": "KBG",
+    "depot": "Kebithigollewa",
+    "email": "kebithigollewa@busbox.lk"
+  },
+  {
+    "code": "PL",
+    "depot": "Polonnaruwa",
+    "email": "polonnaruwa@busbox.lk"
+  },
+  {
+    "code": "AKP",
+    "depot": "Akkareipattu",
+    "email": "akkareipattu@busbox.lk"
+  },
+  {
+    "code": "POT",
+    "depot": "Pottuvil - Sub",
+    "email": "pottuvilsub@busbox.lk"
+  },
+  {
+    "code": "AM",
+    "depot": "Ampara",
+    "email": "ampara@busbox.lk"
+  },
+  {
+    "code": "BT",
+    "depot": "Batticaloa",
+    "email": "batticaloa@busbox.lk"
+  },
+  {
+    "code": "EVR",
+    "depot": "Eravur",
+    "email": "eravur@busbox.lk"
+  },
+  {
+    "code": "KM",
+    "depot": "Kalmunai",
+    "email": "kalmunai@busbox.lk"
+  },
+  {
+    "code": "SMT",
+    "depot": "Samanthurei - Sub",
+    "email": "samanthureisub@busbox.lk"
+  },
+  {
+    "code": "KNT",
+    "depot": "Kanthalai",
+    "email": "kanthalai@busbox.lk"
+  },
+  {
+    "code": "KWK",
+    "depot": "Kalawanchikudi",
+    "email": "kalawanchikudi@busbox.lk"
+  },
+  {
+    "code": "KKY",
+    "depot": "Kanthankudi",
+    "email": "kanthankudi@busbox.lk"
+  },
+  {
+    "code": "MU",
+    "depot": "Muttur",
+    "email": "muttur@busbox.lk"
+  },
+  {
+    "code": "AL",
+    "depot": "Aluthgama",
+    "email": "aluthgama@busbox.lk"
+  },
+  {
+    "code": "HR",
+    "depot": "Horana",
+    "email": "horana@busbox.lk"
+  },
+  {
+    "code": "KT",
+    "depot": "Kalutara",
+    "email": "kalutara@busbox.lk"
+  },
+  {
+    "code": "MG",
+    "depot": "Mathugama",
+    "email": "mathugama@busbox.lk"
+  },
+  {
+    "code": "PN",
+    "depot": "Panadura",
+    "email": "panadura@busbox.lk"
+  },
+  {
+    "code": "AT",
+    "depot": "Ambalanthota",
+    "email": "ambalanthota@busbox.lk"
+  },
+  {
+    "code": "AB",
+    "depot": "Ambalangoda",
+    "email": "ambalangoda@busbox.lk"
+  },
+  {
+    "code": "AK",
+    "depot": "Akuressa",
+    "email": "akuressa@busbox.lk"
+  },
+  {
+    "code": "EP",
+    "depot": "Elpitiya",
+    "email": "elpitiya@busbox.lk"
+  },
+  {
+    "code": "GL",
+    "depot": "Galle",
+    "email": "galle@busbox.lk"
+  },
+  {
+    "code": "HK",
+    "depot": "Hakmana",
+    "email": "hakmana@busbox.lk"
+  },
+  {
+    "code": "MT",
+    "depot": "Matara",
+    "email": "matara@busbox.lk"
+  },
+  {
+    "code": "UG",
+    "depot": "Udugama",
+    "email": "udugama@busbox.lk"
+  },
+  {
+    "code": "KTG",
+    "depot": "Katharagama",
+    "email": "katharagama@busbox.lk"
+  },
+  {
+    "code": "KOG",
+    "depot": "Koggala",
+    "email": "koggala@busbox.lk"
+  },
+  {
+    "code": "TG",
+    "depot": "Thangalle",
+    "email": "thangalle@busbox.lk"
+  },
+  {
+    "code": "KN",
+    "depot": "Kandy North",
+    "email": "kandynorth@busbox.lk"
+  },
+  {
+    "code": "KS",
+    "depot": "Kandy South",
+    "email": "kandysouth@busbox.lk"
+  },
+  {
+    "code": "ML",
+    "depot": "Matale",
+    "email": "matale@busbox.lk"
+  },
+  {
+    "code": "TD",
+    "depot": "Theldeniya",
+    "email": "theldeniya@busbox.lk"
+  },
+  {
+    "code": "UD",
+    "depot": "Ududumbara",
+    "email": "ududumbara@busbox.lk"
+  },
+  {
+    "code": "WG",
+    "depot": "Wattegama",
+    "email": "wattegama@busbox.lk"
+  },
+  {
+    "code": "YT",
+    "depot": "Yatinuwara",
+    "email": "yatinuwara@busbox.lk"
+  },
+  {
+    "code": "TM",
+    "depot": "Trincomalee",
+    "email": "trincomalee@busbox.lk"
+  },
+  {
+    "code": "KIN",
+    "depot": "Kinniya - Sub",
+    "email": "kinniyasub@busbox.lk"
+  },
+  {
+    "code": "VC",
+    "depot": "Valachchenai",
+    "email": "valachchenai@busbox.lk"
+  },
+  {
+    "code": "VHA",
+    "depot": "Vakare - Sub",
+    "email": "vakaresub@busbox.lk"
+  },
+  {
+    "code": "RIT",
+    "depot": "Rideethenna - Sub",
+    "email": "rideethennasub@busbox.lk"
+  },
+  {
+    "code": "JF",
+    "depot": "Jaffna",
+    "email": "jaffna@busbox.lk"
+  },
+  {
+    "code": "MN",
+    "depot": "Mannar",
+    "email": "mannar@busbox.lk"
+  },
+  {
+    "code": "PP",
+    "depot": "Point Pedro",
+    "email": "pointpedro@busbox.lk"
+  },
+  {
+    "code": "VV",
+    "depot": "Vavunia",
+    "email": "vavunia@busbox.lk"
+  },
+  {
+    "code": "KR",
+    "depot": "Kareinagar",
+    "email": "kareinagar@busbox.lk"
+  },
+  {
+    "code": "BG",
+    "depot": "Balangoda",
+    "email": "balangoda@busbox.lk"
+  },
+  {
+    "code": "DR",
+    "depot": "Deraniyagala",
+    "email": "deraniyagala@busbox.lk"
+  },
+  {
+    "code": "EMB",
+    "depot": "Embilipitiya",
+    "email": "embilipitiya@busbox.lk"
+  },
+  {
+    "code": "GW",
+    "depot": "Godakawela",
+    "email": "godakawela@busbox.lk"
+  },
+  {
+    "code": "KL",
+    "depot": "Kegalle",
+    "email": "kegalle@busbox.lk"
+  },
+  {
+    "code": "KLW",
+    "depot": "Kalawana",
+    "email": "kalawana@busbox.lk"
+  },
+  {
+    "code": "MW",
+    "depot": "Mawanella",
+    "email": "mawanella@busbox.lk"
+  },
+  {
+    "code": "RP",
+    "depot": "Rathnapura",
+    "email": "rathnapura@busbox.lk"
+  },
+  {
+    "code": "RB",
+    "depot": "Rambukkana",
+    "email": "rambukkana@busbox.lk"
+  },
+  {
+    "code": "GP",
+    "depot": "Gampola",
+    "email": "gampola@busbox.lk"
+  },
+  {
+    "code": "HT",
+    "depot": "Hatton",
+    "email": "hatton@busbox.lk"
+  },
+  {
+    "code": "HGK",
+    "depot": "Hanguranketha",
+    "email": "hanguranketha@busbox.lk"
+  },
+  {
+    "code": "KOT",
+    "depot": "Kothmale",
+    "email": "kothmale@busbox.lk"
+  },
+  {
+    "code": "NE",
+    "depot": "NuwaraEliya",
+    "email": "nuwaraeliya@busbox.lk"
+  },
+  {
+    "code": "NW",
+    "depot": "Nawalapitiya",
+    "email": "nawalapitiya@busbox.lk"
+  },
+  {
+    "code": "WN",
+    "depot": "Walapane",
+    "email": "walapane@busbox.lk"
+  },
+  {
+    "code": "BD",
+    "depot": "Badulla",
+    "email": "badulla@busbox.lk"
+  },
+  {
+    "code": "BW",
+    "depot": "Bandarawela",
+    "email": "bandarawela@busbox.lk"
+  },
+  {
+    "code": "BB",
+    "depot": "Bibila",
+    "email": "bibila@busbox.lk"
+  },
+  {
+    "code": "DAK",
+    "depot": "Dehiattakandiya",
+    "email": "dehiattakandiya@busbox.lk"
+  },
+  {
+    "code": "KPP",
+    "depot": "Keppetipola",
+    "email": "keppetipola@busbox.lk"
+  },
+  {
+    "code": "MON",
+    "depot": "Monaradala",
+    "email": "monaradala@busbox.lk"
+  },
+  {
+    "code": "MY",
+    "depot": "Mahiyanganaya",
+    "email": "mahiyanganaya@busbox.lk"
+  },
+  {
+    "code": "TMV",
+    "depot": "Thanamalwila",
+    "email": "thanamalwila@busbox.lk"
+  },
+  {
+    "code": "WW",
+    "depot": "Wellawaya",
+    "email": "wellawaya@busbox.lk"
+  }
+]

@@ -4,16 +4,6 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const authConfigured = Boolean(url?.startsWith("https://") && key?.startsWith("sb_publishable_"));
 export const sessionKey = "busbox.conductor.auth.v1";
 
-/** Never show a previous conductor's preview receipts or support drafts to a new user. */
-export function preparePreview(id: string) {
-  const owner = "busbox.conductor.previewOwner";
-  if (sessionStorage.getItem(owner) === id) return;
-  for (const key of Object.keys(sessionStorage)) {
-    if (key.startsWith("busbox.conductor.") && key !== sessionKey) sessionStorage.removeItem(key);
-  }
-  sessionStorage.setItem(owner, id);
-}
-
 export interface ConductorSession {
   id: string;
   email: string;
@@ -39,8 +29,9 @@ async function request(path: string, method: string, body?: object, token?: stri
 async function verify(token: string): Promise<ConductorSession> {
   if (!token) throw new Error("Missing token");
   const user = await (await request("/auth/v1/user", "GET", undefined, token)).json();
-  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const expiresAt = JSON.parse(atob(payload)).exp * 1000;
+  const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  const expiresAt = JSON.parse(atob(padded)).exp * 1000;
   if (!user.id || !user.email || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
     throw new Error("Invalid session");
   }
@@ -59,7 +50,10 @@ export async function revoke(token: string) {
 
 /** Keep only the short-lived access token, never passwords or refresh tokens. */
 export async function signIn(email: string, password: string, remember: boolean) {
-  const response = await request("/auth/v1/token?grant_type=password", "POST", { email, password });
+  const response = await request("/auth/v1/token?grant_type=password", "POST", {
+    email: email.trim().toLowerCase(),
+    password,
+  });
   const { access_token: token } = await response.json();
   try {
     const session = await verify(token);
