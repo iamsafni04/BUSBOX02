@@ -122,6 +122,8 @@ type ParcelDetailsRow = {
   dimensions_cm: string | null;
   category: string | null;
   photo_path: string | null;
+  origin_method: "roadside" | "nearest-hub" | null;
+  destination_method: "roadside" | "nearest-hub" | null;
 };
 
 // Generate a unique BusBox Booking ID (BBX-YYYY-NNNN).
@@ -173,11 +175,22 @@ function toCustomerParcel(
 ): CustomerParcel {
   const bookingId = parcel.booking_number || parcel.id;
   const mapped = mapStatus(parcel.parcel_status);
-  const collectionType: "Roadside" | "Nearest Hub" = parcel.handover_status
-    .toLowerCase()
-    .includes("hub")
-    ? "Nearest Hub"
-    : "Roadside";
+  // Read saved pickup/collection choices from customer_parcel_details (with fallback for older bookings).
+  const legacyIsHub = parcel.handover_status.toLowerCase().includes("hub");
+  const originMethod: "roadside" | "nearest-hub" =
+    details?.origin_method === "nearest-hub" || details?.origin_method === "roadside"
+      ? details.origin_method
+      : legacyIsHub
+        ? "nearest-hub"
+        : "roadside";
+  const destinationMethod: "roadside" | "nearest-hub" =
+    details?.destination_method === "nearest-hub" || details?.destination_method === "roadside"
+      ? details.destination_method
+      : legacyIsHub
+        ? "nearest-hub"
+        : "roadside";
+  const collectionType: "Roadside" | "Nearest Hub" =
+    destinationMethod === "nearest-hub" ? "Nearest Hub" : "Roadside";
   const busPlate = liveBusPlate || parcel.bus_number || "Pending bus assignment";
   const feeLkr = order ? Math.round(Number(order.amount_minor) / 100) : 0;
 
@@ -192,8 +205,8 @@ function toCustomerParcel(
     destinationCity: parcel.destination_hub,
     route: `${parcel.origin_hub} → ${parcel.destination_hub}`,
     serviceType: "hub-roadside",
-    originMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
-    destinationMethod: collectionType === "Nearest Hub" ? "nearest-hub" : "roadside",
+    originMethod,
+    destinationMethod,
     collectionType,
     weightKg: details?.weight_kg != null ? Number(details.weight_kg) : 1,
     dimensionsCm: details?.dimensions_cm || "Standard",
@@ -499,14 +512,7 @@ export async function createParcelBooking(
     input.destinationHubId
   );
 
-  const handoverStatus =
-    input.destinationMethod === "nearest-hub"
-      ? `Nearest Hub (${destinationHub.name})`
-      : input.destinationStopLabel?.trim()
-        ? `Roadside (${input.destinationStopLabel.trim()})`
-        : "Roadside";
-
-  // 1. Insert the parcel record into public.parcels.
+  // 1. Insert the parcel record into public.parcels with a neutral intake handover_status.
   const { data: parcelRow, error: parcelError } = await supabase
     .from("parcels")
     .insert({
@@ -517,7 +523,7 @@ export async function createParcelBooking(
       origin_hub: originHub.name,
       destination_hub: destinationHub.name,
       bus_number: null,
-      handover_status: handoverStatus,
+      handover_status: "Pending intake",
       parcel_status: "BOOKED",
       source: "CUSTOMER_PORTAL",
       list_type: "OUTBOUND",
@@ -567,7 +573,7 @@ export async function createParcelBooking(
   // 4. Add the initial BOOKED event in public.parcel_events.
   await supabase.from("parcel_events").insert({
     parcel_id: bookingId,
-    title: `Booking created (${handoverStatus})`,
+    title: "Booking created",
     hub_code: originHub.code,
     status: "BOOKED",
   });
@@ -587,7 +593,7 @@ export async function createParcelBooking(
     photoPath = filePath;
   }
 
-  // 6. Save weight, dimensions, category, and photo path into public.customer_parcel_details.
+  // 6. Save parcel specs and origin/destination handoff methods into public.customer_parcel_details.
   const { error: specsError } = await supabase.from("customer_parcel_details").upsert({
     parcel_id: bookingId,
     customer_id: customerId,
@@ -595,6 +601,8 @@ export async function createParcelBooking(
     dimensions_cm: input.dimensionsCm,
     category: input.category,
     photo_path: photoPath,
+    origin_method: input.originMethod,
+    destination_method: input.destinationMethod,
   });
   if (specsError) {
     console.warn("Could not save parcel specs to customer_parcel_details:", specsError.message);
@@ -614,6 +622,8 @@ export async function createParcelBooking(
     dimensions_cm: input.dimensionsCm,
     category: input.category,
     photo_path: photoPath,
+    origin_method: input.originMethod,
+    destination_method: input.destinationMethod,
   });
 }
 
