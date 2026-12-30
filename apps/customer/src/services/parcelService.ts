@@ -230,14 +230,59 @@ function toCustomerParcel(
   };
 }
 
-// Calculate parcel delivery fee in LKR based on weight and service tier.
+// Active tariff rules loaded from Admin's public.pricing_rules table (in LKR).
+export type PricingRules = {
+  baseFareLkr: number;
+  ratePerKgLkr: number;
+  transferHubFeeLkr: number;
+  roadsidePickupFeeLkr: number;
+};
+
+// Default fallback tariffs matching Admin's seeded DEFAULT pricing_rules row.
+export const DEFAULT_PRICING_RULES: PricingRules = {
+  baseFareLkr: 450,
+  ratePerKgLkr: 140,
+  transferHubFeeLkr: 180,
+  roadsidePickupFeeLkr: 120,
+};
+
+// Fetch the active tariff configuration from Admin's public.pricing_rules table.
+export async function getActivePricingRules(): Promise<PricingRules> {
+  const { data, error } = await supabase
+    .from("pricing_rules")
+    .select(
+      "base_fare_minor, rate_per_kg_minor, transfer_hub_fee_minor, roadside_pickup_fee_minor"
+    )
+    .eq("active", true)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return DEFAULT_PRICING_RULES;
+  }
+
+  return {
+    baseFareLkr: Math.round(Number(data.base_fare_minor) / 100),
+    ratePerKgLkr: Math.round(Number(data.rate_per_kg_minor) / 100),
+    transferHubFeeLkr: Math.round(Number(data.transfer_hub_fee_minor) / 100),
+    roadsidePickupFeeLkr: Math.round(Number(data.roadside_pickup_fee_minor) / 100),
+  };
+}
+
+// Calculate parcel delivery fee in LKR using Admin's live pricing rules, weight, and service/handoff mode.
 export function calculateBookingFee(
   weightKg: number,
-  serviceType: "hub-roadside" | "door-to-door"
+  serviceType: "hub-roadside" | "door-to-door",
+  rules: PricingRules = DEFAULT_PRICING_RULES,
+  hasRoadside = false
 ): { baseFee: number; serviceFee: number; totalLkr: number } {
   const safeWeight = Number.isFinite(weightKg) && weightKg > 0 ? weightKg : 1;
-  const baseFee = Math.round(650 + safeWeight * 150);
-  const serviceFee = serviceType === "door-to-door" ? 450 : 250;
+  const baseFee = Math.round(rules.baseFareLkr + safeWeight * rules.ratePerKgLkr);
+  const serviceFee =
+    serviceType === "door-to-door"
+      ? rules.transferHubFeeLkr + rules.roadsidePickupFeeLkr * 2
+      : rules.transferHubFeeLkr + (hasRoadside ? rules.roadsidePickupFeeLkr : 0);
   return {
     baseFee,
     serviceFee,
@@ -502,7 +547,15 @@ export async function createParcelBooking(
   input: CreateBookingInput
 ): Promise<CustomerParcel> {
   const bookingId = generateBookingId();
-  const { totalLkr } = calculateBookingFee(input.weightKg, input.serviceType);
+  const livePricing = await getActivePricingRules();
+  const hasRoadside =
+    input.originMethod === "roadside" || input.destinationMethod === "roadside";
+  const { totalLkr } = calculateBookingFee(
+    input.weightKg,
+    input.serviceType,
+    livePricing,
+    hasRoadside
+  );
   const amountMinor = totalLkr * 100;
 
   const { originHub, destinationHub } = await pickOriginAndDestinationHubs(

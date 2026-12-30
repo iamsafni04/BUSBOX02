@@ -1,5 +1,5 @@
 // New Parcel Booking page: 4-step booking flow (Sender/Receiver, Route, Specs, Payment).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CustomerPortalShell } from "../components/CustomerPortalShell";
 import { BookingStepper } from "../components/booking/BookingStepper";
@@ -8,7 +8,13 @@ import { BookingStepRoute, type RouteSelection } from "../components/booking/Boo
 import { BookingStepSpecs, type ParcelSpecsData } from "../components/booking/BookingStepSpecs";
 import { BookingStepPayment } from "../components/booking/BookingStepPayment";
 import { useAuth } from "../context/AuthContext";
-import { calculateBookingFee, createParcelBooking } from "../services/parcelService";
+import {
+  DEFAULT_PRICING_RULES,
+  calculateBookingFee,
+  createParcelBooking,
+  getActivePricingRules,
+  type PricingRules,
+} from "../services/parcelService";
 
 type Props = {
   onCustomerCareClick?: () => void;
@@ -60,9 +66,23 @@ export function NewBookingPage({ onCustomerCareClick }: Props) {
     photoName: "",
   });
 
+  const [pricingRules, setPricingRules] = useState<PricingRules>(DEFAULT_PRICING_RULES);
+
+  // Load live tariff rules configured by Admin in public.pricing_rules.
+  useEffect(() => {
+    let active = true;
+    getActivePricingRules().then((rules) => {
+      if (active) setPricingRules(rules);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const parsedWeight = parseFloat(specs.weight) || 1;
   const weightKg = specs.unit === "lb" ? Number((parsedWeight * 0.4536).toFixed(2)) : parsedWeight;
-  const feeBreakdown = calculateBookingFee(weightKg, route.serviceType);
+  const hasRoadside = route.originMethod === "roadside" || route.destinationMethod === "roadside";
+  const feeBreakdown = calculateBookingFee(weightKg, route.serviceType, pricingRules, hasRoadside);
 
   // Save the completed booking through the async parcel service.
   async function handleConfirmPayment(): Promise<string> {
