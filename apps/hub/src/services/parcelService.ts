@@ -1,5 +1,6 @@
 // Parcel, Trip, and Dashboard service for BusBox Hub Management.
 import { supabase } from "./supabaseClient";
+import { HUB_CONFIG } from "../constants/hubConfig";
 
 export interface ParcelRecord {
   id: string;
@@ -17,8 +18,33 @@ export interface ParcelRecord {
   timestamp: string;
 }
 
+const PARCEL_SELECT =
+  "*, customer_parcel_details!customer_parcel_details_parcel_id_fkey(category, weight_kg, dimensions_cm, origin_method, destination_method)";
+const PARCEL_WITH_CUSTOMER_DETAILS_SELECT =
+  "*, customer_parcel_details!customer_parcel_details_parcel_id_fkey!inner(category, weight_kg, dimensions_cm, origin_method, destination_method)";
+
+// Confirm a database value is an object before reading its fields.
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// Read the related parcel-detail row, whether Supabase returns one row or a list.
+function getCustomerParcelDetails(value: unknown): Record<string, unknown> | null {
+  const detail = Array.isArray(value) ? value[0] : value;
+  return isRecord(detail) ? detail : null;
+}
+
+// Convert a numeric database value safely, including numeric strings.
+function getNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 /** Convert a raw Supabase `parcels` row into the UI `ParcelRecord` shape. */
 function mapParcelRow(row: Record<string, unknown>): ParcelRecord {
+  const customerDetails = getCustomerParcelDetails(row.customer_parcel_details);
   return {
     id: String(row.id),
     bookingNumber: row.booking_number ? String(row.booking_number) : null,
@@ -29,9 +55,19 @@ function mapParcelRow(row: Record<string, unknown>): ParcelRecord {
     bus: row.bus_number ? String(row.bus_number) : "—",
     handoverStatus: String(row.handover_status ?? ""),
     parcelStatus: String(row.parcel_status ?? ""),
-    description: row.description ? String(row.description) : null,
-    weightKg: typeof row.weight_kg === "number" ? row.weight_kg : row.weight_kg ? Number(row.weight_kg) : null,
-    dimensions: row.dimensions ? String(row.dimensions) : null,
+    description:
+      typeof customerDetails?.category === "string"
+        ? customerDetails.category
+        : row.description
+          ? String(row.description)
+          : null,
+    weightKg: getNumber(customerDetails?.weight_kg ?? row.weight_kg),
+    dimensions:
+      typeof customerDetails?.dimensions_cm === "string"
+        ? customerDetails.dimensions_cm
+        : row.dimensions
+          ? String(row.dimensions)
+          : null,
     timestamp: new Date(String(row.created_at)).toLocaleString("en-GB", {
       day: "2-digit",
       month: "short",
@@ -49,11 +85,15 @@ export const parcelService = {
     list: "hub" | "conductor" = "hub",
     hubFilter?: string
   ): Promise<ParcelRecord[]> {
-    let query = supabase.from("parcels").select("*").eq("source", source);
+    let query = supabase.from("parcels").select(
+      source === "customer" ? PARCEL_WITH_CUSTOMER_DETAILS_SELECT : PARCEL_SELECT
+    );
     if (source === "conductor") {
-      query = query.eq("list_type", list);
+      query = query.eq("source", source).eq("list_type", list);
     } else {
-      query = query.neq("parcel_status", "BOOKED");
+      query = query
+        .in("source", ["CUSTOMER_PORTAL", "customer"])
+        .eq("customer_parcel_details.origin_method", "nearest-hub");
       if (hubFilter) {
         query = query.ilike("origin_hub", `%${hubFilter}%`);
       }
@@ -69,9 +109,13 @@ export const parcelService = {
     list: "hub" | "conductor" = "hub",
     hubFilter?: string
   ): Promise<ParcelRecord[]> {
-    let query = supabase.from("parcels").select("*");
+    let query = supabase.from("parcels").select(
+      mode === "receiver" ? PARCEL_WITH_CUSTOMER_DETAILS_SELECT : PARCEL_SELECT
+    );
     if (mode === "receiver") {
-      query = query.or("source.eq.receiver,parcel_status.eq.READY_FOR_COLLECTION");
+      query = query
+        .eq("parcel_status", "READY_FOR_COLLECTION")
+        .eq("customer_parcel_details.destination_method", "nearest-hub");
       if (hubFilter) {
         query = query.ilike("destination_hub", `%${hubFilter}%`);
       }
@@ -85,55 +129,26 @@ export const parcelService = {
     return (data ?? []).map(mapParcelRow);
   },
 
-  /** Look up a single parcel by its parcel ID (case-insensitive) and enrich with customer_parcel_details. */
+  /** Look up a single parcel by its parcel ID (case-insensitive). */
   async findParcelById(parcelId: string): Promise<ParcelRecord | null> {
-    const { data, error } = await supabase.from("parcels").select("*").ilike("id", parcelId.trim()).maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!data) return null;
-
-    const mapped = mapParcelRow(data);
-
-    try {
-      const { data: details } = await supabase
-        .from("customer_parcel_details")
-        .select("*")
-        .eq("parcel_id", mapped.id)
-        .maybeSingle();
-
-      if (details) {
-        mapped.description =
-          details.category ?? details.description ?? details.parcel_description ?? mapped.description;
-        mapped.weightKg =
-          details.weight_kg != null ? Number(details.weight_kg) : mapped.weightKg;
-        mapped.dimensions =
-          details.dimensions ?? details.dimensions_cm ?? details.size ?? mapped.dimensions;
-      }
-    } catch {
-      // Ignore if customer_parcel_details is not readable for this parcel
-    }
-
-    return mapped;
-  },
-
-  /** Look up a parcel by its customer booking number (e.g. BB-2026-0501). */
-  async lookupBooking(bookingNo: string): Promise<ParcelRecord | null> {
-    const { data, error } = await supabase.from("parcels").select("*").eq("booking_number", bookingNo.trim()).maybeSingle();
+    const { data, error } = await supabase
+      .from("parcels")
+      .select(PARCEL_SELECT)
+      .ilike("id", parcelId.trim())
+      .maybeSingle();
     if (error) throw new Error(error.message);
     return data ? mapParcelRow(data) : null;
   },
 
-  /** Mark a parcel as accepted at the origin hub and list it under Customer Drop-offs. */
-  async acceptParcel(parcelId: string): Promise<void> {
-    const { error } = await supabase
+  /** Look up a parcel by its customer booking number (e.g. BB-2026-0501). */
+  async lookupBooking(bookingNo: string): Promise<ParcelRecord | null> {
+    const { data, error } = await supabase
       .from("parcels")
-      .update({
-        parcel_status: "AT_ORIGIN_HUB",
-        handover_status: "Drop-off Verified",
-        source: "customer",
-        list_type: "hub",
-      })
-      .eq("id", parcelId);
+      .select(PARCEL_SELECT)
+      .eq("booking_number", bookingNo.trim())
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    return data ? mapParcelRow(data) : null;
   },
 
   /** Atomically accept a parcel at a hub via Postgres RPC (updates parcel, logs custody & timeline). */
@@ -148,13 +163,15 @@ export const parcelService = {
 
   /** Verify receiver OTP via Postgres RPC and mark the parcel as delivered/collected. */
   async verifyReceiverOtp(parcelId: string, otp: string): Promise<{ success: boolean; message: string }> {
-    if (otp.trim().length < 4) {
-      return { success: false, message: "Invalid OTP. Please enter a valid code." };
+    const normalizedOtp = otp.trim();
+    const otpPattern = new RegExp(`^[0-9]{${HUB_CONFIG.otpLength}}$`);
+    if (!otpPattern.test(normalizedOtp)) {
+      return { success: false, message: `OTP must contain exactly ${HUB_CONFIG.otpLength} digits.` };
     }
     const { error } = await supabase.rpc("verify_parcel_delivery", {
       p_parcel_id: parcelId,
       p_method: "OTP",
-      p_otp: otp.trim(),
+      p_otp: normalizedOtp,
     });
     if (error) {
       return { success: false, message: error.message };
@@ -176,7 +193,7 @@ export const parcelService = {
   async getParcelsByBus(busNumber: string): Promise<ParcelRecord[]> {
     const { data, error } = await supabase
       .from("parcels")
-      .select("*")
+      .select(PARCEL_SELECT)
       .eq("bus_number", busNumber)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -204,7 +221,7 @@ export const parcelService = {
 
   /** Fetch parcels booked by customers that are still awaiting drop-off at this hub. */
   async getAwaitingParcels(hubFilter?: string): Promise<ParcelRecord[]> {
-    let query = supabase.from("parcels").select("*").eq("parcel_status", "BOOKED");
+    let query = supabase.from("parcels").select(PARCEL_SELECT).eq("parcel_status", "BOOKED");
     if (hubFilter) {
       query = query.ilike("origin_hub", `%${hubFilter}%`);
     }

@@ -1,6 +1,8 @@
+// Displays the signed-in operator's profile and assigned hub.
 import { Building2, IdCard, Mail, MapPin, Phone, ShieldCheck, User } from "lucide-react";
 import type { HubUser } from "../services/hubApi";
 
+// Shows the signed-in operator's profile information and assigned hub.
 export function ProfilePage({ user }: { user?: HubUser | null }) {
   const displayName = user?.name ?? "Hub Operator";
   const initials = displayName

@@ -1,54 +1,89 @@
+// Lists incoming or outgoing trips and opens the selected bus details.
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bus } from "lucide-react";
 import { hubApi } from "../services/hubApi";
 
-interface BusItem {
+export interface BusItem {
+  id: string;
   busNumber: string;
   route: string;
   time: string;
-  parcels: number;
+  parcels: number | null;
   conductor: string;
-  status: "Arriving" | "Arrived" | "Boarding" | "Departed";
+  status: string;
 }
 
-export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
+type UnknownRecord = Record<string, unknown>;
+
+// Check values from Supabase before reading fields from them.
+function isRecord(value: unknown): value is UnknownRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// Supabase relations can arrive as one row or as a list of rows.
+function firstRelatedRecord(value: unknown): UnknownRecord | null {
+  const firstValue = Array.isArray(value) ? value[0] : value;
+  return isRecord(firstValue) ? firstValue : null;
+}
+
+// Return a readable placeholder when a trip field is missing.
+function getText(record: UnknownRecord | null, key: string): string {
+  const value = record?.[key];
+  return typeof value === "string" && value.trim() ? value : "—";
+}
+
+// Loads bus trips and shows details for the trip the operator selects.
+export function BusesPage({
+  mode,
+  onOpenDetails,
+}: {
+  mode: "incoming" | "outgoing";
+  onOpenDetails?: (bus: BusItem) => void;
+}) {
+  // Keep the loaded trips, selected trip, and request status for this screen.
   const [selectedBus, setSelectedBus] = useState<BusItem | null>(null);
   const [buses, setBuses] = useState<BusItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
+    setIsLoading(true);
+    setLoadError(null);
+    setBuses([]);
+    setSelectedBus(null);
     hubApi
       .getTrips()
       .then((data) => {
         if (!active) return;
+        setLoadError(null);
         setBuses(
-          data.map((t: Record<string, unknown>) => {
-            const assign = Array.isArray(t.trip_assignments) ? t.trip_assignments[0] : t.trip_assignments;
-            const busObj = assign && typeof assign === "object" ? (assign as Record<string, unknown>).buses : null;
-            const profObj = assign && typeof assign === "object" ? (assign as Record<string, unknown>).profiles : null;
+          data.map((tripValue: unknown) => {
+            const trip = isRecord(tripValue) ? tripValue : null;
+            const assignment = firstRelatedRecord(trip?.trip_assignments);
+            const bus = firstRelatedRecord(assignment?.buses);
+            const conductor = firstRelatedRecord(assignment?.profiles);
+            const departureAt = getText(trip, "departure_at");
+
             return {
-              busNumber: String((busObj && (busObj as Record<string, string>).plate_number) || t.trip_number || "BUS"),
-              route: String(t.trip_number ?? "Route"),
-              time: String(t.departure_at ?? "").slice(11, 16) || "Scheduled",
-              parcels: 0,
-              conductor: String((profObj && (profObj as Record<string, string>).display_name) || "Assigned"),
-              status: (mode === "incoming" ? "Arriving" : "Boarding") as BusItem["status"],
+              id: getText(trip, "id"),
+              busNumber: getText(bus, "plate_number"),
+              route: getText(trip, "trip_number"),
+              time: departureAt === "—" ? "—" : departureAt.slice(11, 16) || "—",
+              parcels: null,
+              conductor: getText(conductor, "display_name"),
+              status: getText(trip, "status"),
             };
           })
         );
       })
-      .catch((err) => {
-        if (active) {
-          setBuses([]);
-          setError(err instanceof Error ? err.message : "Failed to load bus trips.");
-        }
+      .catch((error: unknown) => {
+        if (!active) return;
+        setBuses([]);
+        setLoadError(error instanceof Error ? error.message : "Unable to load bus trips.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -71,14 +106,16 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
             <div>
               <h2 className="text-lg font-bold text-[#111827]">
-                {mode === "incoming" ? "Conductor Handover Summary" : "Assigned parcels"} · {selectedBus.busNumber}
+                {mode === "incoming" ? "Incoming Trip Details" : "Outgoing Trip Details"} · {selectedBus.busNumber}
               </h2>
-              <p className="text-xs text-[#6B7280]">{selectedBus.route} • Confirmed on QR scan</p>
+              <p className="text-xs text-[#6B7280]">
+                Trip {selectedBus.route} · Status: {selectedBus.status}
+              </p>
             </div>
             <div className="flex items-center gap-2 text-xs font-bold">
-              <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-[#374151]">{selectedBus.parcels} assigned</span>
-              <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-[#059669]">{selectedBus.parcels} confirmed</span>
-              <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-[#D97706]">0 pending</span>
+              <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-[#374151]">
+                {selectedBus.parcels === null ? "Parcel count unavailable" : `${selectedBus.parcels} assigned`}
+              </span>
             </div>
           </div>
 
@@ -97,7 +134,7 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
               <tbody className="divide-y divide-[#F3F4F6]">
                 <tr>
                   <td colSpan={6} className="px-6 py-6 text-center text-xs text-[#6B7280]">
-                    No assigned parcels loaded for {selectedBus.busNumber}.
+                    Parcel records are not loaded in this trip summary.
                   </td>
                 </tr>
               </tbody>
@@ -130,16 +167,16 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F3F4F6]">
-            {loading ? (
+            {loadError ? (
               <tr>
-                <td colSpan={7} className="px-6 py-6 text-center text-xs text-[#6B7280]">
-                  Loading bus trips...
+                <td role="alert" colSpan={7} className="px-6 py-6 text-center text-sm text-[#B91C1C]">
+                  {loadError}
                 </td>
               </tr>
-            ) : error ? (
+            ) : isLoading ? (
               <tr>
-                <td colSpan={7} className="px-6 py-6 text-center text-xs font-semibold text-[#B91C1C]">
-                  {error}
+                <td colSpan={7} className="px-6 py-6 text-center text-sm text-[#6B7280]">
+                  Loading bus trips...
                 </td>
               </tr>
             ) : buses.length === 0 ? (
@@ -148,36 +185,37 @@ export function BusesPage({ mode }: { mode: "incoming" | "outgoing" }) {
                   No trip records are available.
                 </td>
               </tr>
-            ) : (
-              buses.map((b) => (
-              <tr key={b.busNumber} className="hover:bg-[#F9FAFB]">
+            ) : buses.map((bus) => (
+              <tr key={bus.id} className="hover:bg-[#F9FAFB]">
                 <td className="px-6 py-3.5 font-bold text-[#111827]">
                   <span className="inline-flex items-center gap-2">
                     <Bus className="h-4 w-4 text-[#DC2626]" />
-                    {b.busNumber}
+                    {bus.busNumber}
                   </span>
                 </td>
-                <td className="px-4 py-3.5 text-[#374151]">{b.route}</td>
-                <td className="px-4 py-3.5 text-[#6B7280]">{b.time}</td>
-                <td className="px-4 py-3.5 text-[#374151]">{b.conductor}</td>
-                <td className="px-4 py-3.5 font-semibold text-[#111827]">{b.parcels}</td>
+                <td className="px-4 py-3.5 text-[#374151]">{bus.route}</td>
+                <td className="px-4 py-3.5 text-[#6B7280]">{bus.time}</td>
+                <td className="px-4 py-3.5 text-[#374151]">{bus.conductor}</td>
+                <td className="px-4 py-3.5 font-semibold text-[#111827]">{bus.parcels ?? "—"}</td>
                 <td className="px-4 py-3.5">
                   <span className="inline-flex rounded-full bg-[#FEF2F2] px-2.5 py-1 text-xs font-semibold text-[#DC2626]">
-                    {b.status}
+                    {bus.status}
                   </span>
                 </td>
                 <td className="px-6 py-3.5 text-right">
                   <button
                     type="button"
-                    onClick={() => setSelectedBus(b)}
+                    onClick={() => {
+                      if (onOpenDetails) onOpenDetails(bus);
+                      else setSelectedBus(bus);
+                    }}
                     className="rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
                   >
                     {mode === "incoming" ? "Handover Summary" : "Assigned Parcels"}
                   </button>
                 </td>
               </tr>
-            ))
-            )}
+            ))}
           </tbody>
         </table>
       </div>

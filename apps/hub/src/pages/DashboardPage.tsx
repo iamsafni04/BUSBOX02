@@ -1,3 +1,4 @@
+// Loads hub metrics, parcels awaiting drop-off, and recent parcel activity.
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Package } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
@@ -10,9 +11,10 @@ interface RecentActivityRow {
   badgeClass: string;
 }
 
+// Shows hub counts, parcels awaiting drop-off, recent activity, and parcel search.
 export function DashboardPage({
-  hubName = "Colombo Central Hub",
-  hubCode = "CMB-01",
+  hubName,
+  hubCode,
   onFindParcel,
   onNavigate,
 }: {
@@ -21,10 +23,19 @@ export function DashboardPage({
   onFindParcel?: (parcelId: string) => void;
   onNavigate?: (path: string) => void;
 }) {
+  // Keep the search, dashboard data, and loading/error states for each panel.
   const [parcelId, setParcelId] = useState("");
   const [foundParcel, setFoundParcel] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [isFindingParcel, setIsFindingParcel] = useState(false);
   const [recentActivity, setRecentActivity] = useState<RecentActivityRow[]>([]);
   const [awaitingParcels, setAwaitingParcels] = useState<ParcelRecord[]>([]);
+  const [isLoadingCounts, setIsLoadingCounts] = useState(true);
+  const [isLoadingAwaitingParcels, setIsLoadingAwaitingParcels] = useState(true);
+  const [isLoadingRecentActivity, setIsLoadingRecentActivity] = useState(true);
+  const [countsError, setCountsError] = useState<string | null>(null);
+  const [awaitingParcelsError, setAwaitingParcelsError] = useState<string | null>(null);
+  const [recentActivityError, setRecentActivityError] = useState<string | null>(null);
   const [counts, setCounts] = useState({
     parcelsReceived: 0,
     readyForDispatch: 0,
@@ -34,44 +45,78 @@ export function DashboardPage({
 
   useEffect(() => {
     let active = true;
+    setCountsError(null);
+    setAwaitingParcelsError(null);
+    setRecentActivityError(null);
+    setIsLoadingCounts(true);
+    setIsLoadingAwaitingParcels(true);
+    setIsLoadingRecentActivity(true);
+    setCounts({
+      parcelsReceived: 0,
+      readyForDispatch: 0,
+      incomingBuses: 0,
+      outgoingBuses: 0,
+    });
+    setAwaitingParcels([]);
+    setRecentActivity([]);
+
     hubApi
       .getDashboardCounts(hubName)
       .then((data) => {
         if (active) setCounts(data);
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (!active) return;
+        setCountsError(error instanceof Error ? error.message : "Unable to load dashboard metrics.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingCounts(false);
+      });
     hubApi
       .getAwaitingParcels(hubName)
       .then((rows) => {
         if (active) setAwaitingParcels(rows);
       })
-      .catch(() => {
-        if (active) setAwaitingParcels([]);
+      .catch((error: unknown) => {
+        if (!active) return;
+        setAwaitingParcelsError(error instanceof Error ? error.message : "Unable to load awaiting parcels.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingAwaitingParcels(false);
       });
     hubApi
       .getRecentParcelActivities(5)
       .then((rows) => {
         if (active) setRecentActivity(rows);
       })
-      .catch(() => {
-        if (active) setRecentActivity([]);
+      .catch((error: unknown) => {
+        if (!active) return;
+        setRecentActivityError(error instanceof Error ? error.message : "Unable to load recent parcel activity.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingRecentActivity(false);
       });
     return () => {
       active = false;
     };
   }, [hubName]);
 
-  const handleFind = async (e: React.FormEvent) => {
+  const handleFind = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const target = parcelId.trim();
+    setFoundParcel(null);
+    setLookupError(null);
+
     if (!target) {
-      setFoundParcel("Please enter a Parcel ID.");
+      setLookupError("Enter a parcel ID to search.");
       return;
     }
+
+    setIsFindingParcel(true);
     try {
       const found = await hubApi.findParcelById(target);
       if (!found) {
-        setFoundParcel(`No parcel found with ID "${target}".`);
+        setLookupError(`No parcel found with ID "${target}".`);
         return;
       }
       if (onFindParcel) {
@@ -79,8 +124,10 @@ export function DashboardPage({
       } else {
         setFoundParcel(`${found.id} — ${found.parcelStatus} (${found.origin} → ${found.destination})`);
       }
-    } catch (err) {
-      setFoundParcel(err instanceof Error ? err.message : "Failed to look up parcel.");
+    } catch (error) {
+      setLookupError(error instanceof Error ? error.message : "Unable to search for this parcel.");
+    } finally {
+      setIsFindingParcel(false);
     }
   };
 
@@ -95,20 +142,32 @@ export function DashboardPage({
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <input
             type="text"
+            required
+            disabled={isFindingParcel}
             value={parcelId}
-            onChange={(e) => setParcelId(e.target.value)}
-            placeholder="Enter Parcel ID or Booking Number..."
+            onChange={(e) => {
+              setParcelId(e.target.value);
+              setFoundParcel(null);
+              setLookupError(null);
+            }}
+            placeholder="Enter Parcel ID (e.g. BBX-90421)..."
             className="min-w-[260px] flex-1 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:outline-none"
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C]"
+            disabled={isFindingParcel}
+            className="rounded-xl bg-[#DC2626] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Find Parcel
+            {isFindingParcel ? "Searching..." : "Find Parcel"}
           </button>
         </div>
+        {lookupError && (
+          <p role="alert" className="mt-3 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+            {lookupError}
+          </p>
+        )}
         {foundParcel && (
-          <p className="mt-3 rounded-lg bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#059669]">
+          <p aria-live="polite" className="mt-3 rounded-lg bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#059669]">
             {foundParcel}
           </p>
         )}
@@ -117,8 +176,13 @@ export function DashboardPage({
       {/* Today at Hub */}
       <div>
         <h2 className="text-base font-bold text-[#111827]">
-          Today at {hubName} ({hubCode})
+          Today at {hubName ?? "Unassigned Hub"} ({hubCode ?? "—"})
         </h2>
+        {countsError && (
+          <p role="alert" className="mt-2 text-sm text-[#B91C1C]">
+            {countsError}
+          </p>
+        )}
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: "Parcels received", value: counts.parcelsReceived, path: "/parcels/received/customer", icon: <Package className="h-4 w-4 text-[#DC2626]" /> },
@@ -134,7 +198,9 @@ export function DashboardPage({
             >
               <p className="text-sm font-bold text-[#111827]">{kpi.label}</p>
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-3xl font-extrabold text-[#111827]">{kpi.value}</span>
+                <span className="text-3xl font-extrabold text-[#111827]">
+                  {countsError ? "—" : isLoadingCounts ? "…" : kpi.value}
+                </span>
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF2F2]">
                   {kpi.icon}
                 </span>
@@ -149,7 +215,7 @@ export function DashboardPage({
         <div className="flex items-center justify-between border-b border-[#F3F4F6] px-6 py-4">
           <h3 className="text-base font-bold text-[#111827]">Awaiting Customer Drop-off</h3>
           <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-xs font-bold text-[#DC2626]">
-            {awaitingParcels.length}
+            {awaitingParcelsError ? "—" : isLoadingAwaitingParcels ? "…" : awaitingParcels.length}
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -162,7 +228,19 @@ export function DashboardPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {awaitingParcels.length === 0 ? (
+              {awaitingParcelsError ? (
+                <tr>
+                  <td role="alert" colSpan={3} className="px-6 py-6 text-center text-xs text-[#B91C1C]">
+                    {awaitingParcelsError}
+                  </td>
+                </tr>
+              ) : isLoadingAwaitingParcels ? (
+                <tr>
+                  <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    Loading awaiting parcels...
+                  </td>
+                </tr>
+              ) : awaitingParcels.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
                     No parcels awaiting drop-off.
@@ -205,7 +283,19 @@ export function DashboardPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {recentActivity.length === 0 ? (
+              {recentActivityError ? (
+                <tr>
+                  <td role="alert" colSpan={3} className="px-6 py-6 text-center text-xs text-[#B91C1C]">
+                    {recentActivityError}
+                  </td>
+                </tr>
+              ) : isLoadingRecentActivity ? (
+                <tr>
+                  <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
+                    Loading recent parcel activity...
+                  </td>
+                </tr>
+              ) : recentActivity.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-6 py-6 text-center text-xs text-[#6B7280]">
                     No recent parcel activity found.

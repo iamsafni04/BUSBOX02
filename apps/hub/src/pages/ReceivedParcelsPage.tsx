@@ -1,7 +1,10 @@
+// Lists parcels received from customer drop-offs or conductor handovers.
 import { useEffect, useState } from "react";
 import { Building2, Bus, Search } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
+import { BookingLookupCard } from "../components/BookingLookupCard";
 
+// Pick a badge color that matches the parcel status.
 function badgeStyle(status: string) {
   if (status === "Confirmed" || status === "Ready" || status === "AT_ORIGIN_HUB" || status === "DELIVERED") {
     return "bg-[#ECFDF5] text-[#059669]";
@@ -12,52 +15,68 @@ function badgeStyle(status: string) {
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 
+// Shows incoming parcels and the booking lookup for this list.
 export function ReceivedParcelsPage({
   mode = "conductor",
   hubName,
+  hubId,
   onViewDetails,
 }: {
   mode?: "customer" | "conductor";
   hubName?: string;
+  hubId?: string;
   onViewDetails?: (parcelId: string) => void;
 }) {
+  // Keep the selected list, search text, parcel rows, and request states.
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
   const [listCounts, setListCounts] = useState({ hub: 0, conductor: 0 });
+  const [countsError, setCountsError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     hubApi
       .getListCounts("conductor")
       .then((counts) => {
-        if (active) setListCounts(counts);
+        if (active) {
+          setCountsError(null);
+          setListCounts(counts);
+        }
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (active) {
+          setCountsError(error instanceof Error ? error.message : "Unable to load parcel counts.");
+        }
+      });
     return () => {
       active = false;
     };
   }, []);
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ParcelRecord[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
+    setIsLoading(true);
+    setLoadError(null);
+    setRows([]);
     hubApi
       .getReceivedParcels(mode, subTab, hubName)
       .then((data) => {
-        if (active) setRows(data);
+        if (active) {
+          setRows(data);
+          setLoadError(null);
+        }
       })
-      .catch((err) => {
+      .catch((error: unknown) => {
         if (active) {
           setRows([]);
-          setError(err instanceof Error ? err.message : "Failed to load parcels.");
+          setLoadError(error instanceof Error ? error.message : "Unable to load received parcels.");
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -73,6 +92,10 @@ export function ReceivedParcelsPage({
 
   return (
     <div className="space-y-6">
+      <BookingLookupCard
+        hubId={hubId}
+        mode={mode === "customer" ? "intake" : "lookup-only"}
+      />
       <div className="rounded-2xl border border-[#E5E7EB] bg-white">
         {mode === "conductor" && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
@@ -108,6 +131,11 @@ export function ReceivedParcelsPage({
                 </span>
               </button>
             </div>
+            {countsError && (
+              <span className="text-xs font-medium text-[#6B7280]">
+                Parcel counts unavailable
+              </span>
+            )}
           </div>
         )}
 
@@ -119,14 +147,6 @@ export function ReceivedParcelsPage({
               ? "Hub List — Conductor-confirmed arrivals"
               : "Conductor List — In transit to hub"}
           </h2>
-          {error && (
-            <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
-              {error}
-            </p>
-          )}
-          {loading && (
-            <p className="mt-2 text-xs font-medium text-[#6B7280]">Loading parcels...</p>
-          )}
         </div>
 
         {/* Search & Filters */}
@@ -167,7 +187,25 @@ export function ReceivedParcelsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {filtered.map((row) => (
+              {loadError ? (
+                <tr>
+                  <td role="alert" colSpan={10} className="px-6 py-6 text-center text-sm text-[#B91C1C]">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : isLoading ? (
+                <tr>
+                  <td colSpan={10} className="px-6 py-6 text-center text-sm text-[#6B7280]">
+                    Loading received parcels...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-6 py-6 text-center text-sm text-[#6B7280]">
+                    No parcels match this view.
+                  </td>
+                </tr>
+              ) : filtered.map((row) => (
                 <tr key={row.id} className="hover:bg-[#F9FAFB]">
                   <td className="px-6 py-3.5 font-bold text-[#111827]">{row.id}</td>
                   <td className="px-4 py-3.5 text-[#374151]">{row.sender}</td>
@@ -202,7 +240,11 @@ export function ReceivedParcelsPage({
         </div>
 
         <div className="border-t border-[#F3F4F6] px-6 py-3 text-xs text-[#6B7280]">
-          {filtered.length} {filtered.length === 1 ? "parcel" : "parcels"}
+          {loadError
+            ? "Parcel list unavailable"
+            : isLoading
+              ? "Loading..."
+              : `${filtered.length} ${filtered.length === 1 ? "parcel" : "parcels"}`}
         </div>
       </div>
     </div>

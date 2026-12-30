@@ -19,12 +19,15 @@ interface HubPortalLayoutProps {
   userRole: string;
   onProfileClick?: () => void;
   onSignOut?: () => void;
+  isSigningOut?: boolean;
+  signOutError?: string | null;
   onNotificationsClick?: () => void;
   onComplaintsClick?: () => void;
   onCustomerCareClick?: () => void;
   children: ReactNode;
 }
 
+// Builds the shared Hub sidebar, top bar, page area, and customer-care button.
 export function HubPortalLayout({
   portalName,
   pageTitle,
@@ -35,6 +38,8 @@ export function HubPortalLayout({
   userRole,
   onProfileClick,
   onSignOut,
+  isSigningOut = false,
+  signOutError,
   onNotificationsClick,
   onComplaintsClick,
   onCustomerCareClick,
@@ -75,13 +80,13 @@ export function HubPortalLayout({
           ))}
         </nav>
 
-        {/* Clickable signed-in operator footer + Sign Out icon */}
+        {/* Clickable signed-in operator footer */}
         <div className="border-t border-[#E5E7EB] p-4">
-          <div className="flex items-center gap-2 rounded-xl bg-[#F8FAFC] p-2">
+          <div className="flex items-center rounded-xl bg-[#F8FAFC] transition-colors hover:bg-[#FEF2F2]">
             <button
               type="button"
               onClick={onProfileClick}
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-0.5 text-left transition-colors hover:bg-[#FEF2F2]"
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2.5 text-left"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white">
                 {initials || "BB"}
@@ -93,19 +98,22 @@ export function HubPortalLayout({
                 <div className="truncate text-xs text-[#6B7280]">{userRole}</div>
               </div>
             </button>
-
-            {onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                title="Sign Out"
-                aria-label="Sign Out"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onSignOut}
+              disabled={isSigningOut}
+              aria-label="Sign out"
+              title={isSigningOut ? "Signing out..." : "Sign out"}
+              className="mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
           </div>
+          {signOutError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-[#B91C1C]">
+              {signOutError}
+            </p>
+          )}
         </div>
       </aside>
 

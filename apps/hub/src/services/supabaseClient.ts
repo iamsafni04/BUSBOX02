@@ -1,3 +1,4 @@
+// Creates the Supabase client used by Hub services.
 import { createClient } from "@supabase/supabase-js";
 
 export const supabase = createClient(

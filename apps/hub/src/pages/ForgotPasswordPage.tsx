@@ -1,3 +1,4 @@
+// Renders the Hub Portal password-recovery screen.
 import { useState } from "react";
 import { ArrowLeft, Bus, CheckCircle2, Headphones, MapPin, ShieldCheck } from "lucide-react";
 import busboxLogo from "../../../../packages/ui/src/assets/busbox-logo.png";
@@ -7,25 +8,24 @@ interface ForgotPasswordPageProps {
   onBackToLogin: () => void;
 }
 
+// Sends a password reset email and shows its result.
 export function ForgotPasswordPage({ onBackToLogin }: ForgotPasswordPageProps) {
+  // Keep the email form and feedback in sync while the request runs.
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(null);
-    if (!email.trim()) {
-      setError("Please enter your email address.");
-      return;
-    }
+    setErrorMessage("");
     setIsSubmitting(true);
+
     try {
       await hubApi.resetPassword(email.trim());
       setSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send reset link.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to send the reset link. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -81,7 +81,7 @@ export function ForgotPasswordPage({ onBackToLogin }: ForgotPasswordPageProps) {
           </p>
 
           {sent ? (
-            <div className="mt-6 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#059669]">
+            <div aria-live="polite" className="mt-6 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#059669]">
               <div className="flex items-center gap-2 font-bold">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>Reset link sent</span>
@@ -99,16 +99,24 @@ export function ForgotPasswordPage({ onBackToLogin }: ForgotPasswordPageProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
                   placeholder="hub.manager@busbox.lk"
                   className="mt-1.5 w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#DC2626] focus:bg-white focus:outline-none"
                 />
               </div>
 
+              {errorMessage && (
+                <p role="alert" className="text-sm text-[#B91C1C]">
+                  {errorMessage}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B]"
+                disabled={isSubmitting}
+                className="w-full rounded-xl bg-[#B91C1C] py-3 text-sm font-bold text-white transition hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Send Reset Link
+                {isSubmitting ? "Sending..." : "Send Reset Link"}
               </button>
             </form>
           )}

@@ -16,34 +16,73 @@ interface ParcelEventRow {
   created_at: string;
 }
 
+// Check a Supabase value before reading its fields.
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// Convert a database event into the fields used in the parcel timeline.
+function mapParcelEvent(value: unknown): ParcelEventRow | null {
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id.trim()) return null;
+
+  return {
+    id: value.id,
+    title: typeof value.title === "string" && value.title.trim() ? value.title : "Tracking event",
+    created_at: typeof value.created_at === "string" ? value.created_at : "",
+  };
+}
+
+// Show a clear fallback if an event timestamp cannot be parsed.
+function formatEventTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleString();
+}
+
+// Loads parcel information and its event timeline for the details screen.
 export function ParcelDetailsPage({
   parcelId = "",
   source = "customer",
   onBack,
   onViewRoute,
 }: ParcelDetailsPageProps) {
+  // Keep parcel details, its timeline, and the request status together.
   const [parcel, setParcel] = useState<ParcelRecord | null>(null);
   const [events, setEvents] = useState<ParcelEventRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!parcelId) return;
     let active = true;
-    setLoading(true);
-    setError(null);
+    setParcel(null);
+    setEvents([]);
+    setLoadError(null);
+
+    if (!parcelId) {
+      setIsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setIsLoading(true);
     Promise.all([hubApi.findParcelById(parcelId), hubApi.getParcelEvents(parcelId)])
-      .then(([parcelData, eventsData]) => {
+      .then(([parcelData, eventData]) => {
         if (!active) return;
         setParcel(parcelData);
-        setEvents(eventsData as ParcelEventRow[]);
+        setEvents(
+          eventData
+            .map((value: unknown) => mapParcelEvent(value))
+            .filter((event): event is ParcelEventRow => event !== null)
+        );
       })
-      .catch((err) => {
+      .catch((error: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load parcel details.");
+        setParcel(null);
+        setEvents([]);
+        setLoadError(error instanceof Error ? error.message : "Unable to load parcel details.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -70,18 +109,24 @@ export function ParcelDetailsPage({
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-[#FEF2F2] px-4 py-3 text-xs font-semibold text-[#B91C1C]">
-          {error}
-        </div>
-      )}
-
-      {loading && (
-        <div className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-xs font-medium text-[#6B7280]">
+      {isLoading ? (
+        <p role="status" className="rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
           Loading parcel details...
-        </div>
-      )}
-
+        </p>
+      ) : loadError ? (
+        <p role="alert" className="rounded-2xl border border-[#FEE2E2] bg-[#FEF2F2] p-6 text-sm font-semibold text-[#B91C1C]">
+          {loadError}
+        </p>
+      ) : !parcelId ? (
+        <p role="status" className="rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
+          Select a parcel to view its details.
+        </p>
+      ) : !parcel ? (
+        <p role="status" className="rounded-2xl border border-[#E5E7EB] bg-white p-6 text-sm text-[#6B7280]">
+          No parcel was found for this ID.
+        </p>
+      ) : (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-6 py-5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">PARCEL ID</p>
@@ -119,7 +164,7 @@ export function ParcelDetailsPage({
             <h3 className="text-base font-bold text-[#111827]">Parcel and route</h3>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <p className="text-xs text-[#6B7280]">Parcel description</p>
+                <p className="text-xs text-[#6B7280]">Category / description</p>
                 <p className="mt-1 text-sm font-bold text-[#111827]">{parcel?.description ?? "—"}</p>
               </div>
               <div>
@@ -162,7 +207,7 @@ export function ParcelDetailsPage({
                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${idx === 0 ? "bg-[#DC2626]" : "bg-[#9CA3AF]"}`} />
                     <div>
                       <p className="text-sm font-bold text-[#111827]">{ev.title}</p>
-                      <p className="text-xs text-[#6B7280]">{new Date(ev.created_at).toLocaleString()}</p>
+                      <p className="text-xs text-[#6B7280]">{formatEventTime(ev.created_at)}</p>
                     </div>
                   </div>
                 ))
@@ -173,6 +218,8 @@ export function ParcelDetailsPage({
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

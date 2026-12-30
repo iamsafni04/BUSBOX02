@@ -1,12 +1,8 @@
-/** Shared configuration constants for the Colombo Central Hub portal. */
+/** Shared configuration for the Hub Management portal. */
 export const HUB_CONFIG = {
   portalName: "Hub Portal",
-  operatorId: "hub-op-01",
-  operatorName: "Amna",
-  hubCode: "CMB-01",
-  hubName: "Colombo Central Hub",
   supportPhone: "+94 123456789",
-  minOtpLength: 4,
+  otpLength: 6,
 } as const;
 
 /** Standard parcel and complaint status values used across Hub Management. */

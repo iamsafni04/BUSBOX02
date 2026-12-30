@@ -8,6 +8,7 @@ import { supportService } from "./supportService";
 export type { HubUser, ParcelRecord };
 export { authService, parcelService, supportService };
 
+// Keep the page-facing service methods available from one object.
 export const hubApi = {
   ...authService,
   ...parcelService,

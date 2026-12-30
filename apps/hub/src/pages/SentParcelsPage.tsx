@@ -1,5 +1,7 @@
+// Lists parcels awaiting receiver collection or conductor dispatch.
 import { useEffect, useState } from "react";
 import { Building2, Bus, KeyRound, Search } from "lucide-react";
+import { HUB_CONFIG } from "../constants/hubConfig";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface SentParcel {
@@ -12,6 +14,7 @@ interface SentParcel {
   confirmedAt: string;
 }
 
+// Pick a badge color that matches the handover status.
 function badgeStyle(status: string) {
   if (status === "Received by Conductor" || status === "Collected" || status === "DELIVERED") {
     return "bg-[#ECFDF5] text-[#059669]";
@@ -21,6 +24,7 @@ function badgeStyle(status: string) {
   return "bg-[#FEF3C7] text-[#D97706]";
 }
 
+// Shows parcels sent to receivers or assigned for conductor dispatch.
 export function SentParcelsPage({
   mode = "conductor",
   hubName,
@@ -32,17 +36,26 @@ export function SentParcelsPage({
   onVerifyOtp?: (parcelId: string) => void;
   onViewDetails?: (parcelId: string) => void;
 }) {
+  // Keep the selected list, search, parcel rows, and OTP feedback.
   const [subTab, setSubTab] = useState<"hub" | "conductor">("hub");
   const [listCounts, setListCounts] = useState({ hub: 0, conductor: 0 });
+  const [countsError, setCountsError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     hubApi
       .getListCounts("conductor")
       .then((counts) => {
-        if (active) setListCounts(counts);
+        if (active) {
+          setCountsError(null);
+          setListCounts(counts);
+        }
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (active) {
+          setCountsError(error instanceof Error ? error.message : "Unable to load parcel counts.");
+        }
+      });
     return () => {
       active = false;
     };
@@ -51,15 +64,17 @@ export function SentParcelsPage({
   const [otpParcel, setOtpParcel] = useState<SentParcel | null>(null);
   const [otpInput, setOtpInput] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
-  const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [rows, setRows] = useState<SentParcel[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
+    setIsLoading(true);
+    setLoadError(null);
+    setRows([]);
     hubApi
       .getSentParcels(mode, subTab, hubName)
       .then((data: ParcelRecord[]) => {
@@ -76,14 +91,14 @@ export function SentParcelsPage({
           }))
         );
       })
-      .catch((err) => {
+      .catch((error: unknown) => {
         if (active) {
           setRows([]);
-          setError(err instanceof Error ? err.message : "Failed to load parcels.");
+          setLoadError(error instanceof Error ? error.message : "Unable to load outgoing parcels.");
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -135,6 +150,11 @@ export function SentParcelsPage({
                 </span>
               </button>
             </div>
+            {countsError && (
+              <span className="text-xs font-medium text-[#6B7280]">
+                Parcel counts unavailable
+              </span>
+            )}
           </div>
         )}
 
@@ -146,14 +166,6 @@ export function SentParcelsPage({
               ? "Hub List — Assigned to outgoing buses"
               : "Conductor List — Confirmed by conductors"}
           </h2>
-          {error && (
-            <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
-              {error}
-            </p>
-          )}
-          {loading && (
-            <p className="mt-2 text-xs font-medium text-[#6B7280]">Loading parcels...</p>
-          )}
         </div>
 
         {/* Search & Filters */}
@@ -192,7 +204,25 @@ export function SentParcelsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
-              {filtered.map((row) => (
+              {loadError ? (
+                <tr>
+                  <td role="alert" colSpan={8} className="px-6 py-6 text-center text-sm text-[#B91C1C]">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : isLoading ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-6 text-center text-sm text-[#6B7280]">
+                    Loading outgoing parcels...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-6 text-center text-sm text-[#6B7280]">
+                    No parcels match this view.
+                  </td>
+                </tr>
+              ) : filtered.map((row) => (
                 <tr key={row.id} className="hover:bg-[#F9FAFB]">
                   <td className="px-6 py-3.5 font-bold text-[#111827]">{row.id}</td>
                   <td className="px-4 py-3.5 text-[#374151]">{row.destinationHub}</td>
@@ -216,6 +246,7 @@ export function SentParcelsPage({
                             setOtpParcel(row);
                             setOtpVerified(false);
                             setOtpInput("");
+                            setOtpError(null);
                           }
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
@@ -240,7 +271,11 @@ export function SentParcelsPage({
         </div>
 
         <div className="border-t border-[#F3F4F6] px-6 py-3 text-xs text-[#6B7280]">
-          {filtered.length} {filtered.length === 1 ? "parcel" : "parcels"}
+          {loadError
+            ? "Parcel list unavailable"
+            : isLoading
+              ? "Loading..."
+              : `${filtered.length} ${filtered.length === 1 ? "parcel" : "parcels"}`}
         </div>
       </div>
 
@@ -259,6 +294,9 @@ export function SentParcelsPage({
               <div className="mt-4 space-y-3">
                 <input
                   type="text"
+                  inputMode="numeric"
+                  maxLength={HUB_CONFIG.otpLength}
+                  pattern={`[0-9]{${HUB_CONFIG.otpLength}}`}
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value)}
                   placeholder="Enter 6-digit OTP"
@@ -266,25 +304,29 @@ export function SentParcelsPage({
                 />
                 <button
                   type="button"
-                  disabled={otpSubmitting || otpVerified}
+                  disabled={isVerifyingOtp}
                   onClick={async () => {
-                    if (otpSubmitting || otpVerified) return;
-                    setOtpSubmitting(true);
+                    setOtpError(null);
+                    setIsVerifyingOtp(true);
                     try {
                       const result = await hubApi.verifyReceiverOtp(otpParcel.id, otpInput);
-                      if (result.success) {
-                        setOtpVerified(true);
-                      } else {
-                        setError(result.message);
-                      }
+                      if (result.success) setOtpVerified(true);
+                      else setOtpError(result.message);
+                    } catch (error) {
+                      setOtpError(error instanceof Error ? error.message : "Unable to verify this OTP.");
                     } finally {
-                      setOtpSubmitting(false);
+                      setIsVerifyingOtp(false);
                     }
                   }}
-                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+                  className="w-full rounded-xl bg-[#DC2626] py-2.5 text-sm font-bold text-white hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {otpSubmitting ? "Verifying..." : "Confirm Collection"}
+                  {isVerifyingOtp ? "Verifying..." : "Confirm Collection"}
                 </button>
+                {otpError && (
+                  <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
+                    {otpError}
+                  </p>
+                )}
               </div>
             )}
 

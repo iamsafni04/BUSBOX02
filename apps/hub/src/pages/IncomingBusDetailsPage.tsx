@@ -1,26 +1,49 @@
+// Shows parcels and route details for a selected incoming bus.
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bus, Clock, Package, User } from "lucide-react";
 import { hubApi, type ParcelRecord } from "../services/hubApi";
 
 interface IncomingBusDetailsPageProps {
   busNumber?: string;
+  tripRoute?: string;
+  tripTime?: string;
+  conductor?: string;
+  tripStatus?: string;
   onBack?: () => void;
 }
 
-export function IncomingBusDetailsPage({ busNumber = "", onBack }: IncomingBusDetailsPageProps) {
-  const [INCOMING_PARCELS, setIncomingParcels] = useState<
+// Loads and displays parcels assigned to the selected incoming bus.
+export function IncomingBusDetailsPage({
+  busNumber,
+  tripRoute,
+  tripTime,
+  conductor,
+  tripStatus,
+  onBack,
+}: IncomingBusDetailsPageProps) {
+  const selectedBusNumber = busNumber?.trim() ?? "";
+  // Keep the assigned parcels and request status for the selected bus.
+  const [incomingParcels, setIncomingParcels] = useState<
     { id: string; sender: string; receiver: string; status: string }[]
   >([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (!busNumber) return;
-    setLoading(true);
-    setError(null);
+    if (!selectedBusNumber) {
+      setIncomingParcels([]);
+      setLoadError(null);
+      setIsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setIsLoading(true);
+    setLoadError(null);
     hubApi
-      .getParcelsByBus(busNumber)
+      .getParcelsByBus(selectedBusNumber)
       .then((rows: ParcelRecord[]) => {
         if (!active) return;
         setIncomingParcels(
@@ -32,19 +55,19 @@ export function IncomingBusDetailsPage({ busNumber = "", onBack }: IncomingBusDe
           }))
         );
       })
-      .catch((err) => {
+      .catch((error: unknown) => {
         if (active) {
           setIncomingParcels([]);
-          setError(err instanceof Error ? err.message : "Failed to load bus parcels.");
+          setLoadError(error instanceof Error ? error.message : "Unable to load parcels for this bus.");
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [busNumber]);
+  }, [selectedBusNumber]);
   return (
     <div className="space-y-4">
       <button
@@ -61,56 +84,72 @@ export function IncomingBusDetailsPage({ busNumber = "", onBack }: IncomingBusDe
           <div className="flex items-center gap-2.5">
             <Bus className="h-5 w-5 text-[#DC2626]" />
             <div>
-              <h2 className="text-lg font-bold text-[#111827]">Incoming Details · {busNumber || "—"}</h2>
-              <p className="text-xs text-[#6B7280]">Assigned Bus Parcels</p>
+              <h2 className="text-lg font-bold text-[#111827]">
+                Incoming Details · {selectedBusNumber || "No bus selected"}
+              </h2>
+              <p className="text-xs text-[#6B7280]">
+                {tripRoute && tripRoute !== "—" ? `Trip ${tripRoute}` : "Route details unavailable"}
+              </p>
             </div>
           </div>
           <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#DC2626]">
-            {loading ? "Loading..." : error ? "Error" : "Arriving"}
+            {tripStatus && tripStatus !== "—" ? tripStatus : "Trip status unavailable"}
           </span>
         </div>
-
-        {error && (
-          <p className="mt-3 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
-            {error}
-          </p>
-        )}
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <Clock className="h-3.5 w-3.5" />
-              <span>STATUS</span>
+              <span>SCHEDULE</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">{loading ? "Loading..." : "Scheduled"}</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">
+              {tripTime && tripTime !== "—" ? tripTime : "Unavailable"}
+            </p>
           </div>
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <User className="h-3.5 w-3.5" />
-              <span>BUS NUMBER</span>
+              <span>CONDUCTOR</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">{busNumber || "—"}</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">
+              {conductor && conductor !== "—" ? conductor : "Unavailable"}
+            </p>
           </div>
           <div className="rounded-xl bg-[#F9FAFB] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
               <Package className="h-3.5 w-3.5" />
               <span>PARCELS</span>
             </div>
-            <p className="mt-1 text-sm font-bold text-[#111827]">{INCOMING_PARCELS.length} Parcels</p>
+            <p className="mt-1 text-sm font-bold text-[#111827]">
+              {isLoading ? "Loading..." : loadError ? "Unavailable" : `${incomingParcels.length} parcels`}
+            </p>
           </div>
         </div>
 
-        <h3 className="mt-6 text-sm font-bold text-[#111827]">Parcels on {busNumber}</h3>
+        <h3 className="mt-6 text-sm font-bold text-[#111827]">
+          Parcels on {selectedBusNumber || "selected bus"}
+        </h3>
         <div className="mt-3 divide-y divide-[#F3F4F6] text-sm">
-          {INCOMING_PARCELS.map((p) => (
-            <div key={p.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="font-bold text-[#111827]">{p.id}</p>
-                <p className="text-xs text-[#6B7280]">{p.sender} → {p.receiver}</p>
+          {!selectedBusNumber ? (
+            <p className="py-4 text-center text-xs text-[#6B7280]">Select a bus to view its parcels.</p>
+          ) : isLoading ? (
+            <p className="py-4 text-center text-xs text-[#6B7280]">Loading parcels...</p>
+          ) : loadError ? (
+            <p role="alert" className="py-4 text-center text-xs text-[#B91C1C]">{loadError}</p>
+          ) : incomingParcels.length === 0 ? (
+            <p className="py-4 text-center text-xs text-[#6B7280]">No parcels are assigned to this bus.</p>
+          ) : (
+            incomingParcels.map((parcel) => (
+              <div key={parcel.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="font-bold text-[#111827]">{parcel.id}</p>
+                  <p className="text-xs text-[#6B7280]">{parcel.sender} → {parcel.receiver}</p>
+                </div>
+                <span className="rounded-full bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold text-[#2563EB]">{parcel.status}</span>
               </div>
-              <span className="rounded-full bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold text-[#2563EB]">{p.status}</span>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>
