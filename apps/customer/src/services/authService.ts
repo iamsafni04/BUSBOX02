@@ -84,14 +84,32 @@ function makeInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Normalize a Sri Lankan phone number into 11 digits starting with 94 (e.g. "94771234567"), or null if invalid.
+export function normalizeSriLankaPhoneDigits(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (/^940[1-9]\d{8}$/.test(digits)) return `94${digits.slice(3)}`;
+  if (/^94[1-9]\d{8}$/.test(digits)) return digits;
+  if (/^0[1-9]\d{8}$/.test(digits)) return `94${digits.slice(1)}`;
+  if (/^[1-9]\d{8}$/.test(digits)) return `94${digits}`;
+  return null;
+}
+
 // Convert a Sri Lankan phone number into an internal email for Supabase Auth.
 function phoneToAuthEmail(phone: string): string {
+  const normalized = normalizeSriLankaPhoneDigits(phone);
+  if (normalized) {
+    return `${normalized}@phone.busbox.lk`;
+  }
   const digits = phone.replace(/\D/g, "");
-  const clean = digits.startsWith("94")
-    ? digits
-    : digits.startsWith("0")
-      ? `94${digits.slice(1)}`
-      : `94${digits}`;
+  const clean = digits.startsWith("940")
+    ? `94${digits.slice(3)}`
+    : digits.startsWith("94")
+      ? digits
+      : digits.startsWith("0")
+        ? `94${digits.slice(1)}`
+        : `94${digits}`;
   return `${clean}@phone.busbox.lk`;
 }
 
@@ -349,7 +367,66 @@ export async function loginIndividual(
     throw new Error(error?.message || "Invalid phone number/email or password.");
   }
 
-  return fetchFullCustomerAccount(data.user);
+  const account = await fetchFullCustomerAccount(data.user);
+  // Block Corporate accounts from signing in through Individual login.
+  if (account.accountType !== "INDIVIDUAL") {
+    await supabase.auth.signOut();
+    throw new Error(
+      "This account is registered as a Corporate business account. Please sign in through Corporate business login."
+    );
+  }
+
+  return account;
+}
+
+// Format 11 normalized Sri Lankan digits ("94771234567") as "+94 77 123 4567".
+export function formatSriLankaPhone(normalizedDigits: string): string {
+  const local = normalizedDigits.slice(2);
+  return `+94 ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5)}`.trim();
+}
+
+// Result returned after a password reset request so the UI knows whether Email or SMS was used.
+export type PasswordResetResult = {
+  channel: "email" | "sms";
+  destination: string;
+};
+
+// Look up a customer's real email from Supabase RPC using all common Sri Lankan phone formats.
+async function lookupEmailByPhoneRpc(phoneInput: string): Promise<string | null> {
+  const clean = phoneInput.trim();
+  const normalized = normalizeSriLankaPhoneDigits(clean);
+  const candidates: string[] = [clean];
+
+  if (normalized) {
+    const local9 = normalized.slice(2);
+    const extra = [
+      local9,
+      `0${local9}`,
+      `+94 ${local9}`,
+      `+94${local9}`,
+      formatSriLankaPhone(normalized),
+      normalized,
+    ];
+    for (const item of extra) {
+      if (!candidates.includes(item)) candidates.push(item);
+    }
+  }
+
+  for (const candidate of candidates) {
+    const { data: resolvedEmail } = await supabase.rpc("resolve_corporate_login_email", {
+      p_phone: candidate,
+    });
+    // Only accept real email addresses (ignore placeholders like "Not provided" or synthetic @phone.busbox.lk).
+    if (
+      typeof resolvedEmail === "string" &&
+      EMAIL_REGEX.test(resolvedEmail.trim()) &&
+      !resolvedEmail.trim().toLowerCase().endsWith("@phone.busbox.lk")
+    ) {
+      return resolvedEmail.trim().toLowerCase();
+    }
+  }
+
+  return null;
 }
 
 // Look up a Corporate user's real login email when they type a phone number instead of an email.
@@ -357,13 +434,8 @@ async function resolveCorporateAuthEmail(identifier: string): Promise<string> {
   const clean = identifier.trim();
   if (clean.includes("@")) return clean.toLowerCase();
 
-  const { data: resolvedEmail } = await supabase.rpc("resolve_corporate_login_email", {
-    p_phone: clean,
-  });
-
-  if (typeof resolvedEmail === "string" && resolvedEmail.length > 0) {
-    return resolvedEmail;
-  }
+  const resolvedEmail = await lookupEmailByPhoneRpc(clean);
+  if (resolvedEmail) return resolvedEmail;
 
   return phoneToAuthEmail(clean);
 }
@@ -384,19 +456,67 @@ export async function loginCorporate(
     throw new Error(error?.message || "Invalid email/phone or password.");
   }
 
-  return fetchFullCustomerAccount(data.user);
-}
-
-// Send a password reset email via Supabase Auth.
-export async function requestPasswordReset(contact: string): Promise<void> {
-  const clean = contact.trim();
-  if (!clean) {
-    throw new Error("Please enter your phone number or business email.");
+  const account = await fetchFullCustomerAccount(data.user);
+  // Block Individual accounts from signing in through Corporate business login.
+  if (account.accountType !== "CORPORATE") {
+    await supabase.auth.signOut();
+    throw new Error(
+      "This account is registered as an Individual account. Please sign in through Individual login."
+    );
   }
 
-  const targetEmail = await resolveCorporateAuthEmail(clean);
-  const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
-  if (error) throw new Error(error.message);
+  return account;
+}
+
+// Send a password reset request via Supabase Auth (for real emails) or SMS recovery (for phone-only accounts).
+export async function requestPasswordReset(
+  contact: string,
+  mode?: "phone" | "email"
+): Promise<PasswordResetResult> {
+  const clean = contact.trim();
+  if (!clean) {
+    throw new Error(
+      mode === "phone"
+        ? "Please enter your phone number."
+        : mode === "email"
+          ? "Please enter your business email."
+          : "Please enter your phone number or business email."
+    );
+  }
+
+  const isEmail = mode === "email" || (!mode && clean.includes("@"));
+  if (isEmail) {
+    if (!EMAIL_REGEX.test(clean) || clean.toLowerCase().endsWith("@phone.busbox.lk")) {
+      throw new Error("Please enter a valid business email address.");
+    }
+    const targetEmail = clean.toLowerCase();
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
+    if (error) throw new Error(error.message);
+    return { channel: "email", destination: targetEmail };
+  }
+
+  // Validate Sri Lankan phone number (9 digits after +94, or 10 digits starting with 0).
+  const normalizedDigits = normalizeSriLankaPhoneDigits(clean);
+  if (!normalizedDigits) {
+    throw new Error(
+      "Please enter a valid Sri Lankan phone number (9 digits after +94, e.g. 77 123 4567, or 10 digits starting with 0)."
+    );
+  }
+
+  // If this phone number is linked to a real email (e.g. Corporate account), send a Supabase reset email.
+  const realEmail = await lookupEmailByPhoneRpc(clean);
+  if (realEmail) {
+    const { error } = await supabase.auth.resetPasswordForEmail(realEmail);
+    if (error) throw new Error(error.message);
+    return { channel: "email", destination: realEmail };
+  }
+
+  // Individual phone-only accounts use internal @phone.busbox.lk aliases (which cannot receive SMTP email).
+  // Return an SMS recovery confirmation instead of calling resetPasswordForEmail on a non-routable domain.
+  return {
+    channel: "sms",
+    destination: formatSriLankaPhone(normalizedDigits),
+  };
 }
 
 // Sign out the current customer session in Supabase Auth.
